@@ -16,6 +16,7 @@ load_dotenv()
 DATABASE_PATH = os.getenv("DATABASE_PATH", "warnings.db")
 CLIENT_ID = os.getenv("DISCORD_CLIENT_ID", "")
 CLIENT_SECRET = os.getenv("DISCORD_CLIENT_SECRET", "")
+BOT_TOKEN = os.getenv("DISCORD_TOKEN", "")
 REDIRECT_URI = os.getenv("DISCORD_REDIRECT_URI", "http://localhost:5000/callback")
 DISCORD_API = "https://discord.com/api/v10"
 SESSION_DIR = os.getenv("SESSION_FILE_DIR", ".flask_session")
@@ -88,6 +89,31 @@ def manageable_guild(guild_id):
             if permissions & 0x8 or permissions & 0x20:
                 return
     abort(403, "Du brauchst Administrator- oder Server verwalten-Berechtigung.")
+
+
+def fetch_text_channels(guild_id):
+    """Fetch only selectable message channels using the bot token; never expose the token."""
+    if not BOT_TOKEN:
+        abort(503, "Die Bot-Verbindung ist nicht konfiguriert.")
+    try:
+        response = requests.get(
+            f"{DISCORD_API}/guilds/{guild_id}/channels",
+            headers={"Authorization": f"Bot {BOT_TOKEN}"},
+            timeout=10,
+        )
+    except requests.RequestException:
+        app.logger.exception("Discord channel request failed")
+        abort(502, "Discord-Kanäle konnten gerade nicht geladen werden.")
+    if response.status_code == 404:
+        abort(404, "Der Bot ist nicht auf diesem Server oder der Server wurde nicht gefunden.")
+    if response.status_code in (401, 403):
+        app.logger.error("Discord rejected the bot token while fetching guild channels (HTTP %s)", response.status_code)
+        abort(502, "Discord hat die Bot-Verbindung abgelehnt. Bitte Bot-Token und Berechtigungen prüfen.")
+    if not response.ok:
+        app.logger.error("Discord channel request returned HTTP %s", response.status_code)
+        abort(502, "Discord-Kanäle konnten gerade nicht geladen werden.")
+    # Discord channel type 0 = text, 5 = announcement/news.
+    return [channel for channel in response.json() if channel.get("type") in (0, 5)]
 
 
 def bounded_int(value, name, minimum, maximum):
@@ -207,18 +233,26 @@ def list_guilds():
         placeholders = ",".join("?" for _ in guild_ids)
         with get_db_connection() as conn:
             rows = conn.execute(
-                f"SELECT guild_id FROM guild_settings WHERE guild_id IN ({placeholders})",
-                guild_ids,
+                f"SELECT guild_id FROM guild_settings WHERE guild_id IN ({placeholders})", guild_ids
             ).fetchall()
         saved = {row["guild_id"] for row in rows}
     return jsonify({
         "guilds": [
-            {
-                "id": guild["id"],
-                "name": guild.get("name", "Unbenannter Server"),
-                "configured": guild["id"] in saved,
-            }
+            {"id": guild["id"], "name": guild.get("name", "Unbenannter Server"), "configured": guild["id"] in saved}
             for guild in permitted
+        ]
+    })
+
+
+@app.route("/api/guilds/<guild_id>/channels")
+@require_login
+def list_guild_channels(guild_id):
+    manageable_guild(guild_id)
+    channels = fetch_text_channels(guild_id)
+    return jsonify({
+        "channels": [
+            {"id": str(channel["id"]), "name": channel.get("name", "textkanal"), "type": channel["type"]}
+            for channel in channels
         ]
     })
 
@@ -232,10 +266,17 @@ def guild_settings(guild_id):
             payload = request.get_json(silent=True)
             if not isinstance(payload, dict):
                 abort(400, "JSON-Objekt erwartet.")
-            defaults = {
-                "mod_log_channel_id": str(payload.get("mod_log_channel_id", ""))[:24],
-                "welcome_channel_id": str(payload.get("welcome_channel_id", ""))[:24],
-                "leave_channel_id": str(payload.get("leave_channel_id", ""))[:24],
+
+            channel_fields = ("mod_log_channel_id", "welcome_channel_id", "leave_channel_id")
+            selected_ids = {str(payload.get(key, "")) for key in channel_fields if payload.get(key)}
+            allowed_ids = {str(channel["id"]) for channel in fetch_text_channels(guild_id)}
+            if not selected_ids.issubset(allowed_ids):
+                abort(400, "Bitte wähle für alle Kanäle einen Textkanal dieses Servers aus.")
+
+            values = {
+                "mod_log_channel_id": str(payload.get("mod_log_channel_id", "")),
+                "welcome_channel_id": str(payload.get("welcome_channel_id", "")),
+                "leave_channel_id": str(payload.get("leave_channel_id", "")),
                 "welcome_message": str(payload.get("welcome_message", "Willkommen {user} auf {server}!"))[:1900],
                 "leave_message": str(payload.get("leave_message", "{user} hat den Server verlassen."))[:1900],
                 "links_enabled": bounded_int(payload.get("links_enabled", 0), "links_enabled", 0, 1),
@@ -259,288 +300,56 @@ def guild_settings(guild_id):
                     spam_enabled=excluded.spam_enabled,
                     spam_limit=excluded.spam_limit,
                     spam_window_seconds=excluded.spam_window_seconds""",
-                (guild_id, *defaults.values()),
+                (guild_id, *values.values()),
             )
             conn.commit()
         row = conn.execute("SELECT * FROM guild_settings WHERE guild_id=?", (guild_id,)).fetchone()
     return jsonify({"settings": dict(row) if row else {}})
 
 
-def configure_bot(bot):
-    bot.dashboard_app = app
-    bot.dashboard_url = "/"
-    return bot
-
-
 DASHBOARD_HTML = """<!doctype html>
-<html lang="de">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Nexora Dashboard</title>
-  <style>
-    :root { color-scheme: dark; }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      background: #08141f; color: #e2e8f0;
-    }
-    main { max-width: 1100px; margin: 0 auto; padding: 2rem 1rem 3rem; }
-    h1, h2, h3 { margin-top: 0; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
-    .card {
-      background: #0f1c2d; border: 1px solid #24364d; border-radius: 16px; padding: 1.1rem; margin-bottom: 1rem;
-      box-shadow: 0 8px 18px rgba(0,0,0,0.16);
-    }
-    .row { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
-    .muted { color: #9ab0c7; }
-    .ok { color: #8be9b8; }
-    .warn { color: #fbbf24; }
-    .bad { color: #fca5a5; }
-    a.button, button {
-      display: inline-block; border: none; border-radius: 10px; padding: 0.7rem 1rem; cursor: pointer;
-      background: #2563eb; color: white; text-decoration: none; font-weight: 600;
-    }
-    a.button.secondary { background: #1f2937; }
-    label { display: block; margin: 0.9rem 0 0.35rem; color: #dfeaf5; font-weight: 600; }
-    input, select, textarea {
-      width: 100%; padding: 0.7rem 0.8rem; border-radius: 10px; border: 1px solid #38506a; background: #091521; color: #edf6ff;
-      font: inherit;
-    }
-    textarea { min-height: 90px; resize: vertical; }
-    pre { white-space: pre-wrap; overflow-wrap: anywhere; background: rgba(0,0,0,0.16); border-radius: 12px; padding: 1rem; }
-    #guild-settings { display: none; }
-    .pill {
-      display: inline-block; padding: 0.22rem 0.6rem; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
-      background: #0f2b3b; color: #9ae6ff; border: 1px solid #1d4f68;
-    }
-  </style>
-</head>
-<body>
-  <main>
-    <h1>Nexora Dashboard</h1>
-
-    <div class="card">
-      <div class="row">
-        <div>
-          <h2>Login-Status</h2>
-          <div id="status" class="muted">Status wird geprüft…</div>
-        </div>
-      </div>
-      <div id="login-message" class="muted" style="margin-top: 0.75rem;"></div>
-      <pre id="diagnostics" class="muted"></pre>
-      {% if logged_in %}
-        <div class="row" style="margin-top: 0.8rem;">
-          <span class="pill">Angemeldet</span>
-          <span>{{ username }}</span>
-          <a class="button secondary" href="{{ url_for('logout') }}">Abmelden</a>
-        </div>
-      {% else %}
-        <div class="row" style="margin-top: 0.8rem;">
-          <a class="button" href="{{ url_for('login') }}">Mit Discord anmelden</a>
-        </div>
-      {% endif %}
-    </div>
-
-    <div class="grid">
-      <div class="card">
-        <h2>System</h2>
-        <p class="muted">Schnelle Diagnose des aktuellen Dashboard-Zustands.</p>
-        <ul>
-          <li>OAuth-Status: <span id="oauth-status">…</span></li>
-          <li>Session: <span id="session-status">…</span></li>
-          <li>Server-API: <span id="guild-api-status">…</span></li>
-        </ul>
-      </div>
-
-      <div class="card">
-        <h2>Moderation</h2>
-        <p class="muted">Bot- und Dashboard-Funktionen stehen bereit.</p>
-        <ul>
-          <li>Timeout</li>
-          <li>Kick</li>
-          <li>Ban</li>
-          <li>Warn / Warnungen</li>
-          <li>Auto-Moderation</li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="card" {% if not logged_in %}hidden{% endif %}>
-      <h2>Server-Einstellungen</h2>
-      <label for="guild">Server auswählen</label>
-      <select id="guild">
-        <option value="">Server werden geladen…</option>
-      </select>
-      <p id="guild-message" class="muted">Du musst als Moderator/Admin angemeldet sein.</p>
-
-      <form id="guild-settings">
-        <label>mod_log_channel_id</label>
-        <input name="mod_log_channel_id" />
-
-        <label>welcome_channel_id</label>
-        <input name="welcome_channel_id" />
-
-        <label>leave_channel_id</label>
-        <input name="leave_channel_id" />
-
-        <label>welcome_message</label>
-        <textarea name="welcome_message"></textarea>
-
-        <label>leave_message</label>
-        <textarea name="leave_message"></textarea>
-
-        <label>links_enabled</label>
-        <select name="links_enabled">
-          <option value="0">Aus</option>
-          <option value="1">An</option>
-        </select>
-
-        <label>spam_enabled</label>
-        <select name="spam_enabled">
-          <option value="0">Aus</option>
-          <option value="1">An</option>
-        </select>
-
-        <label>spam_limit</label>
-        <input name="spam_limit" type="number" min="2" max="20" />
-
-        <label>spam_window_seconds</label>
-        <input name="spam_window_seconds" type="number" min="1" max="120" />
-
-        <div style="margin-top:1rem;">
-          <button type="submit">Einstellungen speichern</button>
-        </div>
-      </form>
-    </div>
-  </main>
-
-  <script>
-    const loginError = new URLSearchParams(location.search).get('login_error');
-    const loginSuccess = new URLSearchParams(location.search).get('login_success');
-    if (loginError) {
-      document.getElementById('login-message').textContent = 'Fehler bei der Discord-Anmeldung. Bitte Host- und Redirect-URI prüfen.';
-      document.getElementById('login-message').className = 'warn';
-    }
-    if (loginSuccess) {
-      document.getElementById('login-message').textContent = 'Erfolgreich mit Discord angemeldet.';
-      document.getElementById('login-message').className = 'ok';
-      history.replaceState({}, '', location.pathname);
-    }
-
-    async function fetchJson(url, options = {}) {
-      const res = await fetch(url, options);
-      let json = {};
-      try { json = await res.json(); } catch (e) {}
-      if (!res.ok) {
-        throw new Error(json.error || json.message || `HTTP ${res.status}`);
-      }
-      return json;
-    }
-
-    async function loadAuthStatus() {
-      const statusEl = document.getElementById('status');
-      const diags = document.getElementById('diagnostics');
-      try {
-        const data = await fetchJson('/api/auth-status');
-        const ok = data.authenticated;
-        statusEl.textContent = ok ? 'Authentifiziert' : 'Nicht angemeldet';
-        statusEl.className = ok ? 'ok' : 'warn';
-        diags.textContent = JSON.stringify(data, null, 2);
-        document.getElementById('oauth-status').textContent = data.oauth_client_configured ? 'Ja' : 'Nein';
-        document.getElementById('oauth-status').className = data.oauth_client_configured ? 'ok' : 'bad';
-        document.getElementById('session-status').textContent = data.authenticated ? 'Aktiv' : 'Abgelaufen';
-        document.getElementById('session-status').className = data.authenticated ? 'ok' : 'warn';
-        document.getElementById('guild-api-status').textContent = data.authenticated ? 'Verfügbar' : 'Gesperrt';
-        document.getElementById('guild-api-status').className = data.authenticated ? 'ok' : 'warn';
-      } catch (error) {
-        statusEl.textContent = 'Status konnte nicht geladen werden';
-        statusEl.className = 'bad';
-        document.getElementById('diagnostics').textContent = String(error);
-      }
-    }
-
-    async function loadGuilds() {
-      const guildSelect = document.getElementById('guild');
-      const guildForm = document.getElementById('guild-settings');
-      try {
-        const data = await fetchJson('/api/guilds');
-        guildSelect.innerHTML = '<option value="">Server auswählen…</option>';
-        for (const guild of data.guilds || []) {
-          const option = document.createElement('option');
-          option.value = guild.id;
-          option.textContent = `${guild.name}${guild.configured ? ' • konfiguriert' : ''}`;
-          guildSelect.appendChild(option);
-        }
-        if (!data.guilds || data.guilds.length === 0) {
-          document.getElementById('guild-message').textContent = 'Keine verwaltbaren Server gefunden.';
-          guildForm.style.display = 'none';
-        }
-      } catch (error) {
-        document.getElementById('guild-message').textContent = `Fehler beim Laden der Server: ${error.message}`;
-      }
-    }
-
-    async function loadGuildSettings() {
-      const guildId = document.getElementById('guild').value;
-      const form = document.getElementById('guild-settings');
-      const msg = document.getElementById('guild-message');
-      if (!guildId) {
-        form.style.display = 'none';
-        return;
-      }
-      try {
-        const data = await fetchJson(`/api/guilds/${encodeURIComponent(guildId)}/settings`);
-        const settings = data.settings || {};
-        for (const field of form.elements) {
-          if (!field.name) continue;
-          let value = settings[field.name];
-          if (value === undefined || value === null) {
-            value = {
-              welcome_message: 'Willkommen {user} auf {server}!',
-              leave_message: '{user} hat den Server verlassen.',
-              spam_limit: 5,
-              spam_window_seconds: 8,
-            }[field.name] ?? '';
-          }
-          field.value = value;
-        }
-        form.style.display = 'block';
-        msg.textContent = 'Einstellungen geladen.';
-      } catch (error) {
-        msg.textContent = `Einstellungen konnten nicht geladen werden: ${error.message}`;
-      }
-    }
-
-    document.getElementById('guild').addEventListener('change', loadGuildSettings);
-
-    document.getElementById('guild-settings').addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const guildId = document.getElementById('guild').value;
-      if (!guildId) return;
-      const form = new FormData(event.target);
-      const payload = Object.fromEntries(form.entries());
-      for (const key of ['links_enabled', 'spam_enabled', 'spam_limit', 'spam_window_seconds']) {
-        payload[key] = Number(payload[key]);
-      }
-      try {
-        await fetchJson(`/api/guilds/${encodeURIComponent(guildId)}/settings`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        document.getElementById('guild-message').textContent = 'Einstellungen gespeichert.';
-      } catch (error) {
-        document.getElementById('guild-message').textContent = `Speichern fehlgeschlagen: ${error.message}`;
-      }
-    });
-
-    loadAuthStatus();
-    {% if logged_in %}loadGuilds();{% endif %}
-  </script>
-</body>
-</html>
-"""
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexora Dashboard</title><style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{font-family:system-ui,Arial,sans-serif;margin:0;background:#08141f;color:#e2e8f0}
+main{max-width:1100px;margin:0 auto;padding:2rem 1rem 3rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem}
+.card{background:#0f1c2d;border:1px solid #24364d;border-radius:16px;padding:1.1rem;margin:1rem 0}.row{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}
+.muted{color:#9ab0c7}.ok{color:#8be9b8}.warn{color:#fbbf24}.bad{color:#fca5a5}a.button,button{display:inline-block;border:0;border-radius:10px;padding:.7rem 1rem;cursor:pointer;background:#2563eb;color:#fff;text-decoration:none;font-weight:600}
+a.button.secondary{background:#1f2937}label{display:block;margin:.9rem 0 .35rem;font-weight:600}
+input,select,textarea{width:100%;padding:.7rem .8rem;border-radius:10px;border:1px solid #38506a;background:#091521;color:#edf6ff;font:inherit}textarea{min-height:90px;resize:vertical}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0002;border-radius:12px;padding:1rem}#guild-settings{display:none}
+</style></head><body><main><h1>Nexora Dashboard</h1>
+<div class="card"><h2>Login-Status</h2><div id="status" class="muted">Status wird geprüft…</div><div id="login-message" class="muted"></div><pre id="diagnostics" class="muted"></pre>
+{% if logged_in %}<div class="row"><strong>Angemeldet als {{ username }}</strong><a class="button secondary" href="{{ url_for('logout') }}">Abmelden</a></div>
+{% else %}<a class="button" href="{{ url_for('login') }}">Mit Discord anmelden</a>{% endif %}</div>
+<div class="grid"><div class="card"><h2>System</h2><ul><li>OAuth: <span id="oauth-status">…</span></li><li>Session: <span id="session-status">…</span></li><li>Server-API: <span id="guild-api-status">…</span></li></ul></div>
+<div class="card"><h2>Moderation</h2><p class="muted">Timeout, Kick, Ban, Warnungen und Auto-Moderation.</p></div></div>
+<div class="card" {% if not logged_in %}hidden{% endif %}><h2>Server-Einstellungen</h2><label for="guild">Server auswählen</label><select id="guild"><option value="">Server werden geladen…</option></select>
+<p id="guild-message" class="muted">Wähle einen Server, den du verwalten darfst.</p>
+<form id="guild-settings">
+<label for="mod_log_channel_id">Moderationslog-Kanal</label><select id="mod_log_channel_id" name="mod_log_channel_id"><option value="">Nicht festgelegt</option></select>
+<label for="welcome_channel_id">Willkommenskanal</label><select id="welcome_channel_id" name="welcome_channel_id"><option value="">Nicht festgelegt</option></select>
+<label for="leave_channel_id">Abschiedskanal</label><select id="leave_channel_id" name="leave_channel_id"><option value="">Nicht festgelegt</option></select>
+<label for="welcome_message">Willkommensnachricht</label><textarea id="welcome_message" name="welcome_message"></textarea>
+<label for="leave_message">Abschiedsnachricht</label><textarea id="leave_message" name="leave_message"></textarea>
+<label for="links_enabled">Link-Filter</label><select id="links_enabled" name="links_enabled"><option value="0">Aus</option><option value="1">An</option></select>
+<label for="spam_enabled">Spam-Filter</label><select id="spam_enabled" name="spam_enabled"><option value="0">Aus</option><option value="1">An</option></select>
+<label for="spam_limit">Spam-Limit (2–20)</label><input id="spam_limit" name="spam_limit" type="number" min="2" max="20">
+<label for="spam_window_seconds">Spam-Zeitfenster in Sekunden (1–120)</label><input id="spam_window_seconds" name="spam_window_seconds" type="number" min="1" max="120">
+<p><button type="submit">Einstellungen speichern</button></p></form></div></main>
+<script>
+const loginError=new URLSearchParams(location.search).get('login_error'),loginSuccess=new URLSearchParams(location.search).get('login_success');
+if(loginError){document.getElementById('login-message').textContent='Discord-Anmeldung fehlgeschlagen. Bitte Host- und Redirect-URI prüfen.';document.getElementById('login-message').className='bad'}
+if(loginSuccess){document.getElementById('login-message').textContent='Erfolgreich mit Discord angemeldet.';document.getElementById('login-message').className='ok';history.replaceState({},'',location.pathname)}
+async function fetchJson(url,options={}){const res=await fetch(url,options);let data={};try{data=await res.json()}catch{}if(!res.ok)throw new Error(data.error||data.message||`HTTP ${res.status}`);return data}
+async function loadAuth(){try{const d=await fetchJson('/api/auth-status');const e=document.getElementById('status');e.textContent=d.authenticated?'Authentifiziert':'Nicht angemeldet';e.className=d.authenticated?'ok':'warn';document.getElementById('diagnostics').textContent=JSON.stringify(d,null,2);document.getElementById('oauth-status').textContent=d.oauth_client_configured?'Ja':'Nein';document.getElementById('session-status').textContent=d.authenticated?'Aktiv':'Abgelaufen';document.getElementById('guild-api-status').textContent=d.authenticated?'Verfügbar':'Gesperrt'}catch(e){document.getElementById('status').textContent='Status konnte nicht geladen werden: '+e.message}}
+async function loadGuilds(){try{const d=await fetchJson('/api/guilds'),s=document.getElementById('guild');s.innerHTML='<option value="">Server auswählen…</option>';for(const g of d.guilds||[]){const o=document.createElement('option');o.value=g.id;o.textContent=g.name+(g.configured?' • konfiguriert':'');s.appendChild(o)}if(!d.guilds?.length)document.getElementById('guild-message').textContent='Keine verwaltbaren Server gefunden.'}catch(e){document.getElementById('guild-message').textContent='Server konnten nicht geladen werden: '+e.message}}
+async function loadSettings(){const id=document.getElementById('guild').value,form=document.getElementById('guild-settings'),msg=document.getElementById('guild-message');form.style.display='none';if(!id)return;msg.textContent='Kanäle und Einstellungen werden geladen…';try{const [channelData,settingsData]=await Promise.all([fetchJson(`/api/guilds/${encodeURIComponent(id)}/channels`),fetchJson(`/api/guilds/${encodeURIComponent(id)}/settings`)]);const settings=settingsData.settings||{};for(const key of ['mod_log_channel_id','welcome_channel_id','leave_channel_id']){const select=document.getElementById(key);select.innerHTML='<option value="">Nicht festgelegt</option>';for(const channel of channelData.channels){const o=document.createElement('option');o.value=channel.id;o.textContent='# '+channel.name;select.appendChild(o)}if(settings[key]&&!channelData.channels.some(c=>c.id===settings[key])){const o=document.createElement('option');o.value=settings[key];o.textContent='Gespeicherter Kanal (nicht mehr verfügbar)';select.appendChild(o)}select.value=settings[key]||''}
+for(const field of form.elements){if(!field.name||['mod_log_channel_id','welcome_channel_id','leave_channel_id'].includes(field.name))continue;field.value=settings[field.name]??({welcome_message:'Willkommen {user} auf {server}!',leave_message:'{user} hat den Server verlassen.',spam_limit:5,spam_window_seconds:8}[field.name]??'')}
+form.style.display='block';msg.textContent='Einstellungen geladen. Kanäle kannst du über die Auswahlfelder festlegen.'}catch(e){msg.textContent='Kanäle/Einstellungen konnten nicht geladen werden: '+e.message}}
+document.getElementById('guild').addEventListener('change',loadSettings);
+document.getElementById('guild-settings').addEventListener('submit',async e=>{e.preventDefault();const id=document.getElementById('guild').value,payload=Object.fromEntries(new FormData(e.target).entries());for(const k of ['links_enabled','spam_enabled','spam_limit','spam_window_seconds'])payload[k]=Number(payload[k]);try{await fetchJson(`/api/guilds/${encodeURIComponent(id)}/settings`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});document.getElementById('guild-message').textContent='Einstellungen gespeichert.'}catch(err){document.getElementById('guild-message').textContent='Speichern fehlgeschlagen: '+err.message}});
+loadAuth();{% if logged_in %}loadGuilds();{% endif %}
+</script></body></html>"""
 
 
 if __name__ == "__main__":
