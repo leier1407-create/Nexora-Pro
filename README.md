@@ -23,17 +23,18 @@ In the Discord Developer Portal, add the exact public callback URL to OAuth2 Red
 https://YOUR-ACTUAL-HOSTNAME/callback
 ```
 
-Set the same exact URL as `DISCORD_REDIRECT_URI` in your host environment. `YOUR-ACTUAL-HOSTNAME` is a placeholder; replace it with the real public host assigned to your app. Keep `/callback` at the end. For local testing, add `http://localhost:5000/callback` as another redirect and set it as the local `DISCORD_REDIRECT_URI`.
+Set the same exact URL as `DISCORD_REDIRECT_URI` in your host environment. Replace the placeholder with your actual public host and keep `/callback` at the end. For local testing, add `http://localhost:5000/callback` as another redirect and use it as the local `DISCORD_REDIRECT_URI`.
 
-OAuth requests `identify guilds`. The dashboard restricts guild settings endpoints to servers where the signed-in user has Administrator or Manage Server permissions. `/health` is public for host health checks.
+OAuth requests `identify guilds`. The dashboard restricts settings to servers where the signed-in user has Administrator or Manage Server permissions. `/health` and `/api/auth-status` are public; the latter reports safe session/configuration diagnostics, never secrets or access tokens.
 
 ## Bot-Hosting.net
 
-- Install dependencies from `requirements.txt`.
 - Startup command: `python bot.py`.
-- Configure the environment variables listed below in the host panel. Do not commit real secrets or `.env` files.
-- Configure the host's public web port to the same port exposed through `PORT` or `SERVER_PORT`.
-- Persistent storage is recommended for `DATABASE_PATH`; ephemeral disks may lose the SQLite database on restart/redeploy.
+- Install dependencies from `requirements.txt`.
+- Set `FLASK_SECRET_KEY` to a long, stable random value in the host panel. Do not rotate it on every start.
+- Set the public web port to the same value as `PORT` or `SERVER_PORT`.
+- Persistent storage is recommended for the SQLite database and `SESSION_FILE_DIR` (defaults to `.flask_session`).
+- Ensure the host deploys the intended repository and branch.
 
 ## Environment variables
 
@@ -41,18 +42,20 @@ OAuth requests `identify guilds`. The dashboard restricts guild settings endpoin
 - `DISCORD_CLIENT_ID` — Discord application ID
 - `DISCORD_CLIENT_SECRET` — OAuth client secret
 - `DISCORD_REDIRECT_URI` — exact public callback URL
-- `FLASK_SECRET_KEY` — long random secret; set a stable value in the host panel
+- `FLASK_SECRET_KEY` — stable random session-signing secret
+- `SESSION_FILE_DIR` — optional path for server-side login sessions
 - `DATABASE_PATH` — SQLite file path, e.g. `warnings.db`
 - `SERVER_PORT` — dashboard port (or use host-provided `PORT`)
 - `MOD_LOG_CHANNEL_ID` — optional fallback moderation log channel ID
 
 ## Dashboard routes
 
-- `/` — dashboard/login landing page
+- `/` — dashboard, login status diagnostics, and guild settings UI
 - `/login` and `/callback` — Discord OAuth
 - `/logout` — clear session
 - `/health` — public health check
-- `/api/guilds` — settings for manageable guilds
-- `/api/guilds/<guild_id>/settings` — get/update settings for a guild where the user has permission
+- `/api/auth-status` — safe authentication/session diagnostics
+- `/api/guilds` — manageable servers
+- `/api/guilds/<guild_id>/settings` — get/update settings if permitted
 
-Enable the Discord Developer Portal privileged intents **Server Members Intent** and **Message Content Intent** if using the related bot features.
+Enable the Discord Developer Portal privileged intents **Server Members Intent** and **Message Content Intent** if using related bot features.
