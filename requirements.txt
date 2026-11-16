@@ -1,0 +1,5 @@
+discord.py>=2.4,<3
+Flask
+requests
+python-dotenv
+aiosqlite
