@@ -5,6 +5,8 @@ import sqlite3
 from functools import wraps
 from pathlib import Path
 from urllib.parse import urlencode
+import urllib.request
+import urllib.error
 
 import requests
 from dotenv import load_dotenv
@@ -148,29 +150,32 @@ def manageable_guild(guild_id):
 
 
 def fetch_text_channels(guild_id):
-    # Holt den Token direkt aus den Umgebungsvariablen (egal ob DISCORD_TOKEN oder TOKEN heißt)
     token = os.getenv("DISCORD_TOKEN") or os.getenv("TOKEN")
     if not token:
         print("Fehler: Kein Bot-Token in den Umgebungsvariablen gefunden!")
         return []
         
-    headers = {
-        "Authorization": f"Bot {token}",
-        "User-Agent": "DiscordBot (https://discord.com, 10)"
-    }
     url = f"https://discord.com/api/v10/guilds/{guild_id}/channels"
+    req = urllib.request.Request(
+        url,
+        headers={
+            "Authorization": f"Bot {token}",
+            "User-Agent": "DiscordBot (https://discord.com, 10)"
+        }
+    )
+    
     try:
-        response = requests.get(url, headers=headers, timeout=5)
-        if response.status_code == 200:
-            channels = response.json()
-            # Nur normale Textkanäle (Typ 0)
-            return [{"id": str(c["id"]), "name": c["name"], "type": c["type"]} for c in channels if c.get("type") == 0]
-        else:
-            print(f"Discord API Fehler beim Laden der Kanäle: {response.status_code} - {response.text}")
-            return []
+        with urllib.request.urlopen(req, timeout=5) as response:
+            if response.status == 200:
+                data = json.loads(response.read().decode())
+                # Nur normale Textkanäle (Typ 0)
+                return [{"id": str(c["id"]), "name": c["name"], "type": c["type"]} for c in data if c.get("type") == 0]
+    except urllib.error.HTTPError as e:
+        print(f"Discord API HTTP-Fehler beim Laden der Kanäle: {e.code} - {e.reason}")
     except Exception as e:
         print(f"Exception beim Abrufen der Kanäle: {e}")
-        return []
+        
+    return []
 
 
 def bounded_int(value, name, minimum, maximum):
