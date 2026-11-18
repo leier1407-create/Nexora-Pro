@@ -295,17 +295,28 @@ def list_guilds():
             configured = {r["guild_id"] for r in conn.execute(f"SELECT guild_id FROM guild_config WHERE guild_id IN ({marks})", ids).fetchall()}
     return jsonify({"guilds": [{"id": g["id"], "name": g.get("name", "Unbenannter Server"), "icon": g.get("icon"), "configured": g["id"] in configured} for g in guilds]})
 
-@app.route("/api/guilds/<guild_id>/channels")
-@require_login
-def list_guild_channels(guild_id):
-    manageable_guild(guild_id)
+@app.route('/api/guilds/<guild_id>/channels')
+def api_guild_channels(guild_id):
+    token = os.getenv("DISCORD_TOKEN") or os.getenv("TOKEN")
+    url = f"https://discord.com/api/v10/guilds/{guild_id}/channels"
+    req = urllib.request.Request(
+        url,
+        headers={
+            "Authorization": f"Bot {token}",
+            "User-Agent": "DiscordBot (https://discord.com, 10)"
+        }
+    )
     try:
-        channels = fetch_text_channels(guild_id)
-        channel_list = [{"id": str(c["id"]), "name": c.get("name", "text-channel"), "type": c["type"]} for c in channels]
-        return jsonify({"channels": channel_list})
+        with urllib.request.urlopen(req, timeout=5) as response:
+            if response.status == 200:
+                data = json.loads(response.read().decode())
+                # Filtere alle normalen Textkanäle heraus (Typ 0)
+                channels = [{"id": str(c["id"]), "name": c["name"], "type": c["type"]} for c in data if c.get("type") == 0]
+                return {"channels": channels}
     except Exception as e:
-        app.logger.exception("Fehler beim Laden der Kanäle für Server %s", guild_id)
-        return jsonify({"channels": [], "error": str(e)}), 500
+        print(f"Fehler beim Laden der Kanäle für Server {guild_id}: {e}")
+        
+    return {"channels": []}
 
 @app.route("/api/guilds/<guild_id>/settings", methods=["GET", "POST"])
 @require_login
