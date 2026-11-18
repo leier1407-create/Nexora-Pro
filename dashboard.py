@@ -289,7 +289,7 @@ def list_guild_channels(guild_id):
 
 @app.route("/api/guilds/<guild_id>/settings", methods=["GET", "POST"])
 @require_login
-def guild_settings(guild_id):
+def guild_guild_settings(guild_id):  # Funktion umbenannt, um Konflikte zu vermeiden
     manageable_guild(guild_id)
     if request.method == "POST":
         payload = request.get_json(silent=True)
@@ -297,21 +297,23 @@ def guild_settings(guild_id):
             abort(400, "JSON-Objekt erwartet.")
         selected = {str(payload.get(k, "")) for k in CHANNEL_FIELDS if payload.get(k)}
         allowed = {str(c["id"]) for c in fetch_text_channels(guild_id)}
+        selected = {s for s in selected if s}  # Leere Strings herausfiltern
         if selected and not selected.issubset(allowed):
             abort(400, "Bitte wähle nur Textkanäle dieses Servers aus.")
-
-        # Konfiguration parsen und als Json für den Bot aufbereiten
+        
+        # Komplettes Payload parsen
         config = parse_payload(payload)
         
         with get_db_connection() as conn:
-            # Direkt in guild_config speichern, damit bot.py die Daten liest
+            # Nur noch in guild_config als JSON speichern, damit es universell für alle Module passt
             conn.execute(
-                """INSERT INTO guild_config(guild_id, config_json)
-                VALUES(?, ?)
-                ON CONFLICT(guild_id) DO UPDATE SET config_json=excluded.config_jaon""",9
-                (guild_id, json.dumps(config,ensure_ascii=False))
+                """INSERT INTO guild_config(guild_id, config_json) 
+                   VALUES(?, ?) 
+                   ON CONFLICT(guild_id) DO UPDATE SET config_json=excluded.config_json""",
+                (guild_id, json.dumps(config, ensure_ascii=False))
             )
             conn.commit()
+            
     return jsonify({"settings": get_config(guild_id)})
 
 DASHBOARD_HTML = """<!doctype html>
