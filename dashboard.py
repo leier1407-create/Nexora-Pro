@@ -148,20 +148,25 @@ def manageable_guild(guild_id):
 
 
 def fetch_text_channels(guild_id):
-    if not BOT_TOKEN:
-        abort(503, "Die Bot-Verbindung ist nicht konfiguriert.")
+    """Holt die Textkanäle direkt über die offizielle Discord API per HTTP-Request"""
+    headers = {
+        "Authorization": f"Bot {DISCORD_TOKEN}",
+        "User-Agent": "DiscordBot (https://discord.com, 10)"
+    }
+    url = f"https://discord.com/api/v10/guilds/{guild_id}/channels"
     try:
-        response = requests.get(f"{DISCORD_API}/guilds/{guild_id}/channels", headers={"Authorization": f"Bot {BOT_TOKEN}"}, timeout=10)
-    except requests.RequestException:
-        app.logger.exception("Discord channel request failed")
-        abort(502, "Discord-Kanäle konnten gerade nicht geladen werden.")
-    if response.status_code == 404:
-        abort(404, "Der Bot ist nicht auf diesem Server oder der Server wurde nicht gefunden.")
-    if response.status_code in (401, 403):
-        abort(502, "Discord hat die Bot-Verbindung abgelehnt. Bitte Bot-Token und Berechtigungen prüfen.")
-    if not response.ok:
-        abort(502, "Discord-Kanäle konnten gerade nicht geladen werden.")
-    return [c for c in response.json() if c.get("type") in (0, 5)]
+        response = requests.get(url, headers=headers, timeout=5)
+        if response.status_code == 200:
+            channels = response.json()
+            # Typ 0 sind normale Textkanäle in Discord
+            text_channels = [{"id": str(c["id"]), "name": c["name"], "type": c["type"]} for c in channels if c.get("type") == 0]
+            return text_channels
+        else:
+            print(f"Discord API Fehler beim Laden der Kanäle: {response.status_code} - {response.text}")
+            return []
+    except Exception as e:
+        print(f"Exception beim Abrufen der Kanäle: {e}")
+        return []
 
 
 def bounded_int(value, name, minimum, maximum):
