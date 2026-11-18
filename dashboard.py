@@ -389,7 +389,9 @@ DASHBOARD_HTML = """<!doctype html>
   </main>
 </div><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
-const FIELD_GROUPS={{ field_groups_json|safe }};const toastEl=document.getElementById('toast');let toastTimer;let guilds=[];let selectedGuild=null;let currentModule=null;
+const FIELD_GROUPS={{ field_groups_json|safe }};
+const DEFAULT_CHANNEL_FIELDS=['mod_log_channel_id','welcome_channel_id','leave_channel_id','honeypot_channel_id','captcha_channel_id','afk_channel_id','suggestion_channel_id','application_channel_id','giveaway_channel_id','feedback_channel_id','stats_channel_id','backup_channel_id','team_history_channel_id'];
+const toastEl=document.getElementById('toast');let toastTimer;let guilds=[];let selectedGuild=null;let currentModule=null;
 function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2800)}
 function status(textId,dotId,text,state='ok'){document.getElementById(textId).textContent=text;document.getElementById(dotId).className='status-bullet'+(state==='ok'?'':` ${state}`)}
 async function api(url,options={}){const response=await fetch(url,options);let data={};try{data=await response.json()}catch{}if(!response.ok)throw Error(data.error||data.message||`HTTP ${response.status}`);return data}
@@ -409,8 +411,45 @@ function backToModuleNav(){currentModule=null;document.getElementById('module-na
 function showServers(){selectedGuild=null;currentModule=null;document.getElementById('selected-server-label').textContent='Server auswählen';document.getElementById('page-title').textContent='Guten Tag, {{ username if logged_in else "willkommen" }}.';document.getElementById('page-subtitle').textContent=`Du verwaltest ${guilds.length} Server`;document.getElementById('breadcrumb-title').textContent='Dashboard';setView('servers')}
 async function loadAuth(){try{const d=await api('/api/auth-status');document.getElementById('top-status').textContent=d.authenticated?'Verbunden':'Nicht angemeldet';document.getElementById('stat-oauth').textContent=d.oauth_client_configured?'Verbunden':'Nicht eingerichtet';document.getElementById('stat-session').textContent=d.authenticated?'Aktiv':'Inaktiv';status('oauth-detail','oauth-bullet',d.oauth_client_configured?'Verbunden':'Nicht eingerichtet',d.oauth_client_configured?'ok':'bad');status('session-detail','session-bullet',d.authenticated?'Angemeldet':'Nicht angemeldet',d.authenticated?'ok':'warn')}catch(e){document.getElementById('top-status').textContent='Nicht erreichbar';status('oauth-detail','oauth-bullet','Nicht erreichbar','bad')}}
 async function loadGuilds(){try{const data=await api('/api/guilds');guilds=data.guilds||[];document.getElementById('stat-guild-count').textContent=guilds.length;renderGuildChoices();document.getElementById('page-subtitle').textContent=`Du verwaltest ${guilds.length} Server`;document.getElementById('guild-message').textContent=guilds.length?'Wähle einen Server aus, um die Module zu öffnen.':'Keine Server gefunden.'}catch(e){document.getElementById('guild-message').textContent='Server konnten nicht geladen werden: '+e.message}}
-async function loadSettings(guildId){try{const [channelsData,settingsData]=await Promise.all([api(`/api/guilds/${encodeURIComponent(guildId)}/channels`),api(`/api/guilds/${encodeURIComponent(guildId)}/settings`)]);const settings=settingsData.settings||{};const channels=channelsData.channels||[];for(const key of Object.keys(DEFAULT_CHANNEL_FIELDS)){const el=document.getElementById(key);if(!el)continue;el.innerHTML='<option value="">Nicht festgelegt</option>';for(const c of channels){const o=document.createElement('option');o.value=c.id;o.textContent='# '+c.name;el.append(o)}if(settings[key]&&!channels.some(c=>c.id===String(settings[key]))){const o=document.createElement('option');o.value=settings[key];o.textContent='Gespeicherter Kanal (nicht verfügbar)';el.append(o)}el.value=settings[key]||''}document.querySelectorAll('#guild-settings [name]').forEach(el=>{if(!DEFAULT_CHANNEL_FIELDS.has(el.name))el.value=settings[el.name]??''});status('guild-detail','guild-bullet','Bereit','ok')}catch(e){status('guild-detail','guild-bullet','Laden fehlgeschlagen','bad');toast('Einstellungen konnten nicht geladen werden: '+e.message)}}
-const DEFAULT_CHANNEL_FIELDS=new Set(['mod_log_channel_id','welcome_channel_id','leave_channel_id','honeypot_channel_id','captcha_channel_id','afk_channel_id','suggestion_channel_id','application_channel_id','giveaway_channel_id','feedback_channel_id','stats_channel_id','backup_channel_id','team_history_channel_id']);
+
+async function loadSettings(guildId){
+  try {
+    const [channelsData, settingsData] = await Promise.all([
+      api(`/api/guilds/${encodeURIComponent(guildId)}/channels`),
+      api(`/api/guilds/${encodeURIComponent(guildId)}/settings`)
+    ]);
+    const channels = channelsData.channels || [];
+    const settings = settingsData.settings || {};
+
+    for(const key of DEFAULT_CHANNEL_FIELDS){
+      const el = document.getElementById(key);
+      if(!el) continue;
+      el.innerHTML = '<option value="">Nicht festgelegt</option>';
+      for(const c of channels){
+        const o = document.createElement('option');
+        o.value = c.id;
+        o.textContent = '# ' + c.name;
+        el.append(o);
+      }
+      if(settings[key] && !channels.some(c => c.id === String(settings[key]))){
+        const o = document.createElement('option');
+        o.value = settings[key];
+        o.textContent = 'Gespeicherter Kanal (nicht verfügbar)';
+        el.append(o);
+      }
+      el.value = settings[key] || '';
+    }
+
+    document.querySelectorAll('#guild-settings [name]').forEach(el=>{
+      if(!DEFAULT_CHANNEL_FIELDS.includes(el.name)) el.value = settings[el.name] ?? '';
+    });
+    status('guild-detail','guild-bullet','Bereit','ok');
+  } catch(e) {
+    status('guild-detail','guild-bullet','Laden fehlgeschlagen','bad');
+    toast('Einstellungen konnten nicht geladen werden: '+e.message);
+  }
+}
+
 document.getElementById('server-toggle').addEventListener('click',openServerMenu);document.getElementById('back-servers').addEventListener('click',showServers);document.getElementById('back-modules').addEventListener('click',backToModuleNav);document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.page==='servers')showServers();else if(b.dataset.page==='dashboard'){if(selectedGuild)setView('modules');else showServers()}}));
 document.addEventListener('click',e=>{if(!document.getElementById('server-control').contains(e.target))closeServerMenu()});
 document.getElementById('guild-settings').addEventListener('submit',async e=>{e.preventDefault();if(!selectedGuild)return;const payload=Object.fromEntries(new FormData(e.currentTarget).entries());for(const k of ['links_enabled','spam_enabled','raid_enabled','captcha_enabled','voice_xp_enabled','backup_enabled','team_role_changes_enabled','tickets_enabled'])payload[k]=Number(payload[k]||0);for(const k of ['spam_limit','spam_window_seconds','raid_join_count','raid_window_seconds','voice_xp_per_minute','backup_interval_hours'])payload[k]=Number(payload[k]||0);const button=e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;button.textContent='Wird gespeichert…';try{await api(`/api/guilds/${encodeURIComponent(selectedGuild.id)}/settings`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});document.getElementById('save-message').textContent='Erfolgreich gespeichert.';toast('Einstellungen gespeichert.')}catch(err){document.getElementById('save-message').textContent='Speichern fehlgeschlagen: '+err.message;toast('Speichern fehlgeschlagen.')}finally{button.disabled=false;button.textContent='Einstellungen speichern'}});
