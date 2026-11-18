@@ -168,7 +168,6 @@ def fetch_text_channels(guild_id):
         with urllib.request.urlopen(req, timeout=5) as response:
             if response.status == 200:
                 data = json.loads(response.read().decode())
-                # Nur normale Textkanäle (Typ 0)
                 return [{"id": str(c["id"]), "name": c["name"], "type": c["type"]} for c in data if c.get("type") == 0]
     except urllib.error.HTTPError as e:
         print(f"Discord API HTTP-Fehler beim Laden der Kanäle: {e.code} - {e.reason}")
@@ -300,10 +299,11 @@ def list_guilds():
 @app.route('/api/channels')
 def api_guild_channels(guild_id=None):
     if not guild_id or guild_id == "undefined":
-        # Trage hier deine echte Discord Server-ID in Anführungszeichen ein!
-        guild_id = "1571211524524081252"
+        guild_id = request.args.get('guild_id') or "1571211524524081252"
         
     token = os.getenv("DISCORD_TOKEN") or os.getenv("TOKEN")
+    if not token:
+        return {"channels": []}
     
     url = f"https://discord.com/api/v10/guilds/{guild_id}/channels"
     req = urllib.request.Request(
@@ -320,13 +320,13 @@ def api_guild_channels(guild_id=None):
                 channels = [{"id": str(c["id"]), "name": c["name"]} for c in data if c.get("type") == 0]
                 return {"channels": channels}
     except Exception as e:
-        print(f"Fehler: {e}")
+        print(f"Fehler beim Laden der Kanäle: {e}")
         
     return {"channels": []}
 
 @app.route("/api/guilds/<guild_id>/settings", methods=["GET", "POST"])
 @require_login
-def guild_guild_settings(guild_id):  # Funktion umbenannt, um Konflikte zu vermeiden
+def guild_guild_settings(guild_id):
     manageable_guild(guild_id)
     if request.method == "POST":
         payload = request.get_json(silent=True)
@@ -334,15 +334,13 @@ def guild_guild_settings(guild_id):  # Funktion umbenannt, um Konflikte zu verme
             abort(400, "JSON-Objekt erwartet.")
         selected = {str(payload.get(k, "")) for k in CHANNEL_FIELDS if payload.get(k)}
         allowed = {str(c["id"]) for c in fetch_text_channels(guild_id)}
-        selected = {s for s in selected if s}  # Leere Strings herausfiltern
+        selected = {s for s in selected if s}
         if selected and not selected.issubset(allowed):
             abort(400, "Bitte wähle nur Textkanäle dieses Servers aus.")
         
-        # Komplettes Payload parsen
         config = parse_payload(payload)
         
         with get_db_connection() as conn:
-            # Nur noch in guild_config als JSON speichern, damit es universell für alle Module passt
             conn.execute(
                 """INSERT INTO guild_config(guild_id, config_json) 
                    VALUES(?, ?) 
