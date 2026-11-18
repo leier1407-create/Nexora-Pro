@@ -93,12 +93,18 @@ FIELD_GROUPS = [
 app = Flask(__name__)
 app.secret_key = SECRET_KEY or secrets.token_hex(32)
 app.config.update(
-    SESSION_TYPE="filesystem", SESSION_FILE_DIR=SESSION_DIR, SESSION_PERMANENT=True,
-    SESSION_USE_SIGNER=True, SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=REDIRECT_URI.startswith("https://"), PERMANENT_SESSION_LIFETIME=60 * 60 * 12,
+    SESSION_TYPE="filesystem", 
+    SESSION_FILE_DIR=SESSION_DIR, 
+    SESSION_PERMANENT=True,
+    SESSION_USE_SIGNER=True, 
+    SESSION_COOKIE_HTTPONLY=True, 
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=REDIRECT_URI.startswith("https://"), 
+    PERMANENT_SESSION_LIFETIME=60 * 60 * 12,
 )
 Path(SESSION_DIR).mkdir(parents=True, exist_ok=True)
-Session(app)
+server_session = Session()
+server_session.init_app(app)
 
 
 def get_db_connection():
