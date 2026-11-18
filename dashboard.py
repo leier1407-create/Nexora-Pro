@@ -310,11 +310,10 @@ def api_guild_channels(guild_id):
         with urllib.request.urlopen(req, timeout=5) as response:
             if response.status == 200:
                 data = json.loads(response.read().decode())
-                # Filtere alle normalen Textkanäle heraus (Typ 0)
-                channels = [{"id": str(c["id"]), "name": c["name"], "type": c["type"]} for c in data if c.get("type") == 0]
+                channels = [{"id": str(c["id"]), "name": c["name"]} for c in data if c.get("type") == 0]
                 return {"channels": channels}
     except Exception as e:
-        print(f"Fehler beim Laden der Kanäle für Server {guild_id}: {e}")
+        print(f"Fehler: {e}")
         
     return {"channels": []}
 
