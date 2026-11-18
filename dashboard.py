@@ -285,7 +285,13 @@ def list_guilds():
 @require_login
 def list_guild_channels(guild_id):
     manageable_guild(guild_id)
-    return jsonify({"channels": [{"id": str(c["id"]), "name": c.get("name", "text-channel"), "type": c["type"]} for c in fetch_text_channels(guild_id)]})
+    try:
+        channels = fetch_text_channels(guild_id)
+        channel_list = [{"id": str(c["id"]), "name": c.get("name", "text-channel"), "type": c["type"]} for c in channels]
+        return jsonify({"channels": channel_list})
+    except Exception as e:
+        app.logger.exception("Fehler beim Laden der Kanäle für Server %s", guild_id)
+        return jsonify({"channels": [], "error": str(e)}), 500
 
 @app.route("/api/guilds/<guild_id>/settings", methods=["GET", "POST"])
 @require_login
