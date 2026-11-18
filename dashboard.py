@@ -296,8 +296,15 @@ def list_guilds():
     return jsonify({"guilds": [{"id": g["id"], "name": g.get("name", "Unbenannter Server"), "icon": g.get("icon"), "configured": g["id"] in configured} for g in guilds]})
 
 @app.route('/api/guilds/<guild_id>/channels')
-def api_guild_channels(guild_id):
+@app.route('/api/channels/<guild_id>')
+@app.route('/api/channels')
+def api_guild_channels(guild_id=None):
+    if not guild_id or guild_id == "undefined":
+        # Trage hier deine echte Discord Server-ID in Anführungszeichen ein!
+        guild_id = "1571211524524081252"
+        
     token = os.getenv("DISCORD_TOKEN") or os.getenv("TOKEN")
+    
     url = f"https://discord.com/api/v10/guilds/{guild_id}/channels"
     req = urllib.request.Request(
         url,
