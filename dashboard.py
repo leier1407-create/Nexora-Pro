@@ -148,8 +148,14 @@ def manageable_guild(guild_id):
 
 
 def fetch_text_channels(guild_id):
+    # Holt den Token direkt aus den Umgebungsvariablen (egal ob DISCORD_TOKEN oder TOKEN heißt)
+    token = os.getenv("DISCORD_TOKEN") or os.getenv("TOKEN")
+    if not token:
+        print("Fehler: Kein Bot-Token in den Umgebungsvariablen gefunden!")
+        return []
+        
     headers = {
-        "Authorization": f"Bot {DISCORD_TOKEN}",
+        "Authorization": f"Bot {token}",
         "User-Agent": "DiscordBot (https://discord.com, 10)"
     }
     url = f"https://discord.com/api/v10/guilds/{guild_id}/channels"
@@ -159,9 +165,11 @@ def fetch_text_channels(guild_id):
             channels = response.json()
             # Nur normale Textkanäle (Typ 0)
             return [{"id": str(c["id"]), "name": c["name"], "type": c["type"]} for c in channels if c.get("type") == 0]
-        return []
+        else:
+            print(f"Discord API Fehler beim Laden der Kanäle: {response.status_code} - {response.text}")
+            return []
     except Exception as e:
-        print(f"Fehler beim Laden der Kanäle: {e}")
+        print(f"Exception beim Abrufen der Kanäle: {e}")
         return []
 
 
