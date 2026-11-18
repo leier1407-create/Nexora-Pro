@@ -148,7 +148,6 @@ def manageable_guild(guild_id):
 
 
 def fetch_text_channels(guild_id):
-    """Holt die Textkanäle direkt über die offizielle Discord API per HTTP-Request"""
     headers = {
         "Authorization": f"Bot {DISCORD_TOKEN}",
         "User-Agent": "DiscordBot (https://discord.com, 10)"
@@ -158,14 +157,11 @@ def fetch_text_channels(guild_id):
         response = requests.get(url, headers=headers, timeout=5)
         if response.status_code == 200:
             channels = response.json()
-            # Typ 0 sind normale Textkanäle in Discord
-            text_channels = [{"id": str(c["id"]), "name": c["name"], "type": c["type"]} for c in channels if c.get("type") == 0]
-            return text_channels
-        else:
-            print(f"Discord API Fehler beim Laden der Kanäle: {response.status_code} - {response.text}")
-            return []
+            # Nur normale Textkanäle (Typ 0)
+            return [{"id": str(c["id"]), "name": c["name"], "type": c["type"]} for c in channels if c.get("type") == 0]
+        return []
     except Exception as e:
-        print(f"Exception beim Abrufen der Kanäle: {e}")
+        print(f"Fehler beim Laden der Kanäle: {e}")
         return []
 
 
