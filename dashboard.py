@@ -299,12 +299,18 @@ def guild_settings(guild_id):
         allowed = {str(c["id"]) for c in fetch_text_channels(guild_id)}
         if selected and not selected.issubset(allowed):
             abort(400, "Bitte wähle nur Textkanäle dieses Servers aus.")
+
+        # Konfiguration parsen und als Json für den Bot aufbereiten
         config = parse_payload(payload)
+        
         with get_db_connection() as conn:
-            conn.execute("""INSERT INTO guild_settings(guild_id, mod_log_channel_id, welcome_channel_id, leave_channel_id, welcome_message, leave_message, links_enabled, spam_enabled, spam_limit, spam_window_seconds)
-                VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(guild_id) DO UPDATE SET mod_log_channel_id=excluded.mod_log_channel_id, welcome_channel_id=excluded.welcome_channel_id, leave_channel_id=excluded.leave_channel_id, welcome_message=excluded.welcome_message, leave_message=excluded.leave_message, links_enabled=excluded.links_enabled, spam_enabled=excluded.spam_enabled, spam_limit=excluded.spam_limit, spam_window_seconds=excluded.spam_window_seconds""",
-                (guild_id, config["mod_log_channel_id"], config["welcome_channel_id"], config["leave_channel_id"], config["welcome_message"], config["leave_message"], config["links_enabled"], config["spam_enabled"], config["spam_limit"], config["spam_window_seconds"]))
-            conn.execute("INSERT INTO guild_config(guild_id,config_json) VALUES(?,?) ON CONFLICT(guild_id) DO UPDATE SET config_json=excluded.config_json", (guild_id, json.dumps(config, ensure_ascii=False)))
+            # Direkt in guild_config speichern, damit bot.py die Daten liest
+            conn.execute(
+                """INSERT INTO guild_config(guild_id, config_json)
+                VALUES(?, ?)
+                ON CONFLICT(guild_id) DO UPDATE SET config_json=excluded.config_jaon""",9
+                (guild_id, json.dumps(config,ensure_ascii=False))
+            )
             conn.commit()
     return jsonify({"settings": get_config(guild_id)})
 
