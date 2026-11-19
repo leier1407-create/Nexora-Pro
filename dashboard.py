@@ -415,7 +415,7 @@ def guild_guild_settings(guild_id):
     return jsonify({"settings": get_config(guild_id)})
 
 
-DASHBOARD_HTML = """<!doctype html>
+DASHBOARD_HTML = ""<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d0f17"><title>Nexora | Dashboard</title>
 <style>
 :root{
