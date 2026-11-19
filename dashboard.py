@@ -420,30 +420,59 @@ DASHBOARD_HTML = """<!doctype html>
 <style>
 :root{
   color-scheme:dark;
-  --bg:#0d0f17;
-  --sidebar:#11141f;
-  --panel:#161a26;
-  --panel-hover:#1c2130;
-  --input:#0f121b;
-  --line:rgba(255,255,255,.075);
+  --bg:#080a11;
+  --sidebar:rgba(15,18,29,.84);
+  --panel:rgba(20,24,36,.82);
+  --panel-hover:rgba(28,33,48,.9);
+  --input:rgba(11,14,22,.88);
+  --line:rgba(255,255,255,.08);
   --text:#f3f4f8;
-  --muted:#8e96aa;
+  --muted:#9aa3b8;
   --accent:#9b8cff;
   --accent2:#7060e6;
   --accent-bright:#c6bcff;
-  --accent-soft:rgba(155,140,255,.15);
+  --accent-soft:rgba(155,140,255,.16);
   --green:#58d6a4;
   --yellow:#f4c66a;
   --red:#ff858e;
   --radius:16px;
 }
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 80% -10%,rgba(123,104,238,.14),transparent 45%),var(--bg);color:var(--text);font:14px Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:14px Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden;position:relative}
 button,input,select,textarea{font:inherit}
 a{color:inherit;text-decoration:none}
 [hidden]{display:none!important}
 
-.layout{display:grid;grid-template-columns:265px minmax(0,1fr);min-height:100vh}
+/* Animated Rotating Night-Earth Space Background */
+.space-bg{
+  position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+  background:radial-gradient(circle at 75% 20%,rgba(123,104,238,.16),transparent 48%),#070910;
+}
+.rotating-globe-layer{
+  position:absolute;
+  width:155vmax;height:155vmax;
+  left:52%;top:48%;
+  transform:translate(-50%,-50%) rotate(0deg);
+  transform-origin:center center;
+  animation:globeSpin 160s linear infinite;
+  opacity:.36;
+  filter:contrast(1.12) brightness(.88) saturate(.82);
+}
+.rotating-globe-layer svg{width:100%;height:100%;display:block}
+.space-vignette{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(circle at 22% 18%,rgba(155,140,255,.11),transparent 45%),
+    radial-gradient(circle at 80% 75%,rgba(88,101,242,.1),transparent 50%),
+    linear-gradient(180deg,rgba(8,10,17,.52) 0%,rgba(8,10,17,.74) 100%);
+}
+@keyframes globeSpin{
+  from{transform:translate(-50%,-50%) rotate(0deg)}
+  to{transform:translate(-50%,-50%) rotate(360deg)}
+}
+@media(prefers-reduced-motion:reduce){.rotating-globe-layer{animation:none}}
+
+.layout{position:relative;z-index:1;display:grid;grid-template-columns:265px minmax(0,1fr);min-height:100vh}
 
 /* Custom Purple Role/Module SVG Badges */
 .role-svg-badge{
@@ -466,7 +495,7 @@ a{color:inherit;text-decoration:none}
 }
 
 /* Sidebar */
-.sidebar{position:sticky;top:0;height:100vh;padding:18px 14px;border-right:1px solid var(--line);background:var(--sidebar);display:flex;flex-direction:column;overflow-y:auto}
+.sidebar{position:sticky;top:0;height:100vh;padding:18px 14px;border-right:1px solid var(--line);background:var(--sidebar);backdrop-filter:blur(16px);display:flex;flex-direction:column;overflow-y:auto}
 .sidebar::-webkit-scrollbar{width:5px}
 .sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:10px}
 .brand{display:flex;align-items:center;gap:12px;padding:6px 10px 18px;font-size:20px;font-weight:850;letter-spacing:-.4px}
@@ -474,8 +503,8 @@ a{color:inherit;text-decoration:none}
 
 /* Server Switcher */
 .server-control{position:relative;margin:0 4px 12px}
-.server-toggle{width:100%;display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.025);color:var(--text);cursor:pointer;text-align:left;transition:.15s}
-.server-toggle:hover{background:rgba(255,255,255,.05);border-color:rgba(155,140,255,.35)}
+.server-toggle{width:100%;display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.03);color:var(--text);cursor:pointer;text-align:left;transition:.15s}
+.server-toggle:hover{background:rgba(255,255,255,.06);border-color:rgba(155,140,255,.35)}
 .server-symbol{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:var(--accent-soft);color:#c1b6ff;font-weight:800;font-size:12px;overflow:hidden}
 .server-symbol img{width:100%;height:100%;object-fit:cover}
 .server-meta{min-width:0;flex:1}
@@ -491,14 +520,14 @@ a{color:inherit;text-decoration:none}
 
 /* Search in Sidebar */
 .sidebar-search{margin:0 4px 14px}
-.sidebar-search input{width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.03);color:var(--text);font-size:12px;outline:none}
+.sidebar-search input{width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.04);color:var(--text);font-size:12px;outline:none}
 .sidebar-search input:focus{border-color:rgba(155,140,255,.5)}
 
-.nav-section-title{margin:14px 10px 6px;color:#687085;text-transform:uppercase;letter-spacing:1.1px;font-size:10px;font-weight:800}
+.nav-section-title{margin:14px 10px 6px;color:#788199;text-transform:uppercase;letter-spacing:1.1px;font-size:10px;font-weight:800}
 .nav{display:grid;gap:4px}
-.nav-btn{width:100%;display:flex;align-items:center;gap:11px;padding:7px 10px;border:0;border-radius:10px;background:transparent;color:#9ba3b8;cursor:pointer;text-align:left;font-size:13px;font-weight:600;transition:.14s}
-.nav-btn:hover{background:rgba(255,255,255,.04);color:#fff}
-.nav-btn.active{background:linear-gradient(90deg,rgba(155,140,255,.22),rgba(155,140,255,.08));color:#fff;box-shadow:inset 2px 0 0 var(--accent)}
+.nav-btn{width:100%;display:flex;align-items:center;gap:11px;padding:7px 10px;border:0;border-radius:10px;background:transparent;color:#a5aec4;cursor:pointer;text-align:left;font-size:13px;font-weight:600;transition:.14s}
+.nav-btn:hover{background:rgba(255,255,255,.05);color:#fff}
+.nav-btn.active{background:linear-gradient(90deg,rgba(155,140,255,.24),rgba(155,140,255,.08));color:#fff;box-shadow:inset 2px 0 0 var(--accent)}
 .nav-badge{margin-left:auto;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
 
 .sidebar-spacer{flex:1;min-height:16px}
@@ -515,24 +544,24 @@ a{color:inherit;text-decoration:none}
 .breadcrumb{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
 .breadcrumb strong{color:#eef0f7;font-weight:600}
 .top-right{display:flex;align-items:center;gap:12px}
-.live{display:flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.03);color:#c9d1df;font-size:11px}
+.live{display:flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(15,18,28,.72);backdrop-filter:blur(10px);color:#c9d1df;font-size:11px}
 .live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
 
 .content{max-width:1180px;margin:0 auto}
 .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding:28px 0 22px}
-.eyebrow{color:var(--accent);font-size:10.5px;text-transform:uppercase;font-weight:800;letter-spacing:1.5px}
+.eyebrow{color:var(--accent-bright);font-size:10.5px;text-transform:uppercase;font-weight:800;letter-spacing:1.5px}
 h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 .subtitle{margin:0;color:var(--muted);font-size:13.5px}
 
 .button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 16px;border:1px solid transparent;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;transition:.15s}
 .button:hover{filter:brightness(1.08);transform:translateY(-1px)}
-.button.secondary{border-color:var(--line);background:rgba(255,255,255,.04);color:#d5d9e3}
+.button.secondary{border-color:var(--line);background:rgba(255,255,255,.05);color:#d5d9e3}
 
 /* Overview Stats */
 .overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:18px}
-.kpi-card{padding:18px 20px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(160deg,#191d2b,#141824);display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.kpi-card{padding:18px 20px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(160deg,rgba(25,30,44,.86),rgba(17,21,32,.84));backdrop-filter:blur(14px);display:flex;flex-direction:column;justify-content:space-between;gap:14px}
 .kpi-top{display:flex;align-items:center;justify-content:space-between}
-.kpi-pill{padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.05);color:var(--muted);font-size:10.5px;font-weight:600}
+.kpi-pill{padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--muted);font-size:10.5px;font-weight:600}
 .kpi-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .kpi-number{font-size:32px;font-weight:850;line-height:1;letter-spacing:-1px}
 .kpi-label{margin-top:6px;font-size:10.5px;font-weight:800;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
@@ -540,37 +569,37 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 .kpi-bars span{width:4px;border-radius:2px;background:rgba(155,140,255,.25)}
 .kpi-bars span.hi{background:var(--accent)}
 
-.highlight-banner{padding:20px 22px;border-radius:var(--radius);background:linear-gradient(135deg,#2a1f47 0%,#181c2b 65%,#141724 100%);border:1px solid rgba(155,140,255,.28);margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.highlight-banner{padding:20px 22px;border-radius:var(--radius);background:linear-gradient(135deg,rgba(46,34,78,.86) 0%,rgba(22,26,41,.86) 65%,rgba(17,20,33,.86) 100%);backdrop-filter:blur(14px);border:1px solid rgba(155,140,255,.32);margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .highlight-left{display:flex;align-items:center;gap:15px}
 
 /* Panels & Module Status */
-.panel{padding:20px 22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);margin-bottom:18px}
+.panel{padding:20px 22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);backdrop-filter:blur(14px);margin-bottom:18px}
 .panel-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
 .panel-title-wrap{display:flex;align-items:center;gap:11px}
 .panel-title{margin:0;font-size:16px;font-weight:750}
 .panel-desc{margin:4px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
 
-.progress-track{height:8px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden;margin:14px 0 18px}
+.progress-track{height:8px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden;margin:14px 0 18px}
 .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:999px;transition:width .35s ease}
 
 .cat-status-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.cat-pill{padding:11px 14px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.02);display:flex;align-items:center;justify-content:space-between;font-size:12px}
+.cat-pill{padding:11px 14px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.03);display:flex;align-items:center;justify-content:space-between;font-size:12px}
 .cat-pill strong{color:var(--accent);font-weight:750}
 
 /* Setup & Status Pills */
 .status-pills{display:flex;flex-wrap:wrap;gap:9px}
-.pill-tag{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.025);font-size:11px;font-weight:700;letter-spacing:.4px;color:#cbd2e1}
+.pill-tag{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.03);font-size:11px;font-weight:700;letter-spacing:.4px;color:#cbd2e1}
 .pill-dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
 .pill-dot.warn{background:var(--yellow)}
 .pill-dot.bad{background:var(--red)}
 
 /* Guild Grid */
 .guild-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
-.guild-card{position:relative;min-height:185px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#161a26,#11141e);cursor:pointer;transition:.16s}
-.guild-card:hover{transform:translateY(-3px);border-color:rgba(155,140,255,.6);background:linear-gradient(145deg,#1e2235,#141826)}
+.guild-card{position:relative;min-height:185px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,rgba(22,26,38,.86),rgba(15,18,28,.86));cursor:pointer;transition:.16s}
+.guild-card:hover{transform:translateY(-3px);border-color:rgba(155,140,255,.6);background:linear-gradient(145deg,rgba(32,37,56,.92),rgba(20,24,38,.92))}
 .guild-card img,.guild-avatar{width:64px;height:64px;border-radius:50%;object-fit:cover}
 .guild-avatar{display:grid;place-items:center;background:#25283a;border:1px solid rgba(255,255,255,.1);color:#c9c4d9;font-size:20px;font-weight:800}
-.guild-name{max-width:100%;padding:7px 14px;border-radius:9px;background:rgba(255,255,255,.05);color:#f2f1f5;text-align:center;overflow-wrap:anywhere;font-weight:650;font-size:13px}
+.guild-name{max-width:100%;padding:7px 14px;border-radius:9px;background:rgba(255,255,255,.06);color:#f2f1f5;text-align:center;overflow-wrap:anywhere;font-weight:650;font-size:13px}
 .guild-status{position:absolute;top:12px;right:12px;padding:4px 8px;border-radius:999px;background:rgba(88,214,164,.16);color:#81e6bf;font-size:10px;font-weight:700}
 .guild-placeholder{min-height:180px;display:grid;place-items:center;border:1px dashed rgba(255,255,255,.2);border-radius:15px;color:var(--muted);font-size:13px}
 
@@ -584,8 +613,8 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 
 /* Custom Discord Channel Picker */
 .ch-picker{position:relative}
-.ch-trigger{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 13px;border:1px solid var(--line);border-radius:11px;background:linear-gradient(180deg,#121622,#0e111a);color:#edf0f7;cursor:pointer;text-align:left;transition:.15s}
-.ch-trigger:hover{border-color:rgba(155,140,255,.45);background:#151927}
+.ch-trigger{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 13px;border:1px solid var(--line);border-radius:11px;background:linear-gradient(180deg,rgba(18,22,34,.92),rgba(13,16,25,.92));color:#edf0f7;cursor:pointer;text-align:left;transition:.15s}
+.ch-trigger:hover{border-color:rgba(155,140,255,.45);background:rgba(22,27,41,.94)}
 .ch-trigger.open{border-color:var(--accent);box-shadow:0 0 0 3px rgba(155,140,255,.16)}
 .ch-trigger-left{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
 .ch-hash{width:24px;height:24px;border-radius:7px;background:rgba(155,140,255,.14);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:13px;flex-shrink:0}
@@ -622,7 +651,7 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 .embed-toggle-row input{accent-color:var(--accent);width:16px;height:16px;cursor:pointer}
 
 .embed-grid{display:grid;grid-template-columns:1.05fr 0.95fr;gap:18px;align-items:start}
-.embed-form-card{padding:16px;border:1px solid var(--line);border-radius:13px;background:#11141f;display:grid;gap:12px}
+.embed-form-card{padding:16px;border:1px solid var(--line);border-radius:13px;background:rgba(15,18,29,.88);display:grid;gap:12px}
 .embed-row-2{display:grid;grid-template-columns:1fr 110px;gap:10px}
 .embed-field label{display:block;margin-bottom:5px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#b8becf}
 .embed-field input[type="text"],.embed-field textarea{width:100%;min-height:38px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:#0b0e15;color:#f3f4f8;font-size:12.5px;outline:none}
@@ -667,6 +696,11 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 @media(max-width:780px){.layout{grid-template-columns:1fr}.sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.main{padding:0 18px 34px}.fields,.overview-grid,.guild-grid{grid-template-columns:1fr}.highlight-banner{flex-direction:column;align-items:flex-start}}
 </style></head>
 <body>
+<div class="space-bg" aria-hidden="true">
+  <div class="rotating-globe-layer" id="rotating-globe"></div>
+</div>
+<div class="space-vignette" aria-hidden="true"></div>
+
 <div class="layout">
   <aside class="sidebar">
     <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">N</span><span>Nexora</span></a>
@@ -937,7 +971,7 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
                       <div class="dc-header">
                         <span class="dc-bot-name">Nexora</span>
                         <span class="dc-bot-tag">APP</span>
-                        <span class="dc-time">Heute um 02:23 Uhr</span>
+                        <span class="dc-time">Heute um 02:30 Uhr</span>
                       </div>
                       <div class="dc-content" hidden></div>
                       <div class="dc-embed">
@@ -973,6 +1007,64 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 <script>
 const FIELD_GROUPS={{ field_groups_json|safe }};
 const DEFAULT_CHANNEL_FIELDS=['mod_log_channel_id','welcome_channel_id','leave_channel_id','honeypot_channel_id','captcha_channel_id','afk_channel_id','suggestion_channel_id','application_channel_id','giveaway_channel_id','feedback_channel_id','stats_channel_id','backup_channel_id','team_history_channel_id'];
+
+/* Build Rotating Night-Earth & City Lights Backdrop */
+(function buildRotatingGlobe(){
+  const container=document.getElementById('rotating-globe');
+  if(!container)return;
+  let stars='';
+  for(let i=0;i<140;i++){
+    const angle=(i*137.5)%360;
+    const rad=120+((i*73)%760);
+    const x=(1000+Math.cos(angle*Math.PI/180)*rad).toFixed(1);
+    const y=(1000+Math.sin(angle*Math.PI/180)*rad).toFixed(1);
+    const r=(i%5===0?1.8:1.1).toFixed(1);
+    const op=(0.25+(i%7)*0.1).toFixed(2);
+    stars+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#e6ebff" opacity="${op}"/>`;
+  }
+  let cityLights='';
+  for(let i=0;i<260;i++){
+    const a=(i*29.7)%360;
+    const dist=190+((i*41)%510);
+    const x=(1000+Math.cos(a*Math.PI/180)*dist).toFixed(1);
+    const y=(1000+Math.sin(a*Math.PI/180)*dist).toFixed(1);
+    const sz=(i%6===0?2.4:1.3).toFixed(1);
+    const col=i%4===0?'#ffe29a':'#ffbe6b';
+    const op=(0.35+(i%6)*0.11).toFixed(2);
+    cityLights+=`<circle cx="${x}" cy="${y}" r="${sz}" fill="${col}" opacity="${op}"/>`;
+  }
+  container.innerHTML=`
+    <svg viewBox="0 0 2000 2000" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="earthNightGrad" cx="42%" cy="38%" r="60%">
+          <stop offset="0%" stop-color="#192338"/>
+          <stop offset="58%" stop-color="#0b101d"/>
+          <stop offset="92%" stop-color="#050811"/>
+          <stop offset="100%" stop-color="#020308"/>
+        </radialGradient>
+        <radialGradient id="atmoGlow" cx="50%" cy="50%" r="52%">
+          <stop offset="86%" stop-color="rgba(123,104,238,0)"/>
+          <stop offset="95%" stop-color="rgba(130,152,255,.16)"/>
+          <stop offset="100%" stop-color="rgba(155,140,255,0)"/>
+        </radialGradient>
+      </defs>
+      ${stars}
+      <circle cx="1000" cy="1000" r="715" fill="url(#atmoGlow)"/>
+      <circle cx="1000" cy="1000" r="690" fill="url(#earthNightGrad)" stroke="rgba(148,168,255,.22)" stroke-width="2"/>
+      <g opacity=".45" stroke="#2a3858" stroke-width="1.2" fill="none">
+        <ellipse cx="1000" cy="1000" rx="690" ry="220" transform="rotate(-18 1000 1000)"/>
+        <ellipse cx="1000" cy="1000" rx="690" ry="440" transform="rotate(-18 1000 1000)"/>
+        <ellipse cx="1000" cy="1000" rx="260" ry="690" transform="rotate(14 1000 1000)"/>
+        <ellipse cx="1000" cy="1000" rx="510" ry="690" transform="rotate(14 1000 1000)"/>
+      </g>
+      <path d="M820 520 Q950 470 1120 560 T1320 780 Q1240 940 1080 990 T840 1190 Q710 1030 740 810 Z" fill="#121a2e" opacity=".78"/>
+      <path d="M1060 1140 Q1220 1120 1310 1290 T1180 1560 Q1010 1510 990 1320 Z" fill="#11182b" opacity=".72"/>
+      <path d="M560 760 Q710 720 770 890 T660 1220 Q530 1120 540 910 Z" fill="#101729" opacity=".7"/>
+      <path d="M840 530 Q980 610 1090 740 T1260 910" stroke="#ffd27d" stroke-width="2.2" fill="none" opacity=".55"/>
+      <path d="M620 820 Q720 940 860 1050" stroke="#ffbe6b" stroke-width="1.6" fill="none" opacity=".45"/>
+      ${cityLights}
+    </svg>`;
+})();
 
 const CUSTOM_ROLE_SVGS={
   welcome:'<svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>',
@@ -1358,187 +1450,4 @@ function switchSubView(view,moduleId=null){
     document.getElementById('page-subtitle').textContent=group.description;
     document.getElementById('breadcrumb-title').textContent=group.title;
     document.getElementById('module-header-icon').innerHTML=CUSTOM_ROLE_SVGS[group.icon]||CUSTOM_ROLE_SVGS.overview;
-    document.getElementById('module-title').textContent=group.title;
-    document.getElementById('module-description').textContent=group.description;
-    document.querySelectorAll('.module-fields').forEach(s=>s.hidden=s.dataset.module!==moduleId);
-    const activeWrap=document.querySelector(`.module-fields[data-module="${moduleId}"] .embed-builder-wrap`);
-    if(activeWrap)syncEmbedPreview(activeWrap);
-    updatePreviewChannelName();
-  }
-}
-
-function chooseGuild(g){
-  selectedGuild=g;
-  document.getElementById('selected-server-label').textContent=g.name;
-  const iconBox=document.getElementById('selected-server-icon');
-  const src=iconUrl(g);
-  iconBox.innerHTML=src?`<img src="${src}" alt="">`:(g.name||'?').slice(0,2).toUpperCase();
-
-  document.getElementById('setup-guild-name').value=g.name;
-  document.getElementById('setup-guild-id').value=g.id;
-
-  document.getElementById('global-nav-section').hidden=true;
-  document.getElementById('guild-nav-section').hidden=false;
-  document.getElementById('sidebar-search-wrap').hidden=false;
-  document.getElementById('sidebar-back-servers').hidden=false;
-
-  closeServerMenu();
-  switchSubView('overview');
-  loadSettings(g.id);
-  loadOverview(g.id);
-}
-
-function showServers(){
-  selectedGuild=null;
-  document.getElementById('selected-server-label').textContent='Server auswählen';
-  document.getElementById('selected-server-icon').textContent='◎';
-  document.getElementById('global-nav-section').hidden=false;
-  document.getElementById('guild-nav-section').hidden=true;
-  document.getElementById('sidebar-search-wrap').hidden=true;
-  document.getElementById('sidebar-back-servers').hidden=true;
-  switchSubView('servers');
-}
-
-function renderGuildChoices(){
-  const grid=document.getElementById('guild-grid');
-  const menu=document.getElementById('server-menu');
-  grid.replaceChildren();menu.replaceChildren();
-  document.getElementById('guild-count-label').textContent=`${guilds.length} Server`;
-
-  if(!guilds.length){
-    const empty=document.createElement('div');empty.className='guild-placeholder';
-    empty.textContent='Keine Server mit den erforderlichen Berechtigungen gefunden.';
-    grid.append(empty);return;
-  }
-  for(const g of guilds){
-    const card=document.createElement('button');card.type='button';card.className='guild-card';
-    card.append(avatarNode(g));
-    const name=document.createElement('span');name.className='guild-name';name.textContent=g.name;card.append(name);
-    if(g.configured){const badge=document.createElement('span');badge.className='guild-status';badge.textContent='Eingerichtet';card.append(badge)}
-    card.addEventListener('click',()=>chooseGuild(g));
-    grid.append(card);
-
-    const opt=document.createElement('button');opt.type='button';opt.className='server-option';
-    opt.append(avatarNode(g));
-    const lbl=document.createElement('span');lbl.textContent=g.name;opt.append(lbl);
-    opt.addEventListener('click',()=>chooseGuild(g));
-    menu.append(opt);
-  }
-}
-
-async function loadAuth(){
-  try{
-    const d=await api('/api/auth-status');
-    document.getElementById('top-status').textContent=d.authenticated?'Verbunden':'Nicht angemeldet';
-    statusPill('oauth-detail','oauth-bullet',d.oauth_client_configured?'OAuth Verbunden':'OAuth Fehlt',d.oauth_client_configured?'ok':'bad');
-    statusPill('session-detail','session-bullet',d.authenticated?'Sitzung Aktiv':'Nicht angemeldet',d.authenticated?'ok':'warn');
-  }catch(e){
-    document.getElementById('top-status').textContent='Nicht erreichbar';
-    statusPill('oauth-detail','oauth-bullet','Nicht erreichbar','bad');
-  }
-}
-
-async function loadGuilds(){
-  try{
-    const data=await api('/api/guilds');
-    guilds=data.guilds||[];
-    renderGuildChoices();
-    document.getElementById('page-subtitle').textContent=`Du verwaltest ${guilds.length} Server`;
-    document.getElementById('guild-message').textContent=guilds.length?'Klicke auf einen Server, um das Dashboard zu öffnen.':'Keine Server gefunden.';
-  }catch(e){
-    document.getElementById('guild-message').textContent='Server konnten nicht geladen werden: '+e.message;
-  }
-}
-
-async function loadOverview(guildId){
-  document.getElementById('kpi-members').textContent='…';
-  document.getElementById('kpi-channels').textContent='…';
-  document.getElementById('kpi-roles').textContent='…';
-  try{
-    const d=await api(`/api/guilds/${encodeURIComponent(guildId)}/overview`);
-    document.getElementById('kpi-members').textContent=d.members;
-    document.getElementById('kpi-channels').textContent=d.channels;
-    document.getElementById('kpi-cat-badge').textContent=`${d.categories||0} Kategorien`;
-    document.getElementById('kpi-roles').textContent=d.roles;
-    document.getElementById('bot-status-banner').textContent=d.bot_in_guild?'Nexora ist aktiv auf diesem Server verbunden':'Bot ist noch nicht auf diesem Server eingeladen';
-  }catch(e){
-    document.getElementById('kpi-members').textContent='—';
-    document.getElementById('kpi-channels').textContent='—';
-    document.getElementById('kpi-roles').textContent='—';
-  }
-}
-
-async function loadSettings(guildId){
-  try{
-    const [channelsData,settingsData]=await Promise.all([
-      api(`/api/guilds/${encodeURIComponent(guildId)}/channels`),
-      api(`/api/guilds/${encodeURIComponent(guildId)}/settings`)
-    ]);
-    guildChannels=channelsData.channels||[];
-    const settings=settingsData.settings||{};
-    currentSettings=settings;
-
-    document.querySelectorAll('.ch-picker').forEach(picker=>{
-      const key=picker.dataset.field;
-      setChannelPickerValue(picker,settings[key]||'');
-    });
-
-    document.querySelectorAll('#guild-settings [name]').forEach(el=>{
-      if(!DEFAULT_CHANNEL_FIELDS.includes(el.name))el.value=settings[el.name]??'';
-    });
-
-    applyModuleEmbeds(settings.module_embeds);
-    renderSidebarModules(document.getElementById('module-search').value);
-    updateOverviewStats();
-    statusPill('guild-detail','guild-bullet','Server Bereit','ok');
-  }catch(e){
-    statusPill('guild-detail','guild-bullet','Laden fehlgeschlagen','bad');
-    toast('Einstellungen konnten nicht geladen werden: '+e.message);
-  }
-}
-
-document.getElementById('server-toggle').addEventListener('click',openServerMenu);
-document.getElementById('sidebar-back-servers').addEventListener('click',showServers);
-document.getElementById('nav-servers-btn').addEventListener('click',showServers);
-document.getElementById('overview-open-modules-btn').addEventListener('click',()=>switchSubView('module','welcome'));
-document.getElementById('overview-manage-btn').addEventListener('click',()=>switchSubView('module','welcome'));
-document.querySelectorAll('#general-nav .nav-btn').forEach(b=>b.addEventListener('click',()=>switchSubView(b.dataset.view)));
-document.getElementById('module-search').addEventListener('input',e=>renderSidebarModules(e.target.value));
-
-document.getElementById('guild-settings').addEventListener('submit',async e=>{
-  e.preventDefault();
-  if(!selectedGuild)return;
-  const payload=Object.fromEntries(new FormData(e.currentTarget).entries());
-  for(const k of ['links_enabled','spam_enabled','raid_enabled','captcha_enabled','voice_xp_enabled','backup_enabled','team_role_changes_enabled','tickets_enabled'])payload[k]=Number(payload[k]||0);
-  for(const k of ['spam_limit','spam_window_seconds','raid_join_count','raid_window_seconds','voice_xp_per_minute','backup_interval_hours'])payload[k]=Number(payload[k]||0);
-  payload.module_embeds=collectModuleEmbeds();
-
-  const button=e.currentTarget.querySelector('button[type="submit"]');
-  button.disabled=true;button.textContent='Wird gespeichert…';
-  try{
-    const res=await api(`/api/guilds/${encodeURIComponent(selectedGuild.id)}/settings`,{
-      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
-    });
-    currentSettings=res.settings||payload;
-    renderSidebarModules(document.getElementById('module-search').value);
-    updateOverviewStats();
-    document.getElementById('save-message').textContent='Erfolgreich gespeichert.';
-    toast('Einstellungen & Embed gespeichert.');
-  }catch(err){
-    document.getElementById('save-message').textContent='Speichern fehlgeschlagen: '+err.message;
-    toast('Speichern fehlgeschlagen.');
-  }finally{
-    button.disabled=false;button.textContent='Einstellungen speichern';
-  }
-});
-
-loadAuth();
-{% if logged_in %}loadGuilds();{% endif %}
-const params=new URLSearchParams(location.search);
-if(params.get('login_error'))toast('Discord-Anmeldung fehlgeschlagen. OAuth-Einstellungen prüfen.');
-if(params.get('login_success')){toast('Erfolgreich angemeldet.');history.replaceState({},'',location.pathname)}
-</script></body></html>"""
-
-if __name__ == "__main__":
-    from waitress import serve
-    serve(app, host="0.0.0.0", port=int(os.getenv("SERVER_PORT", os.getenv("PORT", "5000"))))
+    
