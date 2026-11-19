@@ -38,6 +38,7 @@ DEFAULT_CONFIG = {
     "team_history_channel_id": "", "team_role_changes_enabled": 0,
     "verification_role_id": "", "verification_message": "Bitte verifiziere dich, um Zugang zu erhalten.",
     "tickets_enabled": 1, "ticket_support_role_id": "",
+    "module_embeds": "{}",
 }
 LEGACY_KEYS = set(DEFAULT_CONFIG) & {
     "mod_log_channel_id", "welcome_channel_id", "leave_channel_id", "welcome_message", "leave_message",
@@ -172,7 +173,19 @@ def fetch_text_channels(guild_id):
     data = discord_bot_get(f"/guilds/{guild_id}/channels")
     if not isinstance(data, list):
         return []
-    return [{"id": str(c["id"]), "name": c["name"], "type": c["type"]} for c in data if c.get("type") == 0]
+    categories = {str(c["id"]): c["name"] for c in data if c.get("type") == 4}
+    channels = []
+    for c in data:
+        if c.get("type") == 0:
+            parent_id = str(c.get("parent_id") or "")
+            channels.append({
+                "id": str(c["id"]),
+                "name": c["name"],
+                "category": categories.get(parent_id, ""),
+                "position": c.get("position", 0),
+            })
+    channels.sort(key=lambda x: (x["category"], x["position"], x["name"]))
+    return channels
 
 
 def bounded_int(value, name, minimum, maximum):
@@ -222,7 +235,8 @@ def parse_payload(payload):
         if key in BOOL_FIELDS or key in INT_FIELDS:
             continue
         value = payload.get(key, default)
-        result[key] = json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list)) else str(value or "")[:2000]
+        max_len = 25000 if key == "module_embeds" else 2000
+        result[key] = json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list)) else str(value or "")[:max_len]
     return result
 
 
@@ -348,7 +362,7 @@ def api_guild_channels(guild_id=None):
     if not guild_id or guild_id == "undefined":
         guild_id = request.args.get("guild_id", "")
     manageable_guild(guild_id)
-    channels = [{"id": c["id"], "name": c["name"]} for c in fetch_text_channels(guild_id)]
+    channels = fetch_text_channels(guild_id)
     return jsonify({"channels": channels})
 
 
@@ -545,16 +559,91 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
 .field.full{grid-column:1/-1}
 .field label{display:block;margin:0 0 7px;color:#c8ccda;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
-.field input,.field select,.field textarea{width:100%;min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--input);color:#edf0f7;padding:10px 12px;outline:none;font-size:13px;transition:.15s}
+.field input,.field select,.field textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:11px;background:var(--input);color:#edf0f7;padding:10px 13px;outline:none;font-size:13px;transition:.15s}
 .field textarea{min-height:82px;resize:vertical}
 .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(155,140,255,.16)}
+
+/* Custom Discord Channel Picker */
+.ch-picker{position:relative}
+.ch-trigger{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 13px;border:1px solid var(--line);border-radius:11px;background:linear-gradient(180deg,#121622,#0e111a);color:#edf0f7;cursor:pointer;text-align:left;transition:.15s}
+.ch-trigger:hover{border-color:rgba(155,140,255,.45);background:#151927}
+.ch-trigger.open{border-color:var(--accent);box-shadow:0 0 0 3px rgba(155,140,255,.16)}
+.ch-trigger-left{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+.ch-hash{width:24px;height:24px;border-radius:7px;background:rgba(155,140,255,.14);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:13px;flex-shrink:0}
+.ch-trigger.empty .ch-hash{background:rgba(255,255,255,.05);color:var(--muted)}
+.ch-name{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-trigger.empty .ch-name{color:var(--muted);font-weight:500}
+.ch-cat-badge{padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.05);color:var(--muted);font-size:10px;font-weight:600;white-space:nowrap}
+.ch-arrow{color:var(--muted);font-size:12px;transition:transform .15s}
+.ch-trigger.open .ch-arrow{transform:rotate(180deg)}
+
+.ch-dropdown{position:absolute;z-index:35;top:calc(100% + 6px);left:0;right:0;border:1px solid rgba(155,140,255,.32);border-radius:13px;background:#141824;box-shadow:0 20px 45px rgba(0,0,0,.72);overflow:hidden;animation:popIn .12s ease}
+@keyframes popIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.ch-search-box{padding:9px;border-bottom:1px solid var(--line);background:#10131d}
+.ch-search-box input{width:100%;min-height:34px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#0b0d14;color:var(--text);font-size:12px}
+.ch-list{max-height:230px;overflow-y:auto;padding:6px}
+.ch-list::-webkit-scrollbar{width:5px}
+.ch-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:8px}
+.ch-group-label{padding:7px 9px 4px;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#687085}
+.ch-option{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#d6dae6;cursor:pointer;text-align:left;font-size:12.5px;transition:.1s}
+.ch-option:hover{background:rgba(155,140,255,.14);color:#fff}
+.ch-option.selected{background:rgba(155,140,255,.22);color:#fff;font-weight:700}
+.ch-option-left{display:flex;align-items:center;gap:8px;min-width:0}
+.ch-option-hash{color:var(--muted);font-weight:800}
+.ch-option.selected .ch-option-hash{color:var(--accent)}
+.ch-check{color:var(--green);font-weight:800;font-size:12px}
+.ch-clear{color:#ff9ba3}
+
+/* Embed Editor & Discord Live Preview */
+.embed-builder-wrap{margin-top:24px;padding-top:22px;border-top:1px solid var(--line)}
+.embed-builder-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.embed-builder-title{display:flex;align-items:center;gap:9px;font-size:14.5px;font-weight:800}
+.embed-badge{padding:3px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent);font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase}
+.embed-toggle-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);cursor:pointer}
+.embed-toggle-row input{accent-color:var(--accent);width:16px;height:16px;cursor:pointer}
+
+.embed-grid{display:grid;grid-template-columns:1.05fr 0.95fr;gap:18px;align-items:start}
+.embed-form-card{padding:16px;border:1px solid var(--line);border-radius:13px;background:#11141f;display:grid;gap:12px}
+.embed-row-2{display:grid;grid-template-columns:1fr 110px;gap:10px}
+.embed-field label{display:block;margin-bottom:5px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#b8becf}
+.embed-field input[type="text"],.embed-field textarea{width:100%;min-height:38px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:#0b0e15;color:#f3f4f8;font-size:12.5px;outline:none}
+.embed-field textarea{min-height:74px;resize:vertical}
+.embed-field input:focus,.embed-field textarea:focus{border-color:var(--accent)}
+.color-input-wrap{display:flex;align-items:center;gap:6px;height:38px;padding:4px 8px;border:1px solid var(--line);border-radius:9px;background:#0b0e15}
+.color-input-wrap input[type="color"]{width:26px;height:26px;border:0;background:transparent;padding:0;cursor:pointer}
+.color-input-wrap span{font-size:11px;color:var(--muted);font-family:monospace}
+.var-chips{display:flex;flex-wrap:wrap;gap:6px}
+.var-chip{padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.03);color:#c3c9da;font-size:11px;cursor:pointer}
+.var-chip:hover{border-color:var(--accent);color:#fff}
+
+/* Authentic Discord Dark Message Preview */
+.dc-preview-box{border:1px solid #26282e;border-radius:13px;background:#313338;padding:16px;font-family:"gg sans","Noto Sans","Helvetica Neue",Helvetica,Arial,sans-serif;color:#dbdee1;box-shadow:0 12px 28px rgba(0,0,0,.35)}
+.dc-preview-label{font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#949ba4;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.dc-msg{display:flex;gap:14px;align-items:flex-start}
+.dc-avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#9b8cff,#5865f2);display:grid;place-items:center;color:#fff;font-weight:900;font-size:16px;flex-shrink:0}
+.dc-body{min-width:0;flex:1}
+.dc-header{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.dc-bot-name{font-weight:600;font-size:15px;color:#f2f3f5}
+.dc-bot-tag{background:#5865f2;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;line-height:1.3}
+.dc-time{font-size:11.5px;color:#949ba4}
+.dc-content{font-size:14px;line-height:1.38;color:#dbdee1;white-space:pre-wrap;word-break:break-word;margin-bottom:6px}
+.dc-mention{background:rgba(88,101,242,.3);color:#c9cdfb;padding:0 3px;border-radius:3px;font-weight:500}
+.dc-embed{display:flex;max-width:460px;background:#2b2d31;border-radius:4px;border-left:4px solid #9b8cff;padding:12px 14px;gap:12px}
+.dc-embed-inner{min-width:0;flex:1}
+.dc-embed-author{font-size:12px;font-weight:600;color:#f2f3f5;margin-bottom:6px}
+.dc-embed-title{font-size:15px;font-weight:700;color:#fff;margin-bottom:6px;word-break:break-word}
+.dc-embed-desc{font-size:13.5px;line-height:1.38;color:#dbdee1;white-space:pre-wrap;word-break:break-word}
+.dc-embed-image{margin-top:12px;max-width:100%;max-height:180px;border-radius:4px;object-fit:cover;display:block}
+.dc-embed-thumb{width:68px;height:68px;border-radius:4px;object-fit:cover;flex-shrink:0}
+.dc-embed-footer{margin-top:10px;font-size:11.5px;color:#949ba4;display:flex;align-items:center;gap:6px}
+
 .save-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
 #save-message,#guild-message{min-height:16px;color:var(--muted);font-size:12px}
 
 .toast{position:fixed;right:22px;bottom:22px;max-width:min(360px,calc(100vw - 32px));padding:12px 16px;border:1px solid rgba(155,140,255,.35);border-radius:12px;background:#1e2334;color:#f1f3f8;font-size:12px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.5);opacity:0;transform:translateY(8px);transition:.2s;z-index:50}
 .toast.show{opacity:1;transform:translateY(0)}
 
-@media(max-width:1050px){.overview-grid,.guild-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cat-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1050px){.overview-grid,.guild-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cat-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.embed-grid{grid-template-columns:1fr}}
 @media(max-width:780px){.layout{grid-template-columns:1fr}.sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.main{padding:0 18px 34px}.fields,.overview-grid,.guild-grid{grid-template-columns:1fr}.highlight-banner{flex-direction:column;align-items:flex-start}}
 </style></head>
 <body>
@@ -728,7 +817,21 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
               <div class="field {% if kind == 'textarea' %}full{% endif %}">
                 <label for="{{ key }}">{{ label }}</label>
                 {% if kind == 'channel' %}
-                  <select id="{{ key }}" name="{{ key }}"><option value="">Nicht festgelegt</option></select>
+                  <div class="ch-picker" data-field="{{ key }}">
+                    <input type="hidden" id="{{ key }}" name="{{ key }}" value="">
+                    <button type="button" class="ch-trigger empty" aria-expanded="false">
+                      <span class="ch-trigger-left">
+                        <span class="ch-hash">#</span>
+                        <span class="ch-name">Kanal auswählen…</span>
+                      </span>
+                      <span class="ch-cat-badge" hidden></span>
+                      <span class="ch-arrow">▾</span>
+                    </button>
+                    <div class="ch-dropdown" hidden>
+                      <div class="ch-search-box"><input type="search" class="ch-search" placeholder="Kanal suchen…"></div>
+                      <div class="ch-list"></div>
+                    </div>
+                  </div>
                 {% elif kind == 'toggle' %}
                   <select id="{{ key }}" name="{{ key }}"><option value="0">Deaktiviert</option><option value="1">Aktiviert</option></select>
                 {% elif kind == 'textarea' %}
@@ -740,6 +843,92 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
                 {% endif %}
               </div>
               {% endfor %}
+            </div>
+
+            <!-- Discord Live Embed Editor für jedes Modul -->
+            <div class="embed-builder-wrap" data-embed-module="{{ group['id'] }}">
+              <div class="embed-builder-head">
+                <div class="embed-builder-title">
+                  <span>🎨 Discord Nachrichten & Embed Editor</span>
+                  <span class="embed-badge">Live Vorschau</span>
+                </div>
+                <label class="embed-toggle-row">
+                  <input type="checkbox" class="eb-enabled" checked>
+                  <span>Als Embed senden</span>
+                </label>
+              </div>
+
+              <div class="embed-grid">
+                <div class="embed-form-card">
+                  <div class="embed-field">
+                    <label>Nachricht über dem Embed (Content)</label>
+                    <textarea class="eb-content" placeholder="z. B. Hey {user}, willkommen auf {server}!"></textarea>
+                    <div class="var-chips" style="margin-top:6px">
+                      <button type="button" class="var-chip" data-var="{user}">+ {user}</button>
+                      <button type="button" class="var-chip" data-var="{server}">+ {server}</button>
+                      <button type="button" class="var-chip" data-var="{memberCount}">+ {memberCount}</button>
+                    </div>
+                  </div>
+
+                  <div class="embed-row-2">
+                    <div class="embed-field">
+                      <label>Embed Titel</label>
+                      <input type="text" class="eb-title" placeholder="z. B. {{ group['title'] }} Info">
+                    </div>
+                    <div class="embed-field">
+                      <label>Akzentfarbe</label>
+                      <div class="color-input-wrap">
+                        <input type="color" class="eb-color" value="#9b8cff">
+                        <span class="eb-color-hex">#9B8CFF</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="embed-field">
+                    <label>Embed Beschreibung</label>
+                    <textarea class="eb-desc" placeholder="Beschreibe hier den Text, der in der Discord-Karte erscheint…"></textarea>
+                  </div>
+
+                  <div class="embed-row-2" style="grid-template-columns:1fr 1fr">
+                    <div class="embed-field">
+                      <label>Footer Text</label>
+                      <input type="text" class="eb-footer" placeholder="z. B. Nexora • Automatische Nachricht">
+                    </div>
+                    <div class="embed-field">
+                      <label>Thumbnail / Bild URL (Optional)</label>
+                      <input type="text" class="eb-image" placeholder="https://…">
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Live Discord Vorschau -->
+                <div class="dc-preview-box">
+                  <div class="dc-preview-label">
+                    <span>DISCORD VORSCHAU</span>
+                    <span class="dc-preview-channel">#vorschau</span>
+                  </div>
+                  <div class="dc-msg">
+                    <div class="dc-avatar">N</div>
+                    <div class="dc-body">
+                      <div class="dc-header">
+                        <span class="dc-bot-name">Nexora</span>
+                        <span class="dc-bot-tag">APP</span>
+                        <span class="dc-time">Heute um 02:17 Uhr</span>
+                      </div>
+                      <div class="dc-content" hidden></div>
+                      <div class="dc-embed">
+                        <div class="dc-embed-inner">
+                          <div class="dc-embed-author">Nexora System</div>
+                          <div class="dc-embed-title"></div>
+                          <div class="dc-embed-desc"></div>
+                          <img class="dc-embed-image" alt="" hidden>
+                          <div class="dc-embed-footer"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </section>
           {% endfor %}
@@ -758,7 +947,7 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 const FIELD_GROUPS={{ field_groups_json|safe }};
 const DEFAULT_CHANNEL_FIELDS=['mod_log_channel_id','welcome_channel_id','leave_channel_id','honeypot_channel_id','captcha_channel_id','afk_channel_id','suggestion_channel_id','application_channel_id','giveaway_channel_id','feedback_channel_id','stats_channel_id','backup_channel_id','team_history_channel_id'];
 const toastEl=document.getElementById('toast');
-let toastTimer,guilds=[],selectedGuild=null,currentSettings={},activeSubView='servers',activeModuleId=null;
+let toastTimer,guilds=[],guildChannels=[],selectedGuild=null,currentSettings={},activeSubView='servers',activeModuleId=null;
 
 function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2800)}
 function statusPill(textId,dotId,text,state='ok'){document.getElementById(textId).textContent=text;document.getElementById(dotId).className='pill-dot'+(state==='ok'?'':` ${state}`)}
@@ -778,6 +967,235 @@ function avatarNode(g){
 function closeServerMenu(){document.getElementById('server-control').classList.remove('open');document.getElementById('server-menu').hidden=true;document.getElementById('server-toggle').setAttribute('aria-expanded','false')}
 function openServerMenu(){const m=document.getElementById('server-menu');m.hidden=!m.hidden;document.getElementById('server-control').classList.toggle('open',!m.hidden);document.getElementById('server-toggle').setAttribute('aria-expanded',String(!m.hidden))}
 
+/* ---------- Custom Discord Channel Picker ---------- */
+function closeAllChannelPickers(except=null){
+  document.querySelectorAll('.ch-picker').forEach(p=>{
+    if(p===except)return;
+    p.querySelector('.ch-dropdown').hidden=true;
+    const trig=p.querySelector('.ch-trigger');
+    trig.classList.remove('open');
+    trig.setAttribute('aria-expanded','false');
+  });
+}
+
+function setChannelPickerValue(picker,channelId){
+  const input=picker.querySelector('input[type="hidden"]');
+  const trigger=picker.querySelector('.ch-trigger');
+  const nameEl=picker.querySelector('.ch-name');
+  const badgeEl=picker.querySelector('.ch-cat-badge');
+  input.value=channelId||'';
+
+  const found=guildChannels.find(c=>String(c.id)===String(channelId));
+  if(found){
+    trigger.classList.remove('empty');
+    nameEl.textContent=found.name;
+    if(found.category){badgeEl.textContent=found.category;badgeEl.hidden=false}else{badgeEl.hidden=true}
+  }else if(channelId){
+    trigger.classList.remove('empty');
+    nameEl.textContent=`Kanal (${channelId})`;
+    badgeEl.hidden=true;
+  }else{
+    trigger.classList.add('empty');
+    nameEl.textContent='Kanal auswählen…';
+    badgeEl.hidden=true;
+  }
+  updatePreviewChannelName();
+}
+
+function renderChannelDropdownList(picker,query=''){
+  const list=picker.querySelector('.ch-list');
+  const currentVal=picker.querySelector('input[type="hidden"]').value;
+  list.replaceChildren();
+
+  const clearBtn=document.createElement('button');
+  clearBtn.type='button';
+  clearBtn.className='ch-option ch-clear';
+  clearBtn.innerHTML='<span class="ch-option-left"><span class="ch-option-hash">✕</span><span>Kein Kanal festgelegt</span></span>';
+  clearBtn.addEventListener('click',()=>{
+    setChannelPickerValue(picker,'');
+    closeAllChannelPickers();
+  });
+  list.append(clearBtn);
+
+  const q=query.trim().toLowerCase();
+  const filtered=guildChannels.filter(c=>!q || c.name.toLowerCase().includes(q) || (c.category||'').toLowerCase().includes(q));
+
+  if(!filtered.length){
+    const empty=document.createElement('div');
+    empty.style.cssText='padding:12px;text-align:center;color:var(--muted);font-size:12px';
+    empty.textContent=guildChannels.length?'Kein passender Kanal gefunden.':'Keine Textkanäle geladen.';
+    list.append(empty);
+    return;
+  }
+
+  let lastCat=null;
+  for(const c of filtered){
+    const cat=c.category||'TEXTKANÄLE';
+    if(cat!==lastCat){
+      lastCat=cat;
+      const lbl=document.createElement('div');
+      lbl.className='ch-group-label';
+      lbl.textContent=cat;
+      list.append(lbl);
+    }
+    const opt=document.createElement('button');
+    opt.type='button';
+    const isSel=String(c.id)===String(currentVal);
+    opt.className='ch-option'+(isSel?' selected':'');
+    opt.innerHTML=`<span class="ch-option-left"><span class="ch-option-hash">#</span><span>${c.name}</span></span>${isSel?'<span class="ch-check">✓</span>':''}`;
+    opt.addEventListener('click',()=>{
+      setChannelPickerValue(picker,c.id);
+      renderChannelDropdownList(picker,picker.querySelector('.ch-search').value);
+      closeAllChannelPickers();
+    });
+    list.append(opt);
+  }
+}
+
+document.querySelectorAll('.ch-picker').forEach(picker=>{
+  const trigger=picker.querySelector('.ch-trigger');
+  const dropdown=picker.querySelector('.ch-dropdown');
+  const search=picker.querySelector('.ch-search');
+
+  trigger.addEventListener('click',e=>{
+    e.stopPropagation();
+    const opening=dropdown.hidden;
+    closeAllChannelPickers(picker);
+    dropdown.hidden=!opening;
+    trigger.classList.toggle('open',opening);
+    trigger.setAttribute('aria-expanded',String(opening));
+    if(opening){
+      search.value='';
+      renderChannelDropdownList(picker,'');
+      setTimeout(()=>search.focus(),20);
+    }
+  });
+  search.addEventListener('input',()=>renderChannelDropdownList(picker,search.value));
+  dropdown.addEventListener('click',e=>e.stopPropagation());
+});
+
+document.addEventListener('click',e=>{
+  if(!document.getElementById('server-control').contains(e.target))closeServerMenu();
+  closeAllChannelPickers();
+});
+
+/* ---------- Discord Live Embed Builder ---------- */
+function formatDiscordVars(text){
+  const srv=selectedGuild?selectedGuild.name:'Dein Server';
+  const usr='{{ username if logged_in else "Timo" }}';
+  return (text||'')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\{user\}/gi,`<span class="dc-mention">@${usr}</span>`)
+    .replace(/\{server\}/gi,`<strong>${srv}</strong>`)
+    .replace(/\{memberCount\}/gi,'128');
+}
+
+function updatePreviewChannelName(){
+  if(!activeModuleId)return;
+  const modSec=document.querySelector(`.module-fields[data-module="${activeModuleId}"]`);
+  if(!modSec)return;
+  const firstPicker=modSec.querySelector('.ch-picker input[type="hidden"]');
+  const label=modSec.querySelector('.dc-preview-channel');
+  if(!label)return;
+  const found=firstPicker?guildChannels.find(c=>String(c.id)===String(firstPicker.value)):null;
+  label.textContent=found?`#${found.name}`:'#vorschau';
+}
+
+function syncEmbedPreview(wrap){
+  const enabled=wrap.querySelector('.eb-enabled').checked;
+  const content=wrap.querySelector('.eb-content').value;
+  const title=wrap.querySelector('.eb-title').value;
+  const color=wrap.querySelector('.eb-color').value||'#9b8cff';
+  const desc=wrap.querySelector('.eb-desc').value;
+  const footer=wrap.querySelector('.eb-footer').value;
+  const image=wrap.querySelector('.eb-image').value.trim();
+
+  wrap.querySelector('.eb-color-hex').textContent=color.toUpperCase();
+
+  const contentEl=wrap.querySelector('.dc-content');
+  if(content.trim()){
+    contentEl.hidden=false;
+    contentEl.innerHTML=formatDiscordVars(content);
+  }else{
+    contentEl.hidden=true;
+  }
+
+  const embedBox=wrap.querySelector('.dc-embed');
+  embedBox.hidden=!enabled;
+  embedBox.style.borderLeftColor=color;
+
+  const modId=wrap.dataset.embedModule;
+  const group=FIELD_GROUPS.find(g=>g.id===modId);
+  const defaultTitle=group?`${group.icon} ${group.title}`:'Nexora Nachricht';
+  const defaultDesc=group?group.description:'Hier erscheint deine konfigurierte Nachricht auf Discord.';
+
+  wrap.querySelector('.dc-embed-title').innerHTML=formatDiscordVars(title.trim()||defaultTitle);
+  wrap.querySelector('.dc-embed-desc').innerHTML=formatDiscordVars(desc.trim()||defaultDesc);
+
+  const footerEl=wrap.querySelector('.dc-embed-footer');
+  footerEl.textContent=footer.trim()||(selectedGuild?`${selectedGuild.name} • Nexora`:'Nexora Bot');
+
+  const imgEl=wrap.querySelector('.dc-embed-image');
+  if(image && (image.startsWith('http://')||image.startsWith('https://'))){
+    imgEl.src=image;
+    imgEl.hidden=false;
+    imgEl.onerror=()=>{imgEl.hidden=true};
+  }else{
+    imgEl.hidden=true;
+  }
+}
+
+document.querySelectorAll('.embed-builder-wrap').forEach(wrap=>{
+  wrap.querySelectorAll('input,textarea').forEach(inp=>{
+    inp.addEventListener('input',()=>syncEmbedPreview(wrap));
+    inp.addEventListener('change',()=>syncEmbedPreview(wrap));
+  });
+  wrap.querySelectorAll('.var-chip').forEach(chip=>{
+    chip.addEventListener('click',()=>{
+      const target=wrap.querySelector('.eb-desc')||wrap.querySelector('.eb-content');
+      target.value+=(target.value&&!target.value.endsWith(' ')?' ':'')+chip.dataset.var;
+      syncEmbedPreview(wrap);
+      target.focus();
+    });
+  });
+  syncEmbedPreview(wrap);
+});
+
+function collectModuleEmbeds(){
+  const out={};
+  document.querySelectorAll('.embed-builder-wrap').forEach(wrap=>{
+    const id=wrap.dataset.embedModule;
+    out[id]={
+      enabled:wrap.querySelector('.eb-enabled').checked?1:0,
+      content:wrap.querySelector('.eb-content').value,
+      title:wrap.querySelector('.eb-title').value,
+      color:wrap.querySelector('.eb-color').value,
+      description:wrap.querySelector('.eb-desc').value,
+      footer:wrap.querySelector('.eb-footer').value,
+      image:wrap.querySelector('.eb-image').value,
+    };
+  });
+  return out;
+}
+
+function applyModuleEmbeds(raw){
+  let parsed={};
+  try{parsed=typeof raw==='string'?JSON.parse(raw||'{}'):(raw||{})}catch{}
+  document.querySelectorAll('.embed-builder-wrap').forEach(wrap=>{
+    const id=wrap.dataset.embedModule;
+    const d=parsed[id]||{};
+    wrap.querySelector('.eb-enabled').checked=d.enabled!==undefined?Boolean(Number(d.enabled)):true;
+    wrap.querySelector('.eb-content').value=d.content||'';
+    wrap.querySelector('.eb-title').value=d.title||'';
+    wrap.querySelector('.eb-color').value=d.color||'#9b8cff';
+    wrap.querySelector('.eb-desc').value=d.description||'';
+    wrap.querySelector('.eb-footer').value=d.footer||'';
+    wrap.querySelector('.eb-image').value=d.image||'';
+    syncEmbedPreview(wrap);
+  });
+}
+
+/* ---------- Navigation & Overview ---------- */
 function isModuleConfigured(group,settings){
   return group.fields.some(([key,,kind])=>{
     const val=settings[key];
@@ -878,6 +1296,9 @@ function switchSubView(view,moduleId=null){
     document.getElementById('module-title').textContent=`${group.icon} ${group.title}`;
     document.getElementById('module-description').textContent=group.description;
     document.querySelectorAll('.module-fields').forEach(s=>s.hidden=s.dataset.module!==moduleId);
+    const activeWrap=document.querySelector(`.module-fields[data-module="${moduleId}"] .embed-builder-wrap`);
+    if(activeWrap)syncEmbedPreview(activeWrap);
+    updatePreviewChannelName();
   }
 }
 
@@ -988,27 +1409,20 @@ async function loadSettings(guildId){
       api(`/api/guilds/${encodeURIComponent(guildId)}/channels`),
       api(`/api/guilds/${encodeURIComponent(guildId)}/settings`)
     ]);
-    const channels=channelsData.channels||[];
+    guildChannels=channelsData.channels||[];
     const settings=settingsData.settings||{};
     currentSettings=settings;
 
-    for(const key of DEFAULT_CHANNEL_FIELDS){
-      const el=document.getElementById(key);
-      if(!el)continue;
-      el.innerHTML='<option value="">Nicht festgelegt</option>';
-      for(const c of channels){
-        const o=document.createElement('option');o.value=c.id;o.textContent='# '+c.name;el.append(o);
-      }
-      if(settings[key]&&!channels.some(c=>c.id===String(settings[key]))){
-        const o=document.createElement('option');o.value=settings[key];o.textContent='Gespeicherter Kanal (nicht verfügbar)';el.append(o);
-      }
-      el.value=settings[key]||'';
-    }
+    document.querySelectorAll('.ch-picker').forEach(picker=>{
+      const key=picker.dataset.field;
+      setChannelPickerValue(picker,settings[key]||'');
+    });
 
     document.querySelectorAll('#guild-settings [name]').forEach(el=>{
       if(!DEFAULT_CHANNEL_FIELDS.includes(el.name))el.value=settings[el.name]??'';
     });
 
+    applyModuleEmbeds(settings.module_embeds);
     renderSidebarModules(document.getElementById('module-search').value);
     updateOverviewStats();
     statusPill('guild-detail','guild-bullet','Server Bereit','ok');
@@ -1025,7 +1439,6 @@ document.getElementById('overview-open-modules-btn').addEventListener('click',()
 document.getElementById('overview-manage-btn').addEventListener('click',()=>switchSubView('module','welcome'));
 document.querySelectorAll('#general-nav .nav-btn').forEach(b=>b.addEventListener('click',()=>switchSubView(b.dataset.view)));
 document.getElementById('module-search').addEventListener('input',e=>renderSidebarModules(e.target.value));
-document.addEventListener('click',e=>{if(!document.getElementById('server-control').contains(e.target))closeServerMenu()});
 
 document.getElementById('guild-settings').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -1033,6 +1446,8 @@ document.getElementById('guild-settings').addEventListener('submit',async e=>{
   const payload=Object.fromEntries(new FormData(e.currentTarget).entries());
   for(const k of ['links_enabled','spam_enabled','raid_enabled','captcha_enabled','voice_xp_enabled','backup_enabled','team_role_changes_enabled','tickets_enabled'])payload[k]=Number(payload[k]||0);
   for(const k of ['spam_limit','spam_window_seconds','raid_join_count','raid_window_seconds','voice_xp_per_minute','backup_interval_hours'])payload[k]=Number(payload[k]||0);
+  payload.module_embeds=collectModuleEmbeds();
+
   const button=e.currentTarget.querySelector('button[type="submit"]');
   button.disabled=true;button.textContent='Wird gespeichert…';
   try{
@@ -1043,7 +1458,7 @@ document.getElementById('guild-settings').addEventListener('submit',async e=>{
     renderSidebarModules(document.getElementById('module-search').value);
     updateOverviewStats();
     document.getElementById('save-message').textContent='Erfolgreich gespeichert.';
-    toast('Einstellungen gespeichert.');
+    toast('Einstellungen & Embed gespeichert.');
   }catch(err){
     document.getElementById('save-message').textContent='Speichern fehlgeschlagen: '+err.message;
     toast('Speichern fehlgeschlagen.');
