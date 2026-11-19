@@ -10,7 +10,6 @@ import urllib.request
 import requests
 from dotenv import load_dotenv
 from flask import Flask, abort, jsonify, redirect, render_template_string, request, session, url_for
-from flask_session import Session
 
 load_dotenv()
 
@@ -20,7 +19,6 @@ CLIENT_SECRET = os.getenv("DISCORD_CLIENT_SECRET", "")
 BOT_TOKEN = os.getenv("DISCORD_TOKEN", "")
 REDIRECT_URI = os.getenv("DISCORD_REDIRECT_URI", "http://localhost:5000/callback")
 DISCORD_API = "https://discord.com/api/v10"
-SESSION_DIR = os.getenv("SESSION_FILE_DIR", ".flask_session")
 SECRET_KEY = os.getenv("FLASK_SECRET_KEY")
 
 DEFAULT_CONFIG = {
@@ -95,18 +93,12 @@ FIELD_GROUPS = [
 app = Flask(__name__)
 app.secret_key = SECRET_KEY or secrets.token_hex(32)
 app.config.update(
-    SESSION_TYPE="filesystem",
-    SESSION_FILE_DIR=SESSION_DIR,
     SESSION_PERMANENT=True,
-    SESSION_USE_SIGNER=True,
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=REDIRECT_URI.startswith("https://"),
     PERMANENT_SESSION_LIFETIME=60 * 60 * 12,
 )
-Path(SESSION_DIR).mkdir(parents=True, exist_ok=True)
-server_session = Session()
-server_session.init_app(app)
 
 
 def get_db_connection():
@@ -318,7 +310,15 @@ def callback():
     session["discord_id"] = user["id"]
     session["username"] = user.get("global_name") or user.get("username", "Discord User")
     session["avatar"] = user.get("avatar")
-    session["guilds"] = guild_response.json()
+    session["guilds"] = [
+        {
+            "id": str(g.get("id", "")),
+            "name": g.get("name", "Unbenannter Server"),
+            "icon": g.get("icon"),
+            "permissions": str(g.get("permissions", "0")),
+        }
+        for g in guild_response.json()
+    ]
     return redirect(url_for("index", login_success="1"))
 
 
@@ -443,7 +443,6 @@ button,input,select,textarea{font:inherit}
 a{color:inherit;text-decoration:none}
 [hidden]{display:none!important}
 
-/* Animated Rotating Night-Earth Space Background */
 .space-bg{
   position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
   background:radial-gradient(circle at 72% 24%,rgba(123,104,238,.22),transparent 52%),#060810;
@@ -476,7 +475,6 @@ a{color:inherit;text-decoration:none}
 
 .layout{position:relative;z-index:1;display:grid;grid-template-columns:265px minmax(0,1fr);min-height:100vh}
 
-/* Custom Purple Role/Module SVG Badges */
 .role-svg-badge{
   width:28px;height:28px;border-radius:8px;
   display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
@@ -496,7 +494,6 @@ a{color:inherit;text-decoration:none}
   box-shadow:0 0 14px rgba(155,140,255,.4);
 }
 
-/* Sidebar (Glassmorphism) */
 .sidebar{
   position:sticky;top:0;height:100vh;padding:18px 14px;
   border-right:1px solid var(--line);
@@ -511,7 +508,6 @@ a{color:inherit;text-decoration:none}
 .brand{display:flex;align-items:center;gap:12px;padding:6px 10px 18px;font-size:20px;font-weight:850;letter-spacing:-.4px}
 .brand-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,#b39cff,#6252db);font-weight:900;box-shadow:0 6px 20px rgba(117,100,229,.4)}
 
-/* Server Switcher */
 .server-control{position:relative;margin:0 4px 12px}
 .server-toggle{width:100%;display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.04);color:var(--text);cursor:pointer;text-align:left;transition:.15s}
 .server-toggle:hover{background:rgba(255,255,255,.07);border-color:rgba(155,140,255,.4)}
@@ -528,7 +524,6 @@ a{color:inherit;text-decoration:none}
 .server-option img,.server-option .guild-fallback{width:26px;height:26px;border-radius:50%;object-fit:cover}
 .guild-fallback{display:grid;place-items:center;background:#292b38;color:#b9adff;font-size:10px;font-weight:800}
 
-/* Search in Sidebar */
 .sidebar-search{margin:0 4px 14px}
 .sidebar-search input{width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.04);color:var(--text);font-size:12px;outline:none}
 .sidebar-search input:focus{border-color:rgba(155,140,255,.55)}
@@ -548,7 +543,6 @@ a{color:inherit;text-decoration:none}
 .profile-name{font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .profile-sub{font-size:10px;color:var(--muted)}
 
-/* Main Area */
 .main{min-width:0;padding:0 34px 48px}
 .topbar{height:66px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:14px}
 .breadcrumb{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
@@ -574,7 +568,6 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 .button:hover{filter:brightness(1.08);transform:translateY(-1px)}
 .button.secondary{border-color:var(--line);background:rgba(255,255,255,.05);color:#d5d9e3}
 
-/* Overview Stats (Glassmorphism) */
 .overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:18px}
 .kpi-card{
   padding:18px 20px;border:1px solid var(--line);border-radius:var(--radius);
@@ -605,7 +598,6 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 }
 .highlight-left{display:flex;align-items:center;gap:15px}
 
-/* Panels & Module Status (Glassmorphism) */
 .panel{
   padding:20px 22px;border:1px solid var(--line);border-radius:var(--radius);
   background:linear-gradient(155deg,rgba(26,31,48,.62),rgba(14,18,29,.52));
@@ -632,7 +624,6 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 }
 .cat-pill strong{color:var(--accent);font-weight:750}
 
-/* Setup & Status Pills */
 .status-pills{display:flex;flex-wrap:wrap;gap:9px}
 .pill-tag{
   display:inline-flex;align-items:center;gap:7px;padding:7px 12px;
@@ -646,7 +637,6 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 .pill-dot.warn{background:var(--yellow)}
 .pill-dot.bad{background:var(--red)}
 
-/* Guild Grid */
 .guild-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
 .guild-card{
   position:relative;min-height:185px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;
@@ -664,7 +654,6 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 .guild-status{position:absolute;top:12px;right:12px;padding:4px 8px;border-radius:999px;background:rgba(88,214,164,.18);color:#81e6bf;font-size:10px;font-weight:700}
 .guild-placeholder{min-height:180px;display:grid;place-items:center;border:1px dashed rgba(255,255,255,.22);border-radius:15px;color:var(--muted);font-size:13px}
 
-/* Form Fields */
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
 .field.full{grid-column:1/-1}
 .field label{display:block;margin:0 0 7px;color:#c8ccda;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
@@ -678,7 +667,6 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 .field textarea{min-height:82px;resize:vertical}
 .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(155,140,255,.18)}
 
-/* Custom Discord Channel Picker */
 .ch-picker{position:relative}
 .ch-trigger{
   width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 13px;
@@ -716,7 +704,6 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 .ch-check{color:var(--green);font-weight:800;font-size:12px}
 .ch-clear{color:#ff9ba3}
 
-/* Embed Editor & Discord Live Preview */
 .embed-builder-wrap{margin-top:24px;padding-top:22px;border-top:1px solid var(--line)}
 .embed-builder-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
 .embed-builder-title{display:flex;align-items:center;gap:9px;font-size:14.5px;font-weight:800}
@@ -755,7 +742,6 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 .var-chip{padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.04);color:#c3c9da;font-size:11px;cursor:pointer}
 .var-chip:hover{border-color:var(--accent);color:#fff}
 
-/* Authentic Discord Dark Message Preview */
 .dc-preview-box{border:1px solid rgba(255,255,255,.12);border-radius:13px;background:rgba(49,51,56,.88);backdrop-filter:blur(16px);padding:16px;font-family:"gg sans","Noto Sans","Helvetica Neue",Helvetica,Arial,sans-serif;color:#dbdee1;box-shadow:0 12px 28px rgba(0,0,0,.35)}
 .dc-preview-label{font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#949ba4;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
 .dc-msg{display:flex;gap:14px;align-items:flex-start}
@@ -993,7 +979,6 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
               {% endfor %}
             </div>
 
-            <!-- Discord Live Embed Editor für jedes Modul -->
             <div class="embed-builder-wrap" data-embed-module="{{ group['id'] }}">
               <div class="embed-builder-head">
                 <div class="embed-builder-title">
@@ -1050,7 +1035,6 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
                   </div>
                 </div>
 
-                <!-- Live Discord Vorschau -->
                 <div class="dc-preview-box">
                   <div class="dc-preview-label">
                     <span>DISCORD VORSCHAU</span>
@@ -1097,9 +1081,9 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 
 <script>
 const FIELD_GROUPS={{ field_groups_json|safe }};
+const CURRENT_USER={{ (username if logged_in else "Gast")|tojson }};
 const DEFAULT_CHANNEL_FIELDS=['mod_log_channel_id','welcome_channel_id','leave_channel_id','honeypot_channel_id','captcha_channel_id','afk_channel_id','suggestion_channel_id','application_channel_id','giveaway_channel_id','feedback_channel_id','stats_channel_id','backup_channel_id','team_history_channel_id'];
 
-/* Build Rotating Night-Earth & City Lights Backdrop */
 (function buildRotatingGlobe(){
   const container=document.getElementById('rotating-globe');
   if(!container)return;
@@ -1124,42 +1108,40 @@ const DEFAULT_CHANNEL_FIELDS=['mod_log_channel_id','welcome_channel_id','leave_c
     const op=(0.55+(i%5)*0.11).toFixed(2);
     cityLights+=`<circle cx="${x}" cy="${y}" r="${sz}" fill="${col}" opacity="${op}"/>`;
   }
-  container.innerHTML=`
-    <svg viewBox="0 0 2000 2000" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <radialGradient id="earthNightGrad" cx="38%" cy="35%" r="62%">
-          <stop offset="0%" stop-color="#28385c"/>
-          <stop offset="55%" stop-color="#111a30"/>
-          <stop offset="90%" stop-color="#070c18"/>
-          <stop offset="100%" stop-color="#03050b"/>
-        </radialGradient>
-        <radialGradient id="atmoGlow" cx="50%" cy="50%" r="52%">
-          <stop offset="84%" stop-color="rgba(123,104,238,0)"/>
-          <stop offset="94%" stop-color="rgba(155,140,255,.28)"/>
-          <stop offset="100%" stop-color="rgba(155,140,255,0)"/>
-        </radialGradient>
-        <clipPath id="globeClip">
-          <circle cx="1000" cy="1000" r="680"/>
-        </clipPath>
-      </defs>
-      ${stars}
-      <circle cx="1000" cy="1000" r="715" fill="url(#atmoGlow)"/>
-      <circle cx="1000" cy="1000" r="680" fill="url(#earthNightGrad)" stroke="rgba(198,188,255,.36)" stroke-width="2.5"/>
-      <g id="earth-spin-group" clip-path="url(#globeClip)">
-        <g opacity=".55" stroke="#3c507d" stroke-width="1.4" fill="none">
-          <ellipse cx="1000" cy="1000" rx="680" ry="210" transform="rotate(-16 1000 1000)"/>
-          <ellipse cx="1000" cy="1000" rx="680" ry="430" transform="rotate(-16 1000 1000)"/>
-          <ellipse cx="1000" cy="1000" rx="250" ry="680" transform="rotate(14 1000 1000)"/>
-          <ellipse cx="1000" cy="1000" rx="490" ry="680" transform="rotate(14 1000 1000)"/>
-        </g>
-        <path d="M810 490 Q960 440 1140 540 T1340 790 Q1240 960 1070 1010 T830 1220 Q690 1050 720 800 Z" fill="#1e2d4d" stroke="#466094" stroke-width="1.5" opacity=".9"/>
-        <path d="M1070 1150 Q1240 1130 1330 1310 T1190 1580 Q1000 1530 980 1330 Z" fill="#1b2946" stroke="#3d5482" stroke-width="1.5" opacity=".85"/>
-        <path d="M540 750 Q710 710 780 900 T660 1240 Q520 1130 530 910 Z" fill="#192642" stroke="#394f7a" stroke-width="1.5" opacity=".82"/>
-        <path d="M840 510 Q990 600 1100 740 T1270 920" stroke="#ffe08a" stroke-width="2.6" fill="none" opacity=".75"/>
-        <path d="M610 820 Q730 950 870 1060" stroke="#ffc46b" stroke-width="2" fill="none" opacity=".6"/>
-        ${cityLights}
-      </g>
-    </svg>`;
+  container.innerHTML=
+    '<svg viewBox="0 0 2000 2000" xmlns="http://www.w3.org/2000/svg">'
+    +'<defs>'
+    +'<radialGradient id="earthNightGrad" cx="38%" cy="35%" r="62%">'
+    +'<stop offset="0%" stop-color="#28385c"/>'
+    +'<stop offset="55%" stop-color="#111a30"/>'
+    +'<stop offset="90%" stop-color="#070c18"/>'
+    +'<stop offset="100%" stop-color="#03050b"/>'
+    +'</radialGradient>'
+    +'<radialGradient id="atmoGlow" cx="50%" cy="50%" r="52%">'
+    +'<stop offset="84%" stop-color="rgba(123,104,238,0)"/>'
+    +'<stop offset="94%" stop-color="rgba(155,140,255,.28)"/>'
+    +'<stop offset="100%" stop-color="rgba(155,140,255,0)"/>'
+    +'</radialGradient>'
+    +'<clipPath id="globeClip"><circle cx="1000" cy="1000" r="680"/></clipPath>'
+    +'</defs>'
+    +stars
+    +'<circle cx="1000" cy="1000" r="715" fill="url(#atmoGlow)"/>'
+    +'<circle cx="1000" cy="1000" r="680" fill="url(#earthNightGrad)" stroke="rgba(198,188,255,.36)" stroke-width="2.5"/>'
+    +'<g id="earth-spin-group" clip-path="url(#globeClip)">'
+    +'<g opacity=".55" stroke="#3c507d" stroke-width="1.4" fill="none">'
+    +'<ellipse cx="1000" cy="1000" rx="680" ry="210" transform="rotate(-16 1000 1000)"/>'
+    +'<ellipse cx="1000" cy="1000" rx="680" ry="430" transform="rotate(-16 1000 1000)"/>'
+    +'<ellipse cx="1000" cy="1000" rx="250" ry="680" transform="rotate(14 1000 1000)"/>'
+    +'<ellipse cx="1000" cy="1000" rx="490" ry="680" transform="rotate(14 1000 1000)"/>'
+    +'</g>'
+    +'<path d="M810 490 Q960 440 1140 540 T1340 790 Q1240 960 1070 1010 T830 1220 Q690 1050 720 800 Z" fill="#1e2d4d" stroke="#466094" stroke-width="1.5" opacity=".9"/>'
+    +'<path d="M1070 1150 Q1240 1130 1330 1310 T1190 1580 Q1000 1530 980 1330 Z" fill="#1b2946" stroke="#3d5482" stroke-width="1.5" opacity=".85"/>'
+    +'<path d="M540 750 Q710 710 780 900 T660 1240 Q520 1130 530 910 Z" fill="#192642" stroke="#394f7a" stroke-width="1.5" opacity=".82"/>'
+    +'<path d="M840 510 Q990 600 1100 740 T1270 920" stroke="#ffe08a" stroke-width="2.6" fill="none" opacity=".75"/>'
+    +'<path d="M610 820 Q730 950 870 1060" stroke="#ffc46b" stroke-width="2" fill="none" opacity=".6"/>'
+    +cityLights
+    +'</g>'
+    +'</svg>';
 })();
 
 const CUSTOM_ROLE_SVGS={
@@ -1218,7 +1200,6 @@ function avatarNode(g){
 function closeServerMenu(){document.getElementById('server-control').classList.remove('open');document.getElementById('server-menu').hidden=true;document.getElementById('server-toggle').setAttribute('aria-expanded','false')}
 function openServerMenu(){const m=document.getElementById('server-menu');m.hidden=!m.hidden;document.getElementById('server-control').classList.toggle('open',!m.hidden);document.getElementById('server-toggle').setAttribute('aria-expanded',String(!m.hidden))}
 
-/* ---------- Custom Discord Channel Picker ---------- */
 function closeAllChannelPickers(except=null){
   document.querySelectorAll('.ch-picker').forEach(p=>{
     if(p===except)return;
@@ -1330,10 +1311,9 @@ document.addEventListener('click',e=>{
   closeAllChannelPickers();
 });
 
-/* ---------- Discord Live Embed Builder ---------- */
 function formatDiscordVars(text){
   const srv=selectedGuild?selectedGuild.name:'Dein Server';
-  const usr='{{ username if logged_in else "Timo" }}';
+  const usr=CURRENT_USER;
   return (text||'')
     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
     .replace(/\{user\}/gi,`<span class="dc-mention">@${usr}</span>`)
@@ -1446,7 +1426,6 @@ function applyModuleEmbeds(raw){
   });
 }
 
-/* ---------- Navigation & Overview ---------- */
 function isModuleConfigured(group,settings){
   return group.fields.some(([key,,kind])=>{
     const val=settings[key];
@@ -1525,7 +1504,7 @@ function switchSubView(view,moduleId=null){
 
   if(view==='servers'){
     document.getElementById('page-eyebrow').textContent='Nexora Control Center';
-    document.getElementById('page-title').textContent='Willkommen zurück, {{ username if logged_in else "Gast" }}.';
+    document.getElementById('page-title').textContent=`Willkommen zurück, ${CURRENT_USER}.`;
     document.getElementById('page-subtitle').textContent=`Du verwaltest ${guilds.length} Server`;
     document.getElementById('breadcrumb-title').textContent='Serverauswahl';
   } else if(view==='overview' && selectedGuild){
