@@ -415,7 +415,7 @@ def guild_guild_settings(guild_id):
     return jsonify({"settings": get_config(guild_id)})
 
 
-DASHBOARD_HTML = ""<!doctype html>
+DASHBOARD_HTML = """<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d0f17"><title>Nexora | Dashboard</title>
 <style>
 :root{
@@ -1202,7 +1202,48 @@ let toastTimer,guilds=[],guildChannels=[],selectedGuild=null,currentSettings={},
 
 function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2800)}
 function statusPill(textId,dotId,text,state='ok'){document.getElementById(textId).textContent=text;document.getElementById(dotId).className='pill-dot'+(state==='ok'?'':` ${state}`)}
-async function api(url,options={}){const r=await fetch(url,options);let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||d.message||`HTTP ${r.status}`);return d} function iconUrl(g){return g.icon?`https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=128`:null}  function avatarNode(g){ const src=iconUrl(g); if(src){ const img=document.createElement('img');img.src=src;img.alt=''; img.onerror=()=>{const f=document.createElement('div');f.className='guild-avatar';f.textContent=(g.name\vert{}\vert{}'?').slice(0,2).toUpperCase();img.replaceWith(f)}; return img; } const f=document.createElement('div');f.className='guild-avatar';f.textContent=(g.name\vert{}\vert{}'?').slice(0,2).toUpperCase();return f; }  function closeServerMenu(){document.getElementById('server-control').classList.remove('open');document.getElementById('server-menu').hidden=true;document.getElementById('server-toggle').setAttribute('aria-expanded','false')} function openServerMenu(){const m=document.getElementById('server-menu');m.hidden=!m.hidden;document.getElementById('server-control').classList.toggle('open',!m.hidden);document.getElementById('server-toggle').setAttribute('aria-expanded',String(!m.hidden))}  /* ---------- Custom Discord Channel Picker ---------- */ function closeAllChannelPickers(except=null){ document.querySelectorAll('.ch-picker').forEach(p=>{ if(p===except)return; p.querySelector('.ch-dropdown').hidden=true; const trig=p.querySelector('.ch-trigger'); trig.classList.remove('open'); trig.setAttribute('aria-expanded','false'); }); }  function setChannelPickerValue(picker,channelId){ const input=picker.querySelector('input[type="hidden"]'); const trigger=picker.querySelector('.ch-trigger'); const nameEl=picker.querySelector('.ch-name'); const badgeEl=picker.querySelector('.ch-cat-badge'); input.value=channelId\vert{}\vert{}'';  const found=guildChannels.find(c=>String(c.id)===String(channelId)); if(found){ trigger.classList.remove('empty'); nameEl.textContent=found.name; if(found.category){badgeEl.textContent=found.category;badgeEl.hidden=false}else{badgeEl.hidden=true} }else if(channelId){ trigger.classList.remove('empty'); nameEl.textContent=`Kanal (${channelId})`;
+async function api(url,options={}){const r=await fetch(url,options);let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||d.message||`HTTP ${r.status}`);return d}
+function iconUrl(g){return g.icon?`https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=128`:null}
+
+function avatarNode(g){
+  const src=iconUrl(g);
+  if(src){
+    const img=document.createElement('img');img.src=src;img.alt='';
+    img.onerror=()=>{const f=document.createElement('div');f.className='guild-avatar';f.textContent=(g.name||'?').slice(0,2).toUpperCase();img.replaceWith(f)};
+    return img;
+  }
+  const f=document.createElement('div');f.className='guild-avatar';f.textContent=(g.name||'?').slice(0,2).toUpperCase();return f;
+}
+
+function closeServerMenu(){document.getElementById('server-control').classList.remove('open');document.getElementById('server-menu').hidden=true;document.getElementById('server-toggle').setAttribute('aria-expanded','false')}
+function openServerMenu(){const m=document.getElementById('server-menu');m.hidden=!m.hidden;document.getElementById('server-control').classList.toggle('open',!m.hidden);document.getElementById('server-toggle').setAttribute('aria-expanded',String(!m.hidden))}
+
+/* ---------- Custom Discord Channel Picker ---------- */
+function closeAllChannelPickers(except=null){
+  document.querySelectorAll('.ch-picker').forEach(p=>{
+    if(p===except)return;
+    p.querySelector('.ch-dropdown').hidden=true;
+    const trig=p.querySelector('.ch-trigger');
+    trig.classList.remove('open');
+    trig.setAttribute('aria-expanded','false');
+  });
+}
+
+function setChannelPickerValue(picker,channelId){
+  const input=picker.querySelector('input[type="hidden"]');
+  const trigger=picker.querySelector('.ch-trigger');
+  const nameEl=picker.querySelector('.ch-name');
+  const badgeEl=picker.querySelector('.ch-cat-badge');
+  input.value=channelId||'';
+
+  const found=guildChannels.find(c=>String(c.id)===String(channelId));
+  if(found){
+    trigger.classList.remove('empty');
+    nameEl.textContent=found.name;
+    if(found.category){badgeEl.textContent=found.category;badgeEl.hidden=false}else{badgeEl.hidden=true}
+  }else if(channelId){
+    trigger.classList.remove('empty');
+    nameEl.textContent=`Kanal (${channelId})`;
     badgeEl.hidden=true;
   }else{
     trigger.classList.add('empty');
@@ -1296,13 +1337,54 @@ function formatDiscordVars(text){
   return (text||'')
     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
     .replace(/\{user\}/gi,`<span class="dc-mention">@${usr}</span>`)
-    .replace(/\{server\}/gi,`<strong>${srv}</strong>`) .replace(/\{memberCount\}/gi,'128'); }  function updatePreviewChannelName(){ if(!activeModuleId)return; const modSec=document.querySelector(`.module-fields[data-module="${activeModuleId}"]`);
+    .replace(/\{server\}/gi,`<strong>${srv}</strong>`)
+    .replace(/\{memberCount\}/gi,'128');
+}
+
+function updatePreviewChannelName(){
+  if(!activeModuleId)return;
+  const modSec=document.querySelector(`.module-fields[data-module="${activeModuleId}"]`);
   if(!modSec)return;
   const firstPicker=modSec.querySelector('.ch-picker input[type="hidden"]');
   const label=modSec.querySelector('.dc-preview-channel');
   if(!label)return;
   const found=firstPicker?guildChannels.find(c=>String(c.id)===String(firstPicker.value)):null;
-  label.textContent=found?`#${found.name}`:'#vorschau'; }  function syncEmbedPreview(wrap){ const enabled=wrap.querySelector('.eb-enabled').checked; const content=wrap.querySelector('.eb-content').value; const title=wrap.querySelector('.eb-title').value; const color=wrap.querySelector('.eb-color').value\vert{}\vert{}'#9b8cff'; const desc=wrap.querySelector('.eb-desc').value; const footer=wrap.querySelector('.eb-footer').value; const image=wrap.querySelector('.eb-image').value.trim();  wrap.querySelector('.eb-color-hex').textContent=color.toUpperCase();  const contentEl=wrap.querySelector('.dc-content'); if(content.trim()){ contentEl.hidden=false; contentEl.innerHTML=formatDiscordVars(content); }else{ contentEl.hidden=true; }  const embedBox=wrap.querySelector('.dc-embed'); embedBox.hidden=!enabled; embedBox.style.borderLeftColor=color;  const modId=wrap.dataset.embedModule; const group=FIELD_GROUPS.find(g=>g.id===modId); const defaultTitle=group?group.title:'Nexora Nachricht'; const defaultDesc=group?group.description:'Hier erscheint deine konfigurierte Nachricht auf Discord.';  wrap.querySelector('.dc-embed-title').innerHTML=formatDiscordVars(title.trim()\vert{}\vert{}defaultTitle); wrap.querySelector('.dc-embed-desc').innerHTML=formatDiscordVars(desc.trim()\vert{}\vert{}defaultDesc);  const footerEl=wrap.querySelector('.dc-embed-footer'); footerEl.textContent=footer.trim()\vert{}\vert{}(selectedGuild?`${selectedGuild.name} • Nexora`:'Nexora Bot');
+  label.textContent=found?`#${found.name}`:'#vorschau';
+}
+
+function syncEmbedPreview(wrap){
+  const enabled=wrap.querySelector('.eb-enabled').checked;
+  const content=wrap.querySelector('.eb-content').value;
+  const title=wrap.querySelector('.eb-title').value;
+  const color=wrap.querySelector('.eb-color').value||'#9b8cff';
+  const desc=wrap.querySelector('.eb-desc').value;
+  const footer=wrap.querySelector('.eb-footer').value;
+  const image=wrap.querySelector('.eb-image').value.trim();
+
+  wrap.querySelector('.eb-color-hex').textContent=color.toUpperCase();
+
+  const contentEl=wrap.querySelector('.dc-content');
+  if(content.trim()){
+    contentEl.hidden=false;
+    contentEl.innerHTML=formatDiscordVars(content);
+  }else{
+    contentEl.hidden=true;
+  }
+
+  const embedBox=wrap.querySelector('.dc-embed');
+  embedBox.hidden=!enabled;
+  embedBox.style.borderLeftColor=color;
+
+  const modId=wrap.dataset.embedModule;
+  const group=FIELD_GROUPS.find(g=>g.id===modId);
+  const defaultTitle=group?group.title:'Nexora Nachricht';
+  const defaultDesc=group?group.description:'Hier erscheint deine konfigurierte Nachricht auf Discord.';
+
+  wrap.querySelector('.dc-embed-title').innerHTML=formatDiscordVars(title.trim()||defaultTitle);
+  wrap.querySelector('.dc-embed-desc').innerHTML=formatDiscordVars(desc.trim()||defaultDesc);
+
+  const footerEl=wrap.querySelector('.dc-embed-footer');
+  footerEl.textContent=footer.trim()||(selectedGuild?`${selectedGuild.name} • Nexora`:'Nexora Bot');
 
   const imgEl=wrap.querySelector('.dc-embed-image');
   if(image && (image.startsWith('http://')||image.startsWith('https://'))){
@@ -1416,7 +1498,7 @@ function updateOverviewStats(){
     }
   }
   const pct=Math.round((configuredCount/FIELD_GROUPS.length)*100);
-  document.getElementById('module-status-summary').textContent=`${configuredCount} von${FIELD_GROUPS.length} Modulen aktiv eingerichtet`;
+  document.getElementById('module-status-summary').textContent=`${configuredCount} von ${FIELD_GROUPS.length} Modulen aktiv eingerichtet`;
   document.getElementById('module-progress-bar').style.width=`${pct}%`;
 
   const grid=document.getElementById('category-status-grid');
@@ -1424,7 +1506,227 @@ function updateOverviewStats(){
   for(const [cat,info] of Object.entries(catMap)){
     const div=document.createElement('div');
     div.className='cat-pill';
-    div.innerHTML=`<span>${cat}</span><strong>${info.active}/${info.total}</strong>';
+    div.innerHTML=`<span>${cat}</span><strong>${info.active}/${info.total}</strong>`;
     grid.append(div);
-    }
   }
+}
+
+function switchSubView(view,moduleId=null){
+  activeSubView=view;
+  activeModuleId=moduleId;
+
+  document.getElementById('servers-panel').hidden=view!=='servers';
+  document.getElementById('overview-panel').hidden=view!=='overview';
+  document.getElementById('setup-panel').hidden=view!=='setup';
+  document.getElementById('module-panel').hidden=view!=='module';
+
+  document.querySelectorAll('#general-nav .nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+  renderSidebarModules(document.getElementById('module-search').value);
+
+  if(view==='servers'){
+    document.getElementById('page-eyebrow').textContent='Nexora Control Center';
+    document.getElementById('page-title').textContent='Willkommen zurück, {{ username if logged_in else "Gast" }}.';
+    document.getElementById('page-subtitle').textContent=`Du verwaltest ${guilds.length} Server`;
+    document.getElementById('breadcrumb-title').textContent='Serverauswahl';
+  } else if(view==='overview' && selectedGuild){
+    document.getElementById('page-eyebrow').textContent=selectedGuild.name;
+    document.getElementById('page-title').textContent='Alles läuft rund.';
+    document.getElementById('page-subtitle').textContent='Server-Übersicht, Statistiken und aktive Module auf einen Blick.';
+    document.getElementById('breadcrumb-title').textContent='Übersicht';
+  } else if(view==='setup' && selectedGuild){
+    document.getElementById('page-eyebrow').textContent=selectedGuild.name;
+    document.getElementById('page-title').textContent='Setup & Systemstatus';
+    document.getElementById('page-subtitle').textContent='Verbindungsstatus und grundlegende Serverinformationen.';
+    document.getElementById('breadcrumb-title').textContent='Setup';
+  } else if(view==='module' && moduleId){
+    const group=FIELD_GROUPS.find(g=>g.id===moduleId);
+    if(!group)return;
+    document.getElementById('page-eyebrow').textContent=selectedGuild?selectedGuild.name:'Modul';
+    document.getElementById('page-title').textContent=group.title;
+    document.getElementById('page-subtitle').textContent=group.description;
+    document.getElementById('breadcrumb-title').textContent=group.title;
+    document.getElementById('module-header-icon').innerHTML=CUSTOM_ROLE_SVGS[group.icon]||CUSTOM_ROLE_SVGS.overview;
+    document.getElementById('module-title').textContent=group.title;
+    document.getElementById('module-description').textContent=group.description;
+    document.querySelectorAll('.module-fields').forEach(s=>s.hidden=s.dataset.module!==moduleId);
+    const activeWrap=document.querySelector(`.module-fields[data-module="${moduleId}"] .embed-builder-wrap`);
+    if(activeWrap)syncEmbedPreview(activeWrap);
+    updatePreviewChannelName();
+  }
+}
+
+function chooseGuild(g){
+  selectedGuild=g;
+  document.getElementById('selected-server-label').textContent=g.name;
+  const iconBox=document.getElementById('selected-server-icon');
+  const src=iconUrl(g);
+  iconBox.innerHTML=src?`<img src="${src}" alt="">`:(g.name||'?').slice(0,2).toUpperCase();
+
+  document.getElementById('setup-guild-name').value=g.name;
+  document.getElementById('setup-guild-id').value=g.id;
+
+  document.getElementById('global-nav-section').hidden=true;
+  document.getElementById('guild-nav-section').hidden=false;
+  document.getElementById('sidebar-search-wrap').hidden=false;
+  document.getElementById('sidebar-back-servers').hidden=false;
+
+  closeServerMenu();
+  switchSubView('overview');
+  loadSettings(g.id);
+  loadOverview(g.id);
+}
+
+function showServers(){
+  selectedGuild=null;
+  document.getElementById('selected-server-label').textContent='Server auswählen';
+  document.getElementById('selected-server-icon').textContent='◎';
+  document.getElementById('global-nav-section').hidden=false;
+  document.getElementById('guild-nav-section').hidden=true;
+  document.getElementById('sidebar-search-wrap').hidden=true;
+  document.getElementById('sidebar-back-servers').hidden=true;
+  switchSubView('servers');
+}
+
+function renderGuildChoices(){
+  const grid=document.getElementById('guild-grid');
+  const menu=document.getElementById('server-menu');
+  grid.replaceChildren();menu.replaceChildren();
+  document.getElementById('guild-count-label').textContent=`${guilds.length} Server`;
+
+  if(!guilds.length){
+    const empty=document.createElement('div');empty.className='guild-placeholder';
+    empty.textContent='Keine Server mit den erforderlichen Berechtigungen gefunden.';
+    grid.append(empty);return;
+  }
+  for(const g of guilds){
+    const card=document.createElement('button');card.type='button';card.className='guild-card';
+    card.append(avatarNode(g));
+    const name=document.createElement('span');name.className='guild-name';name.textContent=g.name;card.append(name);
+    if(g.configured){const badge=document.createElement('span');badge.className='guild-status';badge.textContent='Eingerichtet';card.append(badge)}
+    card.addEventListener('click',()=>chooseGuild(g));
+    grid.append(card);
+
+    const opt=document.createElement('button');opt.type='button';opt.className='server-option';
+    opt.append(avatarNode(g));
+    const lbl=document.createElement('span');lbl.textContent=g.name;opt.append(lbl);
+    opt.addEventListener('click',()=>chooseGuild(g));
+    menu.append(opt);
+  }
+}
+
+async function loadAuth(){
+  try{
+    const d=await api('/api/auth-status');
+    document.getElementById('top-status').textContent=d.authenticated?'Verbunden':'Nicht angemeldet';
+    statusPill('oauth-detail','oauth-bullet',d.oauth_client_configured?'OAuth Verbunden':'OAuth Fehlt',d.oauth_client_configured?'ok':'bad');
+    statusPill('session-detail','session-bullet',d.authenticated?'Sitzung Aktiv':'Nicht angemeldet',d.authenticated?'ok':'warn');
+  }catch(e){
+    document.getElementById('top-status').textContent='Nicht erreichbar';
+    statusPill('oauth-detail','oauth-bullet','Nicht erreichbar','bad');
+  }
+}
+
+async function loadGuilds(){
+  try{
+    const data=await api('/api/guilds');
+    guilds=data.guilds||[];
+    renderGuildChoices();
+    document.getElementById('page-subtitle').textContent=`Du verwaltest ${guilds.length} Server`;
+    document.getElementById('guild-message').textContent=guilds.length?'Klicke auf einen Server, um das Dashboard zu öffnen.':'Keine Server gefunden.';
+  }catch(e){
+    document.getElementById('guild-message').textContent='Server konnten nicht geladen werden: '+e.message;
+  }
+}
+
+async function loadOverview(guildId){
+  document.getElementById('kpi-members').textContent='…';
+  document.getElementById('kpi-channels').textContent='…';
+  document.getElementById('kpi-roles').textContent='…';
+  try{
+    const d=await api(`/api/guilds/${encodeURIComponent(guildId)}/overview`);
+    document.getElementById('kpi-members').textContent=d.members;
+    document.getElementById('kpi-channels').textContent=d.channels;
+    document.getElementById('kpi-cat-badge').textContent=`${d.categories||0} Kategorien`;
+    document.getElementById('kpi-roles').textContent=d.roles;
+    document.getElementById('bot-status-banner').textContent=d.bot_in_guild?'Nexora ist aktiv auf diesem Server verbunden':'Bot ist noch nicht auf diesem Server eingeladen';
+  }catch(e){
+    document.getElementById('kpi-members').textContent='—';
+    document.getElementById('kpi-channels').textContent='—';
+    document.getElementById('kpi-roles').textContent='—';
+  }
+}
+
+async function loadSettings(guildId){
+  try{
+    const [channelsData,settingsData]=await Promise.all([
+      api(`/api/guilds/${encodeURIComponent(guildId)}/channels`),
+      api(`/api/guilds/${encodeURIComponent(guildId)}/settings`)
+    ]);
+    guildChannels=channelsData.channels||[];
+    const settings=settingsData.settings||{};
+    currentSettings=settings;
+
+    document.querySelectorAll('.ch-picker').forEach(picker=>{
+      const key=picker.dataset.field;
+      setChannelPickerValue(picker,settings[key]||'');
+    });
+
+    document.querySelectorAll('#guild-settings [name]').forEach(el=>{
+      if(!DEFAULT_CHANNEL_FIELDS.includes(el.name))el.value=settings[el.name]??'';
+    });
+
+    applyModuleEmbeds(settings.module_embeds);
+    renderSidebarModules(document.getElementById('module-search').value);
+    updateOverviewStats();
+    statusPill('guild-detail','guild-bullet','Server Bereit','ok');
+  }catch(e){
+    statusPill('guild-detail','guild-bullet','Laden fehlgeschlagen','bad');
+    toast('Einstellungen konnten nicht geladen werden: '+e.message);
+  }
+}
+
+document.getElementById('server-toggle').addEventListener('click',openServerMenu);
+document.getElementById('sidebar-back-servers').addEventListener('click',showServers);
+document.getElementById('nav-servers-btn').addEventListener('click',showServers);
+document.getElementById('overview-open-modules-btn').addEventListener('click',()=>switchSubView('module','welcome'));
+document.getElementById('overview-manage-btn').addEventListener('click',()=>switchSubView('module','welcome'));
+document.querySelectorAll('#general-nav .nav-btn').forEach(b=>b.addEventListener('click',()=>switchSubView(b.dataset.view)));
+document.getElementById('module-search').addEventListener('input',e=>renderSidebarModules(e.target.value));
+
+document.getElementById('guild-settings').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!selectedGuild)return;
+  const payload=Object.fromEntries(new FormData(e.currentTarget).entries());
+  for(const k of ['links_enabled','spam_enabled','raid_enabled','captcha_enabled','voice_xp_enabled','backup_enabled','team_role_changes_enabled','tickets_enabled'])payload[k]=Number(payload[k]||0);
+  for(const k of ['spam_limit','spam_window_seconds','raid_join_count','raid_window_seconds','voice_xp_per_minute','backup_interval_hours'])payload[k]=Number(payload[k]||0);
+  payload.module_embeds=collectModuleEmbeds();
+
+  const button=e.currentTarget.querySelector('button[type="submit"]');
+  button.disabled=true;button.textContent='Wird gespeichert…';
+  try{
+    const res=await api(`/api/guilds/${encodeURIComponent(selectedGuild.id)}/settings`,{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
+    });
+    currentSettings=res.settings||payload;
+    renderSidebarModules(document.getElementById('module-search').value);
+    updateOverviewStats();
+    document.getElementById('save-message').textContent='Erfolgreich gespeichert.';
+    toast('Einstellungen & Embed gespeichert.');
+  }catch(err){
+    document.getElementById('save-message').textContent='Speichern fehlgeschlagen: '+err.message;
+    toast('Speichern fehlgeschlagen.');
+  }finally{
+    button.disabled=false;button.textContent='Einstellungen speichern';
+  }
+});
+
+loadAuth();
+{% if logged_in %}loadGuilds();{% endif %}
+const params=new URLSearchParams(location.search);
+if(params.get('login_error'))toast('Discord-Anmeldung fehlgeschlagen. OAuth-Einstellungen prüfen.');
+if(params.get('login_success')){toast('Erfolgreich angemeldet.');history.replaceState({},'',location.pathname)}
+</script></body></html>"""
+
+if __name__ == "__main__":
+    from waitress import serve
+    serve(app, host="0.0.0.0", port=int(os.getenv("SERVER_PORT", os.getenv("PORT", "5000"))))
