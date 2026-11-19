@@ -2,8 +2,8 @@ import json
 import os
 import secrets
 import sqlite3
+import traceback
 from functools import wraps
-from pathlib import Path
 from urllib.parse import urlencode
 import urllib.request
 
@@ -117,8 +117,32 @@ def ensure_db():
             links_enabled INTEGER NOT NULL DEFAULT 0, spam_enabled INTEGER NOT NULL DEFAULT 0,
             spam_limit INTEGER NOT NULL DEFAULT 5, spam_window_seconds INTEGER NOT NULL DEFAULT 8)""")
         conn.execute("CREATE TABLE IF NOT EXISTS guild_config (guild_id TEXT PRIMARY KEY, config_json TEXT NOT NULL DEFAULT '{}')")
+        conn.execute("CREATE TABLE IF NOT EXISTS user_guilds (discord_id TEXT PRIMARY KEY, guilds_json TEXT NOT NULL DEFAULT '[]')")
+
 
 ensure_db()
+
+
+def save_user_guilds(discord_id, guilds):
+    with get_db_connection() as conn:
+        conn.execute(
+            "INSERT INTO user_guilds(discord_id, guilds_json) VALUES(?, ?) ON CONFLICT(discord_id) DO UPDATE SET guilds_json=excluded.guilds_json",
+            (str(discord_id), json.dumps(guilds, ensure_ascii=False)),
+        )
+        conn.commit()
+
+
+def load_user_guilds(discord_id):
+    if not discord_id:
+        return []
+    with get_db_connection() as conn:
+        row = conn.execute("SELECT guilds_json FROM user_guilds WHERE discord_id=?", (str(discord_id),)).fetchone()
+        if row:
+            try:
+                return json.loads(row["guilds_json"])
+            except (TypeError, ValueError):
+                return []
+    return []
 
 
 def require_login(view):
@@ -135,7 +159,7 @@ def require_login(view):
 def manageable_guild(guild_id):
     if not guild_id.isdecimal():
         abort(400, "Ungültige Server-ID.")
-    for guild in session.get("guilds", []):
+    for guild in load_user_guilds(session.get("discord_id")):
         if guild.get("id") == guild_id and int(guild.get("permissions", "0")) & (0x8 | 0x20):
             return
     abort(403, "Du brauchst Administrator- oder Server verwalten-Berechtigung.")
@@ -232,6 +256,11 @@ def parse_payload(payload):
     return result
 
 
+@app.errorhandler(Exception)
+def handle_exception(e):
+    return f"<pre style='background:#0d0f17;color:#ff858e;padding:20px;font-family:monospace'>{traceback.format_exc()}</pre>", 500
+
+
 @app.route("/")
 def index():
     safe_html = DASHBOARD_HTML.replace("{#", "{ #")
@@ -241,7 +270,7 @@ def index():
         username=session.get("username", ""),
         field_groups=FIELD_GROUPS,
         field_groups_json=json.dumps(FIELD_GROUPS),
-    )    
+    )
 
 
 @app.route("/health")
@@ -308,10 +337,10 @@ def callback():
     user = user_response.json()
     session.clear()
     session.permanent = True
-    session["discord_id"] = user["id"]
+    session["discord_id"] = str(user["id"])
     session["username"] = user.get("global_name") or user.get("username", "Discord User")
     session["avatar"] = user.get("avatar")
-    session["guilds"] = [
+    cleaned_guilds = [
         {
             "id": str(g.get("id", "")),
             "name": g.get("name", "Unbenannter Server"),
@@ -320,6 +349,7 @@ def callback():
         }
         for g in guild_response.json()
     ]
+    save_user_guilds(user["id"], cleaned_guilds)
     return redirect(url_for("index", login_success="1"))
 
 
@@ -332,7 +362,7 @@ def logout():
 @app.route("/api/guilds")
 @require_login
 def list_guilds():
-    guilds = [g for g in session.get("guilds", []) if int(g.get("permissions", "0")) & (0x8 | 0x20)]
+    guilds = [g for g in load_user_guilds(session.get("discord_id")) if int(g.get("permissions", "0")) & (0x8 | 0x20)]
     ids = [g["id"] for g in guilds]
     configured = set()
     if ids:
