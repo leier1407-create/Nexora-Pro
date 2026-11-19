@@ -1,3 +1,4 @@
+import io
 import json
 import os
 import secrets
@@ -9,7 +10,7 @@ import urllib.request
 
 import requests
 from dotenv import load_dotenv
-from flask import Flask, abort, jsonify, redirect, render_template_string, request, session, url_for
+from flask import Flask, Response, abort, jsonify, redirect, render_template_string, request, session, url_for
 
 load_dotenv()
 
@@ -101,6 +102,7 @@ FIELD_GROUPS = [
         ("backup_enabled", "Backups aktiviert", "toggle"), ("backup_channel_id", "Backup-Kanal", "channel"),
         ("backup_interval_hours", "Intervall (Stunden)", "number")]},
 ]
+MODULE_ICON_MAP = {g["id"]: g["icon"] for g in FIELD_GROUPS}
 
 app = Flask(__name__)
 app.secret_key = SECRET_KEY or secrets.token_hex(32)
@@ -312,6 +314,49 @@ def replace_discord_vars(text, guild_name, username, member_count):
         .replace("{server}", guild_name)
         .replace("{memberCount}", str(member_count))
     )
+
+
+def build_icon_png(icon_name):
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return None
+    img = Image.new("RGBA", (64, 64), (42, 36, 78, 255))
+    draw = ImageDraw.Draw(img)
+    draw.rounded_rectangle([4, 4, 60, 60], radius=16, fill=(118, 98, 232, 255), outline=(198, 188, 255, 255), width=2)
+    fg = (255, 255, 255, 255)
+    if icon_name == "verification":
+        draw.polygon([(32, 14), (48, 20), (48, 34), (32, 50), (16, 34), (16, 20)], fill=(155, 140, 255, 255), outline=fg)
+        draw.line([(25, 32), (30, 37), (40, 27)], fill=fg, width=4)
+    elif icon_name == "moderation":
+        draw.line([(20, 44), (44, 20)], fill=fg, width=5)
+        draw.line([(26, 18), (46, 38)], fill=(208, 198, 255, 255), width=4)
+    elif icon_name == "tickets":
+        draw.rounded_rectangle([14, 20, 50, 44], radius=6, outline=fg, width=3)
+        draw.line([(32, 22), (32, 42)], fill=fg, width=2)
+    elif icon_name == "support":
+        draw.arc([16, 16, 48, 46], start=180, end=360, fill=fg, width=4)
+        draw.rounded_rectangle([13, 30, 21, 44], radius=3, fill=fg)
+        draw.rounded_rectangle([43, 30, 51, 44], radius=3, fill=fg)
+    elif icon_name == "stats":
+        draw.rectangle([18, 34, 24, 46], fill=fg)
+        draw.rectangle([29, 24, 35, 46], fill=fg)
+        draw.rectangle([40, 18, 46, 46], fill=fg)
+    else:
+        draw.ellipse([20, 20, 44, 44], outline=fg, width=4)
+        draw.ellipse([28, 28, 36, 36], fill=(208, 198, 255, 255))
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+@app.route("/api/embed-icon/<icon_name>.png")
+def embed_icon_png(icon_name):
+    clean = "".join(ch for ch in icon_name if ch.isalnum() or ch in ("_", "-"))[:32]
+    png = build_icon_png(clean)
+    if not png:
+        abort(404)
+    return Response(png, mimetype="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
 
 @app.errorhandler(Exception)
@@ -526,6 +571,10 @@ def send_guild_embed(guild_id):
     member_count = guild_info.get("approximate_member_count") or guild_info.get("member_count") or "—"
     username = session.get("username") or "Admin"
 
+    module_id = str(payload.get("module_id") or "").strip()
+    module_title = str(payload.get("module_title") or "").strip()
+    icon_key = MODULE_ICON_MAP.get(module_id, "overview")
+
     enabled = bool(payload.get("enabled", 1))
     content = replace_discord_vars(str(payload.get("content") or ""), guild_name, username, member_count).strip()
     title = replace_discord_vars(str(payload.get("title") or ""), guild_name, username, member_count).strip()
@@ -538,12 +587,20 @@ def send_guild_embed(guild_id):
     except ValueError:
         color_int = 0x9B8CFF
 
+    base_url = request.url_root.rstrip("/")
+    icon_url = f"{base_url}/api/embed-icon/{icon_key}.png" if base_url.startswith("https://") else ""
+
     msg_body = {}
     if content:
         msg_body["content"] = content[:2000]
 
     if enabled:
         embed_obj = {"color": color_int}
+        if module_title:
+            author_obj = {"name": module_title[:256]}
+            if icon_url:
+                author_obj["icon_url"] = icon_url
+            embed_obj["author"] = author_obj
         if title:
             embed_obj["title"] = title[:256]
         if desc:
@@ -558,6 +615,9 @@ def send_guild_embed(guild_id):
         return jsonify({"error": "Nachricht oder Embed ist leer – bitte Text eingeben."}), 400
 
     res, err = discord_bot_request("POST", f"/channels/{channel_id}/messages", msg_body)
+    if err and "author" in msg_body.get("embeds", [{}])[0] and "icon_url" in msg_body["embeds"][0]["author"]:
+        del msg_body["embeds"][0]["author"]["icon_url"]
+        res, err = discord_bot_request("POST", f"/channels/{channel_id}/messages", msg_body)
     if err:
         return jsonify({"error": f"Konnte Embed nicht senden: {err}"}), 502
 
@@ -1690,6 +1750,7 @@ document.querySelectorAll('.embed-builder-wrap').forEach(wrap=>{
           headers:{'Content-Type':'application/json'},
           body:JSON.stringify({
             channel_id:targetCh,
+            module_id:modId,
             module_title:wrap.dataset.moduleTitle||modId,
             enabled:wrap.querySelector('.eb-enabled').checked?1:0,
             content:wrap.querySelector('.eb-content').value,
