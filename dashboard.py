@@ -234,13 +234,14 @@ def parse_payload(payload):
 
 @app.route("/")
 def index():
+    safe_html = DASHBOARD_HTML.replace("{#", "{ #")
     return render_template_string(
-        DASHBOARD_HTML,
+        safe_html,
         logged_in=bool(session.get("discord_id")),
         username=session.get("username", ""),
         field_groups=FIELD_GROUPS,
         field_groups_json=json.dumps(FIELD_GROUPS),
-    )
+    )    
 
 
 @app.route("/health")
