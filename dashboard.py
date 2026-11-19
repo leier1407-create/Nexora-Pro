@@ -59,35 +59,35 @@ CHANNEL_FIELDS = {
     "team_history_channel_id",
 }
 FIELD_GROUPS = [
-    {"id": "welcome", "title": "Willkommen", "category": "ALLGEMEIN", "description": "Begrüßungen und Abschiedsnachrichten für neue Mitglieder verwalten.", "icon": "👋", "fields": [
+    {"id": "welcome", "title": "Willkommen", "category": "ALLGEMEIN", "description": "Begrüßungen und Abschiedsnachrichten für neue Mitglieder verwalten.", "icon": "welcome", "fields": [
         ("welcome_channel_id", "Willkommenskanal", "channel"), ("leave_channel_id", "Abschiedskanal", "channel"),
         ("welcome_message", "Willkommensnachricht", "textarea"), ("leave_message", "Abschiedsnachricht", "textarea")]},
-    {"id": "support", "title": "Support", "category": "ALLGEMEIN", "description": "Support-Kanäle, Rollen-Pings und Hilfeeinstellungen festlegen.", "icon": "🎧", "fields": [
+    {"id": "support", "title": "Support", "category": "ALLGEMEIN", "description": "Support-Kanäle, Rollen-Pings und Hilfeeinstellungen festlegen.", "icon": "support", "fields": [
         ("support_ping_role_id", "Support-Rollen-ID", "text"), ("support_hours", "Supportzeiten", "textarea"),
         ("feedback_channel_id", "Feedback-Kanal", "channel"), ("suggestion_channel_id", "Vorschlagskanal", "channel")]},
-    {"id": "tickets", "title": "Tickets", "category": "ALLGEMEIN", "description": "Ticket-System, Kategorie und Teamzugriff konfigurieren.", "icon": "🎫", "fields": [
+    {"id": "tickets", "title": "Tickets", "category": "ALLGEMEIN", "description": "Ticket-System, Kategorie und Teamzugriff konfigurieren.", "icon": "tickets", "fields": [
         ("tickets_enabled", "Tickets aktiviert", "toggle"), ("ticket_category_id", "Ticket-Kategorie-ID", "text"),
         ("ticket_support_role_id", "Ticket-Support-Rollen-ID", "text")]},
-    {"id": "moderation", "title": "Moderation", "category": "MODERATION", "description": "Automatische Filter, Spam-Schutz und Raid-Erkennung steuern.", "icon": "🔨", "fields": [
+    {"id": "moderation", "title": "Moderation", "category": "MODERATION", "description": "Automatische Filter, Spam-Schutz und Raid-Erkennung steuern.", "icon": "moderation", "fields": [
         ("mod_log_channel_id", "Moderationslog-Kanal", "channel"), ("links_enabled", "Link-Filter", "toggle"),
         ("spam_enabled", "Spam-Filter", "toggle"), ("spam_limit", "Spam-Limit", "number"),
         ("spam_window_seconds", "Spam-Zeitfenster (Sek.)", "number"), ("raid_enabled", "Raid-Erkennung", "toggle"),
         ("raid_join_count", "Raid-Beitritte", "number"), ("raid_window_seconds", "Raid-Zeitfenster (Sek.)", "number"),
         ("honeypot_channel_id", "Honeypot-Kanal", "channel")]},
-    {"id": "verification", "title": "Verifizierung", "category": "MODERATION", "description": "Captcha, Rolle und Nachricht für neue Mitglieder.", "icon": "🛡️", "fields": [
+    {"id": "verification", "title": "Verifizierung", "category": "MODERATION", "description": "Captcha, Rolle und Nachricht für neue Mitglieder.", "icon": "verification", "fields": [
         ("captcha_enabled", "Captcha aktiviert", "toggle"), ("captcha_channel_id", "Captcha-Kanal", "channel"),
         ("verification_role_id", "Verifizierungsrollen-ID", "text"), ("verification_message", "Verifizierungsnachricht", "textarea")]},
-    {"id": "private", "title": "Private Kanäle", "category": "VERWALTUNG", "description": "Auto-Rollen und Team-Protokolle verwalten.", "icon": "🔒", "fields": [
+    {"id": "private", "title": "Private Kanäle", "category": "VERWALTUNG", "description": "Auto-Rollen und Team-Protokolle verwalten.", "icon": "private", "fields": [
         ("autorole_id", "Auto-Rollen-ID", "text"), ("team_roles", "Teamrollen (JSON)", "textarea"),
         ("team_role_changes_enabled", "Rollenänderungen protokollieren", "toggle"), ("team_history_channel_id", "Team-Änderungslog", "channel")]},
-    {"id": "stats", "title": "Server Statistiken", "category": "VERWALTUNG", "description": "Statistik- und AFK-Kanäle für deinen Server auswählen.", "icon": "📊", "fields": [
+    {"id": "stats", "title": "Server Statistiken", "category": "VERWALTUNG", "description": "Statistik- und AFK-Kanäle für deinen Server auswählen.", "icon": "stats", "fields": [
         ("stats_channel_id", "Statistik-Kanal", "channel"), ("afk_channel_id", "AFK-Kanal", "channel")]},
-    {"id": "rewards", "title": "Belohnungen", "category": "VERWALTUNG", "description": "Voice-XP und Reaktionsrollen einrichten.", "icon": "🏅", "fields": [
+    {"id": "rewards", "title": "Belohnungen", "category": "VERWALTUNG", "description": "Voice-XP und Reaktionsrollen einrichten.", "icon": "rewards", "fields": [
         ("voice_xp_enabled", "Voice-XP aktiviert", "toggle"), ("voice_xp_per_minute", "XP pro Minute", "number"),
         ("voice_role_id", "Voice-Rollen-ID", "text"), ("reaction_roles", "Reaktionsrollen (JSON)", "textarea")]},
-    {"id": "news", "title": "Neuigkeiten", "category": "COMMUNITY", "description": "Bewerbungs- und Giveaway-Kanäle festlegen.", "icon": "📰", "fields": [
+    {"id": "news", "title": "Neuigkeiten", "category": "COMMUNITY", "description": "Bewerbungs- und Giveaway-Kanäle festlegen.", "icon": "news", "fields": [
         ("application_channel_id", "Bewerbungskanal", "channel"), ("giveaway_channel_id", "Giveaway-Kanal", "channel")]},
-    {"id": "backup", "title": "Backups", "category": "SYSTEM", "description": "Backup-Kanal und automatisches Sicherungsintervall.", "icon": "💾", "fields": [
+    {"id": "backup", "title": "Backups", "category": "SYSTEM", "description": "Backup-Kanal und automatisches Sicherungsintervall.", "icon": "backup", "fields": [
         ("backup_enabled", "Backups aktiviert", "toggle"), ("backup_channel_id", "Backup-Kanal", "channel"),
         ("backup_interval_hours", "Intervall (Stunden)", "number")]},
 ]
@@ -430,6 +430,7 @@ DASHBOARD_HTML = """<!doctype html>
   --muted:#8e96aa;
   --accent:#9b8cff;
   --accent2:#7060e6;
+  --accent-bright:#c6bcff;
   --accent-soft:rgba(155,140,255,.15);
   --green:#58d6a4;
   --yellow:#f4c66a;
@@ -443,6 +444,26 @@ a{color:inherit;text-decoration:none}
 [hidden]{display:none!important}
 
 .layout{display:grid;grid-template-columns:265px minmax(0,1fr);min-height:100vh}
+
+/* Custom Purple Role/Module SVG Badges */
+.role-svg-badge{
+  width:28px;height:28px;border-radius:8px;
+  display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
+  background:linear-gradient(145deg,rgba(168,150,255,.22),rgba(98,82,219,.12));
+  border:1px solid rgba(168,150,255,.34);
+  color:#d0c6ff;
+  box-shadow:0 3px 12px rgba(112,96,230,.22),inset 0 1px 0 rgba(255,255,255,.16);
+  transition:.15s;
+}
+.role-svg-badge svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.role-svg-badge.lg{width:34px;height:34px;border-radius:10px}
+.role-svg-badge.lg svg{width:18px;height:18px}
+.nav-btn:hover .role-svg-badge,.nav-btn.active .role-svg-badge{
+  background:linear-gradient(145deg,rgba(182,166,255,.34),rgba(112,96,230,.25));
+  border-color:rgba(198,188,255,.65);
+  color:#ffffff;
+  box-shadow:0 0 14px rgba(155,140,255,.38);
+}
 
 /* Sidebar */
 .sidebar{position:sticky;top:0;height:100vh;padding:18px 14px;border-right:1px solid var(--line);background:var(--sidebar);display:flex;flex-direction:column;overflow-y:auto}
@@ -474,11 +495,10 @@ a{color:inherit;text-decoration:none}
 .sidebar-search input:focus{border-color:rgba(155,140,255,.5)}
 
 .nav-section-title{margin:14px 10px 6px;color:#687085;text-transform:uppercase;letter-spacing:1.1px;font-size:10px;font-weight:800}
-.nav{display:grid;gap:3px}
-.nav-btn{width:100%;display:flex;align-items:center;gap:11px;padding:9px 11px;border:0;border-radius:10px;background:transparent;color:#9ba3b8;cursor:pointer;text-align:left;font-size:13px;font-weight:600;transition:.14s}
+.nav{display:grid;gap:4px}
+.nav-btn{width:100%;display:flex;align-items:center;gap:11px;padding:7px 10px;border:0;border-radius:10px;background:transparent;color:#9ba3b8;cursor:pointer;text-align:left;font-size:13px;font-weight:600;transition:.14s}
 .nav-btn:hover{background:rgba(255,255,255,.04);color:#fff}
 .nav-btn.active{background:linear-gradient(90deg,rgba(155,140,255,.22),rgba(155,140,255,.08));color:#fff;box-shadow:inset 2px 0 0 var(--accent)}
-.nav-icon{width:20px;text-align:center;font-size:15px;opacity:.9}
 .nav-badge{margin-left:auto;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
 
 .sidebar-spacer{flex:1;min-height:16px}
@@ -512,7 +532,6 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 .overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:18px}
 .kpi-card{padding:18px 20px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(160deg,#191d2b,#141824);display:flex;flex-direction:column;justify-content:space-between;gap:14px}
 .kpi-top{display:flex;align-items:center;justify-content:space-between}
-.kpi-icon{width:34px;height:34px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:15px}
 .kpi-pill{padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.05);color:var(--muted);font-size:10.5px;font-weight:600}
 .kpi-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .kpi-number{font-size:32px;font-weight:850;line-height:1;letter-spacing:-1px}
@@ -523,11 +542,11 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 
 .highlight-banner{padding:20px 22px;border-radius:var(--radius);background:linear-gradient(135deg,#2a1f47 0%,#181c2b 65%,#141724 100%);border:1px solid rgba(155,140,255,.28);margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .highlight-left{display:flex;align-items:center;gap:15px}
-.highlight-icon{width:42px;height:42px;border-radius:12px;background:rgba(155,140,255,.2);color:#d0c6ff;display:grid;place-items:center;font-size:19px}
 
 /* Panels & Module Status */
 .panel{padding:20px 22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);margin-bottom:18px}
 .panel-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+.panel-title-wrap{display:flex;align-items:center;gap:11px}
 .panel-title{margin:0;font-size:16px;font-weight:750}
 .panel-desc{margin:4px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
 
@@ -630,11 +649,12 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 .dc-mention{background:rgba(88,101,242,.3);color:#c9cdfb;padding:0 3px;border-radius:3px;font-weight:500}
 .dc-embed{display:flex;max-width:460px;background:#2b2d31;border-radius:4px;border-left:4px solid #9b8cff;padding:12px 14px;gap:12px}
 .dc-embed-inner{min-width:0;flex:1}
-.dc-embed-author{font-size:12px;font-weight:600;color:#f2f3f5;margin-bottom:6px}
+.dc-embed-author{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#f2f3f5;margin-bottom:6px}
+.dc-embed-author-icon{display:inline-flex;align-items:center;justify-content:center;color:#c6bcff}
+.dc-embed-author-icon svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2}
 .dc-embed-title{font-size:15px;font-weight:700;color:#fff;margin-bottom:6px;word-break:break-word}
 .dc-embed-desc{font-size:13.5px;line-height:1.38;color:#dbdee1;white-space:pre-wrap;word-break:break-word}
 .dc-embed-image{margin-top:12px;max-width:100%;max-height:180px;border-radius:4px;object-fit:cover;display:block}
-.dc-embed-thumb{width:68px;height:68px;border-radius:4px;object-fit:cover;flex-shrink:0}
 .dc-embed-footer{margin-top:10px;font-size:11.5px;color:#949ba4;display:flex;align-items:center;gap:6px}
 
 .save-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
@@ -667,15 +687,15 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
     <div id="global-nav-section">
       <div class="nav-section-title">Navigation</div>
       <nav class="nav">
-        <button class="nav-btn active" type="button" id="nav-servers-btn"><span class="nav-icon">◎</span>Server wählen</button>
+        <button class="nav-btn active" type="button" id="nav-servers-btn"><span class="role-svg-badge" data-role-icon="servers"></span><span>Server wählen</span></button>
       </nav>
     </div>
 
     <div id="guild-nav-section" hidden>
       <div class="nav-section-title">Allgemein</div>
       <nav class="nav" id="general-nav">
-        <button class="nav-btn active" type="button" data-view="overview"><span class="nav-icon">🏠</span>Übersicht</button>
-        <button class="nav-btn" type="button" data-view="setup"><span class="nav-icon">⚙️</span>Setup & Status</button>
+        <button class="nav-btn active" type="button" data-view="overview"><span class="role-svg-badge" data-role-icon="overview"></span><span>Übersicht</span></button>
+        <button class="nav-btn" type="button" data-view="setup"><span class="role-svg-badge" data-role-icon="setup"></span><span>Setup & Status</span></button>
       </nav>
       <div id="dynamic-module-nav"></div>
     </div>
@@ -683,8 +703,8 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
     <div class="sidebar-spacer"></div>
 
     <div class="sidebar-footer">
-      <button class="nav-btn" id="sidebar-back-servers" type="button" hidden><span class="nav-icon">←</span>Zurück zu den Servern</button>
-      {% if logged_in %}<a class="nav-btn" href="{{ url_for('logout') }}"><span class="nav-icon">↪</span>Abmelden</a>{% endif %}
+      <button class="nav-btn" id="sidebar-back-servers" type="button" hidden><span class="role-svg-badge" data-role-icon="back"></span><span>Zurück zu den Servern</span></button>
+      {% if logged_in %}<a class="nav-btn" href="{{ url_for('logout') }}"><span class="role-svg-badge" data-role-icon="logout"></span><span>Abmelden</span></a>{% endif %}
       <div class="profile">
         <div class="profile-avatar">{% if logged_in %}{{ username[:1]|upper }}{% else %}N{% endif %}</div>
         <div class="profile-info">
@@ -728,21 +748,21 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
       <section id="overview-panel" hidden>
         <div class="overview-grid">
           <div class="kpi-card">
-            <div class="kpi-top"><div class="kpi-icon">👥</div><span class="kpi-pill" id="kpi-member-badge">Live</span></div>
+            <div class="kpi-top"><span class="role-svg-badge lg" data-role-icon="members"></span><span class="kpi-pill" id="kpi-member-badge">Live</span></div>
             <div class="kpi-bottom">
               <div><div class="kpi-number" id="kpi-members">—</div><div class="kpi-label">Mitglieder</div></div>
               <div class="kpi-bars"><span style="height:35%"></span><span style="height:45%"></span><span style="height:40%"></span><span style="height:65%" class="hi"></span><span style="height:85%" class="hi"></span><span style="height:100%" class="hi"></span></div>
             </div>
           </div>
           <div class="kpi-card">
-            <div class="kpi-top"><div class="kpi-icon">#</div><span class="kpi-pill" id="kpi-cat-badge">0 Kategorien</span></div>
+            <div class="kpi-top"><span class="role-svg-badge lg" data-role-icon="channels"></span><span class="kpi-pill" id="kpi-cat-badge">0 Kategorien</span></div>
             <div class="kpi-bottom">
               <div><div class="kpi-number" id="kpi-channels">—</div><div class="kpi-label">Kanäle</div></div>
               <div class="kpi-bars"><span style="height:55%" class="hi"></span><span style="height:75%" class="hi"></span><span style="height:60%" class="hi"></span><span style="height:90%" class="hi"></span><span style="height:70%" class="hi"></span><span style="height:80%" class="hi"></span></div>
             </div>
           </div>
           <div class="kpi-card">
-            <div class="kpi-top"><div class="kpi-icon">🎭</div><span class="kpi-pill">Server-Rollen</span></div>
+            <div class="kpi-top"><span class="role-svg-badge lg" data-role-icon="roles"></span><span class="kpi-pill">Server-Rollen</span></div>
             <div class="kpi-bottom">
               <div><div class="kpi-number" id="kpi-roles">—</div><div class="kpi-label">Rollen</div></div>
               <div class="kpi-bars"><span style="height:30%"></span><span style="height:50%"></span><span style="height:70%" class="hi"></span><span style="height:60%" class="hi"></span><span style="height:95%" class="hi"></span><span style="height:85%" class="hi"></span></div>
@@ -752,7 +772,7 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 
         <div class="highlight-banner">
           <div class="highlight-left">
-            <div class="highlight-icon">🤖</div>
+            <span class="role-svg-badge lg" data-role-icon="bot"></span>
             <div>
               <div style="font-size:12px;color:#c5b8ff;font-weight:700">Bot-Verbindung</div>
               <div style="font-size:16px;font-weight:800;margin-top:2px" id="bot-status-banner">Nexora ist bereit für diesen Server</div>
@@ -804,9 +824,12 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 
       <section class="panel" id="module-panel" hidden>
         <div class="panel-head">
-          <div>
-            <h2 class="panel-title" id="module-title">Modul</h2>
-            <p class="panel-desc" id="module-description">Einstellungen für diesen Server anpassen.</p>
+          <div class="panel-title-wrap">
+            <span class="role-svg-badge lg" id="module-header-icon"></span>
+            <div>
+              <h2 class="panel-title" id="module-title">Modul</h2>
+              <p class="panel-desc" id="module-description">Einstellungen für diesen Server anpassen.</p>
+            </div>
           </div>
         </div>
         <form id="guild-settings">
@@ -849,7 +872,8 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
             <div class="embed-builder-wrap" data-embed-module="{{ group['id'] }}">
               <div class="embed-builder-head">
                 <div class="embed-builder-title">
-                  <span>🎨 Discord Nachrichten & Embed Editor</span>
+                  <span class="role-svg-badge" data-role-icon="embed"></span>
+                  <span>Discord Nachrichten & Embed Editor</span>
                   <span class="embed-badge">Live Vorschau</span>
                 </div>
                 <label class="embed-toggle-row">
@@ -913,12 +937,15 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
                       <div class="dc-header">
                         <span class="dc-bot-name">Nexora</span>
                         <span class="dc-bot-tag">APP</span>
-                        <span class="dc-time">Heute um 02:17 Uhr</span>
+                        <span class="dc-time">Heute um 02:23 Uhr</span>
                       </div>
                       <div class="dc-content" hidden></div>
                       <div class="dc-embed">
                         <div class="dc-embed-inner">
-                          <div class="dc-embed-author">Nexora System</div>
+                          <div class="dc-embed-author">
+                            <span class="dc-embed-author-icon" data-embed-role-icon="{{ group['icon'] }}"></span>
+                            <span>Nexora • {{ group['title'] }}</span>
+                          </div>
                           <div class="dc-embed-title"></div>
                           <div class="dc-embed-desc"></div>
                           <img class="dc-embed-image" alt="" hidden>
@@ -946,6 +973,42 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 <script>
 const FIELD_GROUPS={{ field_groups_json|safe }};
 const DEFAULT_CHANNEL_FIELDS=['mod_log_channel_id','welcome_channel_id','leave_channel_id','honeypot_channel_id','captcha_channel_id','afk_channel_id','suggestion_channel_id','application_channel_id','giveaway_channel_id','feedback_channel_id','stats_channel_id','backup_channel_id','team_history_channel_id'];
+
+const CUSTOM_ROLE_SVGS={
+  welcome:'<svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>',
+  support:'<svg viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z"/><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>',
+  tickets:'<svg viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>',
+  moderation:'<svg viewBox="0 0 24 24"><path d="m14.5 12.5-8 8a2.119 2.119 0 1 1-3-3l8-8"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/></svg>',
+  verification:'<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
+  private:'<svg viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+  stats:'<svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>',
+  rewards:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>',
+  news:'<svg viewBox="0 0 24 24"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>',
+  backup:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>',
+  servers:'<svg viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg>',
+  overview:'<svg viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+  setup:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  members:'<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  channels:'<svg viewBox="0 0 24 24"><line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/></svg>',
+  roles:'<svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+  bot:'<svg viewBox="0 0 24 24"><rect width="18" height="12" x="3" y="8" rx="2"/><path d="M12 2v6"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg>',
+  embed:'<svg viewBox="0 0 24 24"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>',
+  back:'<svg viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>',
+  logout:'<svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>',
+};
+
+function renderStaticRoleIcons(){
+  document.querySelectorAll('[data-role-icon]').forEach(el=>{
+    const key=el.dataset.roleIcon;
+    if(CUSTOM_ROLE_SVGS[key])el.innerHTML=CUSTOM_ROLE_SVGS[key];
+  });
+  document.querySelectorAll('[data-embed-role-icon]').forEach(el=>{
+    const key=el.dataset.embedRoleIcon;
+    if(CUSTOM_ROLE_SVGS[key])el.innerHTML=CUSTOM_ROLE_SVGS[key];
+  });
+}
+renderStaticRoleIcons();
+
 const toastEl=document.getElementById('toast');
 let toastTimer,guilds=[],guildChannels=[],selectedGuild=null,currentSettings={},activeSubView='servers',activeModuleId=null;
 
@@ -1126,7 +1189,7 @@ function syncEmbedPreview(wrap){
 
   const modId=wrap.dataset.embedModule;
   const group=FIELD_GROUPS.find(g=>g.id===modId);
-  const defaultTitle=group?`${group.icon} ${group.title}`:'Nexora Nachricht';
+  const defaultTitle=group?group.title:'Nexora Nachricht';
   const defaultDesc=group?group.description:'Hier erscheint deine konfigurierte Nachricht auf Discord.';
 
   wrap.querySelector('.dc-embed-title').innerHTML=formatDiscordVars(title.trim()||defaultTitle);
@@ -1225,7 +1288,8 @@ function renderSidebarModules(filterText=''){
       const btn=document.createElement('button');
       btn.type='button';
       btn.className='nav-btn'+(activeSubView==='module'&&activeModuleId===g.id?' active':'');
-      btn.innerHTML=`<span class="nav-icon">${g.icon}</span><span>${g.title}</span>${isModuleConfigured(g,currentSettings)?'<span class="nav-badge" title="Aktiv"></span>':''}`;
+      const svgMarkup=CUSTOM_ROLE_SVGS[g.icon]||CUSTOM_ROLE_SVGS.overview;
+      btn.innerHTML=`<span class="role-svg-badge">${svgMarkup}</span><span>${g.title}</span>${isModuleConfigured(g,currentSettings)?'<span class="nav-badge" title="Aktiv"></span>':''}`;
       btn.addEventListener('click',()=>switchSubView('module',g.id));
       nav.append(btn);
     }
@@ -1293,7 +1357,8 @@ function switchSubView(view,moduleId=null){
     document.getElementById('page-title').textContent=group.title;
     document.getElementById('page-subtitle').textContent=group.description;
     document.getElementById('breadcrumb-title').textContent=group.title;
-    document.getElementById('module-title').textContent=`${group.icon} ${group.title}`;
+    document.getElementById('module-header-icon').innerHTML=CUSTOM_ROLE_SVGS[group.icon]||CUSTOM_ROLE_SVGS.overview;
+    document.getElementById('module-title').textContent=group.title;
     document.getElementById('module-description').textContent=group.description;
     document.querySelectorAll('.module-fields').forEach(s=>s.hidden=s.dataset.module!==moduleId);
     const activeWrap=document.querySelector(`.module-fields[data-module="${moduleId}"] .embed-builder-wrap`);
