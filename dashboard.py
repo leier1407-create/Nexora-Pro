@@ -6,7 +6,6 @@ from functools import wraps
 from pathlib import Path
 from urllib.parse import urlencode
 import urllib.request
-import urllib.error
 
 import requests
 from dotenv import load_dotenv
@@ -59,35 +58,35 @@ CHANNEL_FIELDS = {
     "team_history_channel_id",
 }
 FIELD_GROUPS = [
-    {"id": "welcome", "title": "Willkommen", "description": "Begrüßungen und Abschiedsnachrichten verwalten.", "icon": "♧", "fields": [
+    {"id": "welcome", "title": "Willkommen", "category": "ALLGEMEIN", "description": "Begrüßungen und Abschiedsnachrichten für neue Mitglieder verwalten.", "icon": "👋", "fields": [
         ("welcome_channel_id", "Willkommenskanal", "channel"), ("leave_channel_id", "Abschiedskanal", "channel"),
         ("welcome_message", "Willkommensnachricht", "textarea"), ("leave_message", "Abschiedsnachricht", "textarea")]},
-    {"id": "support", "title": "Support", "description": "Support-Kanäle und Hilfeeinstellungen.", "icon": "☏", "fields": [
+    {"id": "support", "title": "Support", "category": "ALLGEMEIN", "description": "Support-Kanäle, Rollen-Pings und Hilfeeinstellungen festlegen.", "icon": "🎧", "fields": [
         ("support_ping_role_id", "Support-Rollen-ID", "text"), ("support_hours", "Supportzeiten", "textarea"),
         ("feedback_channel_id", "Feedback-Kanal", "channel"), ("suggestion_channel_id", "Vorschlagskanal", "channel")]},
-    {"id": "tickets", "title": "Tickets", "description": "Ticket-System und Teamzugriff konfigurieren.", "icon": "▤", "fields": [
+    {"id": "tickets", "title": "Tickets", "category": "ALLGEMEIN", "description": "Ticket-System, Kategorie und Teamzugriff konfigurieren.", "icon": "🎫", "fields": [
         ("tickets_enabled", "Tickets aktiviert", "toggle"), ("ticket_category_id", "Ticket-Kategorie-ID", "text"),
         ("ticket_support_role_id", "Ticket-Support-Rollen-ID", "text")]},
-    {"id": "moderation", "title": "Moderation", "description": "Filter, Spam-Schutz und Raid-Erkennung.", "icon": "⚒", "fields": [
+    {"id": "moderation", "title": "Moderation", "category": "MODERATION", "description": "Automatische Filter, Spam-Schutz und Raid-Erkennung steuern.", "icon": "🔨", "fields": [
         ("mod_log_channel_id", "Moderationslog-Kanal", "channel"), ("links_enabled", "Link-Filter", "toggle"),
         ("spam_enabled", "Spam-Filter", "toggle"), ("spam_limit", "Spam-Limit", "number"),
         ("spam_window_seconds", "Spam-Zeitfenster (Sek.)", "number"), ("raid_enabled", "Raid-Erkennung", "toggle"),
         ("raid_join_count", "Raid-Beitritte", "number"), ("raid_window_seconds", "Raid-Zeitfenster (Sek.)", "number"),
         ("honeypot_channel_id", "Honeypot-Kanal", "channel")]},
-    {"id": "verification", "title": "Verifizierung", "description": "Rolle und Nachricht für neue Mitglieder.", "icon": "✓", "fields": [
+    {"id": "verification", "title": "Verifizierung", "category": "MODERATION", "description": "Captcha, Rolle und Nachricht für neue Mitglieder.", "icon": "🛡️", "fields": [
         ("captcha_enabled", "Captcha aktiviert", "toggle"), ("captcha_channel_id", "Captcha-Kanal", "channel"),
         ("verification_role_id", "Verifizierungsrollen-ID", "text"), ("verification_message", "Verifizierungsnachricht", "textarea")]},
-    {"id": "private", "title": "Private Kanäle", "description": "Rollen und Kanäle für private Bereiche.", "icon": "▣", "fields": [
+    {"id": "private", "title": "Private Kanäle", "category": "VERWALTUNG", "description": "Auto-Rollen und Team-Protokolle verwalten.", "icon": "🔒", "fields": [
         ("autorole_id", "Auto-Rollen-ID", "text"), ("team_roles", "Teamrollen (JSON)", "textarea"),
         ("team_role_changes_enabled", "Rollenänderungen protokollieren", "toggle"), ("team_history_channel_id", "Team-Änderungslog", "channel")]},
-    {"id": "stats", "title": "Server-Statistiken", "description": "Statistik- und AFK-Kanäle auswählen.", "icon": "▥", "fields": [
+    {"id": "stats", "title": "Server Statistiken", "category": "VERWALTUNG", "description": "Statistik- und AFK-Kanäle für deinen Server auswählen.", "icon": "📊", "fields": [
         ("stats_channel_id", "Statistik-Kanal", "channel"), ("afk_channel_id", "AFK-Kanal", "channel")]},
-    {"id": "rewards", "title": "Belohnungen", "description": "Voice-XP und Reaktionsrollen einrichten.", "icon": "✧", "fields": [
+    {"id": "rewards", "title": "Belohnungen", "category": "VERWALTUNG", "description": "Voice-XP und Reaktionsrollen einrichten.", "icon": "🏅", "fields": [
         ("voice_xp_enabled", "Voice-XP aktiviert", "toggle"), ("voice_xp_per_minute", "XP pro Minute", "number"),
         ("voice_role_id", "Voice-Rollen-ID", "text"), ("reaction_roles", "Reaktionsrollen (JSON)", "textarea")]},
-    {"id": "news", "title": "Neuigkeiten", "description": "Ankündigungs- und Community-Kanäle.", "icon": "▧", "fields": [
+    {"id": "news", "title": "Neuigkeiten", "category": "COMMUNITY", "description": "Bewerbungs- und Giveaway-Kanäle festlegen.", "icon": "📰", "fields": [
         ("application_channel_id", "Bewerbungskanal", "channel"), ("giveaway_channel_id", "Giveaway-Kanal", "channel")]},
-    {"id": "backup", "title": "Backups", "description": "Backup-Kanal und Sicherungsintervall.", "icon": "◷", "fields": [
+    {"id": "backup", "title": "Backups", "category": "SYSTEM", "description": "Backup-Kanal und automatisches Sicherungsintervall.", "icon": "💾", "fields": [
         ("backup_enabled", "Backups aktiviert", "toggle"), ("backup_channel_id", "Backup-Kanal", "channel"),
         ("backup_interval_hours", "Intervall (Stunden)", "number")]},
 ]
@@ -95,13 +94,13 @@ FIELD_GROUPS = [
 app = Flask(__name__)
 app.secret_key = SECRET_KEY or secrets.token_hex(32)
 app.config.update(
-    SESSION_TYPE="filesystem", 
-    SESSION_FILE_DIR=SESSION_DIR, 
+    SESSION_TYPE="filesystem",
+    SESSION_FILE_DIR=SESSION_DIR,
     SESSION_PERMANENT=True,
-    SESSION_USE_SIGNER=True, 
-    SESSION_COOKIE_HTTPONLY=True, 
+    SESSION_USE_SIGNER=True,
+    SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=REDIRECT_URI.startswith("https://"), 
+    SESSION_COOKIE_SECURE=REDIRECT_URI.startswith("https://"),
     PERMANENT_SESSION_LIFETIME=60 * 60 * 12,
 )
 Path(SESSION_DIR).mkdir(parents=True, exist_ok=True)
@@ -149,32 +148,31 @@ def manageable_guild(guild_id):
     abort(403, "Du brauchst Administrator- oder Server verwalten-Berechtigung.")
 
 
-def fetch_text_channels(guild_id):
-    token = os.getenv("DISCORD_TOKEN") or os.getenv("TOKEN")
+def discord_bot_get(endpoint):
+    token = BOT_TOKEN or os.getenv("DISCORD_TOKEN") or os.getenv("TOKEN")
     if not token:
-        print("Fehler: Kein Bot-Token in den Umgebungsvariablen gefunden!")
-        return []
-        
-    url = f"https://discord.com/api/v10/guilds/{guild_id}/channels"
+        return None
     req = urllib.request.Request(
-        url,
+        f"{DISCORD_API}{endpoint}",
         headers={
             "Authorization": f"Bot {token}",
             "User-Agent": "DiscordBot (https://discord.com, 10)"
         }
     )
-    
     try:
         with urllib.request.urlopen(req, timeout=5) as response:
             if response.status == 200:
-                data = json.loads(response.read().decode())
-                return [{"id": str(c["id"]), "name": c["name"], "type": c["type"]} for c in data if c.get("type") == 0]
-    except urllib.error.HTTPError as e:
-        print(f"Discord API HTTP-Fehler beim Laden der Kanäle: {e.code} - {e.reason}")
+                return json.loads(response.read().decode())
     except Exception as e:
-        print(f"Exception beim Abrufen der Kanäle: {e}")
-        
-    return []
+        print(f"Discord API Fehler ({endpoint}): {e}")
+    return None
+
+
+def fetch_text_channels(guild_id):
+    data = discord_bot_get(f"/guilds/{guild_id}/channels")
+    if not isinstance(data, list):
+        return []
+    return [{"id": str(c["id"]), "name": c["name"], "type": c["type"]} for c in data if c.get("type") == 0]
 
 
 def bounded_int(value, name, minimum, maximum):
@@ -230,15 +228,29 @@ def parse_payload(payload):
 
 @app.route("/")
 def index():
-    return render_template_string(DASHBOARD_HTML, logged_in=bool(session.get("discord_id")), username=session.get("username", ""), field_groups=FIELD_GROUPS, field_groups_json=json.dumps(FIELD_GROUPS))
+    return render_template_string(
+        DASHBOARD_HTML,
+        logged_in=bool(session.get("discord_id")),
+        username=session.get("username", ""),
+        field_groups=FIELD_GROUPS,
+        field_groups_json=json.dumps(FIELD_GROUPS),
+    )
+
 
 @app.route("/health")
 def health_check():
     return jsonify({"ok": True})
 
+
 @app.route("/api/auth-status")
 def auth_status():
-    return jsonify({"authenticated": bool(session.get("discord_id")), "username": session.get("username"), "oauth_client_configured": bool(CLIENT_ID and CLIENT_SECRET), "secure_cookie": app.config["SESSION_COOKIE_SECURE"]})
+    return jsonify({
+        "authenticated": bool(session.get("discord_id")),
+        "username": session.get("username"),
+        "oauth_client_configured": bool(CLIENT_ID and CLIENT_SECRET),
+        "secure_cookie": app.config["SESSION_COOKIE_SECURE"],
+    })
+
 
 @app.route("/login")
 def login():
@@ -246,8 +258,15 @@ def login():
         abort(500, "DISCORD_CLIENT_ID und DISCORD_CLIENT_SECRET müssen gesetzt sein.")
     state = secrets.token_urlsafe(32)
     session["oauth_state"] = state
-    params = {"client_id": CLIENT_ID, "redirect_uri": REDIRECT_URI, "response_type": "code", "scope": "identify guilds", "state": state}
+    params = {
+        "client_id": CLIENT_ID,
+        "redirect_uri": REDIRECT_URI,
+        "response_type": "code",
+        "scope": "identify guilds",
+        "state": state,
+    }
     return redirect(f"https://discord.com/oauth2/authorize?{urlencode(params)}")
+
 
 @app.route("/callback")
 def callback():
@@ -258,7 +277,18 @@ def callback():
     if not code or not expected or not secrets.compare_digest(state, expected):
         return redirect(url_for("index", login_error="state"))
     try:
-        token_response = requests.post(f"{DISCORD_API}/oauth2/token", data={"client_id": CLIENT_ID, "client_secret": CLIENT_SECRET, "grant_type": "authorization_code", "code": code, "redirect_uri": REDIRECT_URI}, headers={"Content-Type": "application/x-www-form-urlencoded"}, timeout=15)
+        token_response = requests.post(
+            f"{DISCORD_API}/oauth2/token",
+            data={
+                "client_id": CLIENT_ID,
+                "client_secret": CLIENT_SECRET,
+                "grant_type": "authorization_code",
+                "code": code,
+                "redirect_uri": REDIRECT_URI,
+            },
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            timeout=15,
+        )
         token_response.raise_for_status()
         headers = {"Authorization": f"Bearer {token_response.json()['access_token']}"}
         user_response = requests.get(f"{DISCORD_API}/users/@me", headers=headers, timeout=15)
@@ -277,10 +307,12 @@ def callback():
     session["guilds"] = guild_response.json()
     return redirect(url_for("index", login_success="1"))
 
+
 @app.route("/logout")
 def logout():
     session.clear()
     return redirect(url_for("index"))
+
 
 @app.route("/api/guilds")
 @require_login
@@ -291,38 +323,55 @@ def list_guilds():
     if ids:
         marks = ",".join("?" for _ in ids)
         with get_db_connection() as conn:
-            configured = {r["guild_id"] for r in conn.execute(f"SELECT guild_id FROM guild_config WHERE guild_id IN ({marks})", ids).fetchall()}
-    return jsonify({"guilds": [{"id": g["id"], "name": g.get("name", "Unbenannter Server"), "icon": g.get("icon"), "configured": g["id"] in configured} for g in guilds]})
+            configured = {
+                r["guild_id"]
+                for r in conn.execute(f"SELECT guild_id FROM guild_config WHERE guild_id IN ({marks})", ids).fetchall()
+            }
+    return jsonify({
+        "guilds": [
+            {
+                "id": g["id"],
+                "name": g.get("name", "Unbenannter Server"),
+                "icon": g.get("icon"),
+                "configured": g["id"] in configured,
+            }
+            for g in guilds
+        ]
+    })
 
-@app.route('/api/guilds/<guild_id>/channels')
-@app.route('/api/channels/<guild_id>')
-@app.route('/api/channels')
+
+@app.route("/api/guilds/<guild_id>/channels")
+@app.route("/api/channels/<guild_id>")
+@app.route("/api/channels")
+@require_login
 def api_guild_channels(guild_id=None):
     if not guild_id or guild_id == "undefined":
-        guild_id = request.args.get('guild_id') or "1571211524524081252"
-        
-    token = os.getenv("DISCORD_TOKEN") or os.getenv("TOKEN")
-    if not token:
-        return {"channels": []}
-    
-    url = f"https://discord.com/api/v10/guilds/{guild_id}/channels"
-    req = urllib.request.Request(
-        url,
-        headers={
-            "Authorization": f"Bot {token}",
-            "User-Agent": "DiscordBot (https://discord.com, 10)"
-        }
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=5) as response:
-            if response.status == 200:
-                data = json.loads(response.read().decode())
-                channels = [{"id": str(c["id"]), "name": c["name"]} for c in data if c.get("type") == 0]
-                return {"channels": channels}
-    except Exception as e:
-        print(f"Fehler beim Laden der Kanäle: {e}")
-        
-    return {"channels": []}
+        guild_id = request.args.get("guild_id", "")
+    manageable_guild(guild_id)
+    channels = [{"id": c["id"], "name": c["name"]} for c in fetch_text_channels(guild_id)]
+    return jsonify({"channels": channels})
+
+
+@app.route("/api/guilds/<guild_id>/overview")
+@require_login
+def guild_overview(guild_id):
+    manageable_guild(guild_id)
+    guild_info = discord_bot_get(f"/guilds/{guild_id}?with_counts=true") or {}
+    channels_raw = discord_bot_get(f"/guilds/{guild_id}/channels") or []
+
+    member_count = guild_info.get("approximate_member_count") or guild_info.get("member_count") or "—"
+    roles_count = len(guild_info.get("roles", [])) if isinstance(guild_info.get("roles"), list) else "—"
+    text_channels = [c for c in channels_raw if isinstance(c, dict) and c.get("type") in (0, 2, 5)]
+    categories = [c for c in channels_raw if isinstance(c, dict) and c.get("type") == 4]
+
+    return jsonify({
+        "members": member_count,
+        "channels": len(text_channels) if channels_raw else "—",
+        "categories": len(categories) if channels_raw else 0,
+        "roles": roles_count,
+        "bot_in_guild": bool(guild_info),
+    })
+
 
 @app.route("/api/guilds/<guild_id>/settings", methods=["GET", "POST"])
 @require_login
@@ -335,127 +384,679 @@ def guild_guild_settings(guild_id):
         selected = {str(payload.get(k, "")) for k in CHANNEL_FIELDS if payload.get(k)}
         allowed = {str(c["id"]) for c in fetch_text_channels(guild_id)}
         selected = {s for s in selected if s}
-        if selected and not selected.issubset(allowed):
+        if selected and allowed and not selected.issubset(allowed):
             abort(400, "Bitte wähle nur Textkanäle dieses Servers aus.")
-        
+
         config = parse_payload(payload)
-        
+
         with get_db_connection() as conn:
             conn.execute(
-                """INSERT INTO guild_config(guild_id, config_json) 
-                   VALUES(?, ?) 
+                """INSERT INTO guild_config(guild_id, config_json)
+                   VALUES(?, ?)
                    ON CONFLICT(guild_id) DO UPDATE SET config_json=excluded.config_json""",
-                (guild_id, json.dumps(config, ensure_ascii=False))
+                (guild_id, json.dumps(config, ensure_ascii=False)),
             )
             conn.commit()
-            
+
     return jsonify({"settings": get_config(guild_id)})
 
+
 DASHBOARD_HTML = """<!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10131c"><title>Nexora | Dashboard</title>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d0f17"><title>Nexora | Dashboard</title>
 <style>
-:root{color-scheme:dark;--bg:#10131c;--panel:#181c28;--panel2:#1d2230;--line:rgba(255,255,255,.075);--text:#f3f4f8;--muted:#9da5b7;--accent:#9b8cff;--accent2:#7162e8;--green:#58d6a4;--yellow:#f4c66a;--red:#ff858e;--radius:18px}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 75% -10%,rgba(116,98,232,.16),transparent 38%),var(--bg);color:var(--text);font:14px Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit}a{color:inherit;text-decoration:none}[hidden]{display:none!important}.layout{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}.sidebar{position:sticky;top:0;height:100vh;padding:18px 14px;border-right:1px solid var(--line);background:rgba(15,17,25,.96);display:flex;flex-direction:column}.brand{display:flex;align-items:center;gap:12px;padding:8px 10px 20px;font-size:19px;font-weight:800}.brand-mark{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#b39cff,#6252db);font-weight:900;box-shadow:0 7px 22px #7564e53b}.server-control{position:relative;margin:0 5px 16px}.server-toggle{width:100%;display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:11px;background:transparent;color:var(--text);cursor:pointer;text-align:left}.server-toggle:hover{background:#ffffff07}.server-symbol{width:29px;height:29px;display:grid;place-items:center;border-radius:8px;background:#a08fff19;color:#c1b6ff}.server-meta{min-width:0;flex:1}.server-meta small{display:block;color:var(--muted);font-size:9px}.server-meta strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.chevron{color:var(--muted);transition:transform .15s}.server-control.open .chevron{transform:rotate(180deg)}.server-menu{position:absolute;z-index:5;top:calc(100% + 6px);left:0;right:0;max-height:300px;overflow:auto;padding:5px;border:1px solid var(--line);border-radius:12px;background:#171b28;box-shadow:0 18px 38px #0008}.server-option{width:100%;display:flex;align-items:center;gap:9px;padding:8px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left;cursor:pointer;font-size:11px}.server-option:hover,.server-option.selected{background:#9b8cff20}.server-option img,.server-option .guild-fallback{width:27px;height:27px;border-radius:50%;object-fit:cover}.guild-fallback{display:grid;place-items:center;background:#292b38;color:#b9adff;font-size:10px;font-weight:800}.nav-label{margin:12px 10px 9px;color:#777f91;text-transform:uppercase;letter-spacing:1.2px;font-size:10px;font-weight:800}.nav{display:grid;gap:4px}.nav-btn{width:100%;display:flex;align-items:center;gap:11px;padding:11px 12px;border:0;border-radius:10px;background:transparent;color:#929bad;cursor:pointer;text-align:left;font-size:13px;font-weight:650}.nav-btn:hover,.nav-btn.active{background:linear-gradient(90deg,rgba(145,127,255,.17),rgba(145,127,255,.06));color:#fff}.nav-icon{width:20px;text-align:center;color:#8a91a3;font-size:15px}.nav-btn.active .nav-icon{color:#8f82ff}.sidebar-spacer{flex:1}.sidebar-links{display:grid;gap:2px;margin-bottom:12px}.sidebar-links a{padding:9px 10px;color:#7f8798;font-size:11px}.sidebar-links a:hover{color:#d9dced}.profile{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:14px 9px 4px;color:#eef0f7}.profile-avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#a796ff,#5d51d1);font-weight:800}.profile-name{font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis}.main{min-width:0;padding:0 34px 42px}.topbar{height:70px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:14px}.breadcrumb{font-size:12px;color:var(--muted)}.breadcrumb strong{color:#eef0f7;font-weight:600}.top-right{display:flex;align-items:center;gap:14px}.live{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:20px;background:#ffffff05;color:#c9d1df;font-size:11px}.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}.avatar{width:33px;height:33px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#a796ff,#5d51d1);font-weight:750}.content{max-width:1220px;margin:0 auto}.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding:30px 0 22px}.eyebrow{color:var(--accent);font-size:10px;text-transform:uppercase;font-weight:800;letter-spacing:1.6px}h1{font-size:29px;margin:8px 0 5px;letter-spacing:-.8px}.subtitle{margin:0;color:var(--muted);font-size:13px}.button{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 15px;border:1px solid transparent;border-radius:10px;background:linear-gradient(135deg,#9b8cff,#7060e6);color:#fff;font-size:12px;font-weight:700;cursor:pointer}.button.secondary{border-color:var(--line);background:#ffffff06;color:#d5d9e3}.stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:17px}.stat{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#1b1f2c,#171b26)}.stat-icon{width:33px;height:33px;display:grid;place-items:center;border-radius:10px;background:#a08fff16;color:#b4a8ff}.stat-label{color:var(--muted);font-size:10px}.stat-value{margin-top:3px;font-size:15px;font-weight:800}.panel{padding:19px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(145deg,#1b1f2c,#171b26)}.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px}.panel-title{margin:0;font-size:15px}.panel-desc{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.5}.guild-count{color:var(--muted);font-size:11px}.guild-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.guild-card{position:relative;min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;padding:18px;border:1px solid #ffffff18;border-radius:15px;background:linear-gradient(145deg,#101117,#090a0d);cursor:pointer;transition:transform .16s,border-color .16s,background .16s}.guild-card:hover{transform:translateY(-3px);border-color:#9b8cff80;background:linear-gradient(145deg,#191827,#0b0c11)}.guild-card img,.guild-avatar{width:64px;height:64px;border-radius:50%;object-fit:cover}.guild-avatar{display:grid;place-items:center;background:#25242c;border:1px solid #ffffff14;color:#c9c4d9;font-size:19px;font-weight:750}.guild-name{max-width:100%;padding:8px 13px;border-radius:9px;background:#24232b;color:#f2f1f5;text-align:center;overflow-wrap:anywhere;font-weight:650;font-size:13px}.guild-status{position:absolute;top:12px;right:12px;padding:4px 7px;border-radius:999px;background:#58d6a420;color:#81e6bf;font-size:9px}.guild-placeholder{min-height:190px;display:grid;place-items:center;border:1px dashed #ffffff25;border-radius:15px;color:var(--muted);font-size:12px}.module-view{display:none}.module-view.active{display:block}.module-list{display:grid;gap:3px}.module-btn{display:flex;align-items:center;gap:11px;width:100%;padding:10px 11px;border:0;border-radius:9px;background:transparent;color:#9098a9;text-align:left;cursor:pointer;font-size:12px;font-weight:650}.module-btn:hover,.module-btn.active{background:#ffffff08;color:#fff}.module-btn.active .nav-icon{color:#a397ff}.back-link{display:inline-flex;margin:0 0 15px;padding:0;border:0;background:transparent;color:#b9adff;cursor:pointer;font-size:11px}.settings-columns{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:15px;align-items:start}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field.full{grid-column:1/-1}.field label{display:block;margin:0 0 6px;color:#c8ccda;font-weight:650;font-size:10px}.field input,.field select,.field textarea{width:100%;min-height:39px;border:1px solid #ffffff12;border-radius:9px;background:#111520;color:#edf0f7;padding:9px 11px;outline:none;font-size:12px}.field textarea{min-height:75px;resize:vertical}.field input:focus,.field select:focus,.field textarea:focus{border-color:#9888ff99;box-shadow:0 0 0 3px #9888ff18}.save-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;padding-top:15px;border-top:1px solid var(--line)}#save-message,#guild-message{min-height:16px;color:var(--muted);font-size:11px}.status-line{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);font-size:11px}.status-line:last-child{border:0}.status-value{display:flex;align-items:center;gap:7px;color:#cbd2de}.status-bullet{width:7px;height:7px;border-radius:50%;background:var(--green)}.status-bullet.warn{background:var(--yellow)}.status-bullet.bad{background:var(--red)}.toast{position:fixed;right:22px;bottom:22px;max-width:min(360px,calc(100vw - 32px));padding:12px 15px;border:1px solid var(--line);border-radius:11px;background:#222737;color:#f1f3f8;font-size:11px;opacity:0;transform:translateY(8px);transition:.2s}.toast.show{opacity:1;transform:translateY(0)}@media(max-width:1050px){.guild-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.settings-columns{grid-template-columns:1fr}}@media(max-width:760px){.layout{grid-template-columns:1fr}.sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px 14px}.brand{padding-bottom:10px}.sidebar-spacer,.sidebar-links{display:none}.nav-label{margin-top:10px}.module-list{display:flex;flex-wrap:wrap}.module-btn{width:auto}.main{padding:0 18px 30px}.stat-grid{grid-template-columns:1fr 1fr}}@media(max-width:540px){.main{padding:0 12px 25px}.guild-grid,.fields,.stat-grid{grid-template-columns:1fr}.guild-card,.guild-placeholder{min-height:150px}.page-head{align-items:flex-start;flex-direction:column}.save-row{align-items:flex-start;flex-direction:column}}
+:root{
+  color-scheme:dark;
+  --bg:#0d0f17;
+  --sidebar:#11141f;
+  --panel:#161a26;
+  --panel-hover:#1c2130;
+  --input:#0f121b;
+  --line:rgba(255,255,255,.075);
+  --text:#f3f4f8;
+  --muted:#8e96aa;
+  --accent:#9b8cff;
+  --accent2:#7060e6;
+  --accent-soft:rgba(155,140,255,.15);
+  --green:#58d6a4;
+  --yellow:#f4c66a;
+  --red:#ff858e;
+  --radius:16px;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 80% -10%,rgba(123,104,238,.14),transparent 45%),var(--bg);color:var(--text);font:14px Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit}
+a{color:inherit;text-decoration:none}
+[hidden]{display:none!important}
+
+.layout{display:grid;grid-template-columns:265px minmax(0,1fr);min-height:100vh}
+
+/* Sidebar */
+.sidebar{position:sticky;top:0;height:100vh;padding:18px 14px;border-right:1px solid var(--line);background:var(--sidebar);display:flex;flex-direction:column;overflow-y:auto}
+.sidebar::-webkit-scrollbar{width:5px}
+.sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:10px}
+.brand{display:flex;align-items:center;gap:12px;padding:6px 10px 18px;font-size:20px;font-weight:850;letter-spacing:-.4px}
+.brand-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,#b39cff,#6252db);font-weight:900;box-shadow:0 6px 20px rgba(117,100,229,.4)}
+
+/* Server Switcher */
+.server-control{position:relative;margin:0 4px 12px}
+.server-toggle{width:100%;display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.025);color:var(--text);cursor:pointer;text-align:left;transition:.15s}
+.server-toggle:hover{background:rgba(255,255,255,.05);border-color:rgba(155,140,255,.35)}
+.server-symbol{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:var(--accent-soft);color:#c1b6ff;font-weight:800;font-size:12px;overflow:hidden}
+.server-symbol img{width:100%;height:100%;object-fit:cover}
+.server-meta{min-width:0;flex:1}
+.server-meta small{display:block;color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.6px}
+.server-meta strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;margin-top:1px}
+.chevron{color:var(--muted);transition:transform .15s}
+.server-control.open .chevron{transform:rotate(180deg)}
+.server-menu{position:absolute;z-index:20;top:calc(100% + 6px);left:0;right:0;max-height:280px;overflow:auto;padding:5px;border:1px solid var(--line);border-radius:12px;background:#171b28;box-shadow:0 18px 38px rgba(0,0,0,.65)}
+.server-option{width:100%;display:flex;align-items:center;gap:9px;padding:8px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left;cursor:pointer;font-size:12px}
+.server-option:hover{background:var(--accent-soft)}
+.server-option img,.server-option .guild-fallback{width:26px;height:26px;border-radius:50%;object-fit:cover}
+.guild-fallback{display:grid;place-items:center;background:#292b38;color:#b9adff;font-size:10px;font-weight:800}
+
+/* Search in Sidebar */
+.sidebar-search{margin:0 4px 14px}
+.sidebar-search input{width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.03);color:var(--text);font-size:12px;outline:none}
+.sidebar-search input:focus{border-color:rgba(155,140,255,.5)}
+
+.nav-section-title{margin:14px 10px 6px;color:#687085;text-transform:uppercase;letter-spacing:1.1px;font-size:10px;font-weight:800}
+.nav{display:grid;gap:3px}
+.nav-btn{width:100%;display:flex;align-items:center;gap:11px;padding:9px 11px;border:0;border-radius:10px;background:transparent;color:#9ba3b8;cursor:pointer;text-align:left;font-size:13px;font-weight:600;transition:.14s}
+.nav-btn:hover{background:rgba(255,255,255,.04);color:#fff}
+.nav-btn.active{background:linear-gradient(90deg,rgba(155,140,255,.22),rgba(155,140,255,.08));color:#fff;box-shadow:inset 2px 0 0 var(--accent)}
+.nav-icon{width:20px;text-align:center;font-size:15px;opacity:.9}
+.nav-badge{margin-left:auto;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+
+.sidebar-spacer{flex:1;min-height:16px}
+.sidebar-footer{border-top:1px solid var(--line);padding-top:12px;margin-top:8px;display:grid;gap:8px}
+.profile{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:10px}
+.profile-avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#a796ff,#5d51d1);font-weight:800;font-size:13px}
+.profile-info{min-width:0;flex:1}
+.profile-name{font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile-sub{font-size:10px;color:var(--muted)}
+
+/* Main Area */
+.main{min-width:0;padding:0 34px 48px}
+.topbar{height:66px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:14px}
+.breadcrumb{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.breadcrumb strong{color:#eef0f7;font-weight:600}
+.top-right{display:flex;align-items:center;gap:12px}
+.live{display:flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.03);color:#c9d1df;font-size:11px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+
+.content{max-width:1180px;margin:0 auto}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding:28px 0 22px}
+.eyebrow{color:var(--accent);font-size:10.5px;text-transform:uppercase;font-weight:800;letter-spacing:1.5px}
+h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
+.subtitle{margin:0;color:var(--muted);font-size:13.5px}
+
+.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 16px;border:1px solid transparent;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;transition:.15s}
+.button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.button.secondary{border-color:var(--line);background:rgba(255,255,255,.04);color:#d5d9e3}
+
+/* Overview Stats */
+.overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:18px}
+.kpi-card{padding:18px 20px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(160deg,#191d2b,#141824);display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.kpi-top{display:flex;align-items:center;justify-content:space-between}
+.kpi-icon{width:34px;height:34px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:15px}
+.kpi-pill{padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.05);color:var(--muted);font-size:10.5px;font-weight:600}
+.kpi-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.kpi-number{font-size:32px;font-weight:850;line-height:1;letter-spacing:-1px}
+.kpi-label{margin-top:6px;font-size:10.5px;font-weight:800;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+.kpi-bars{display:flex;align-items:flex-end;gap:3px;height:28px}
+.kpi-bars span{width:4px;border-radius:2px;background:rgba(155,140,255,.25)}
+.kpi-bars span.hi{background:var(--accent)}
+
+.highlight-banner{padding:20px 22px;border-radius:var(--radius);background:linear-gradient(135deg,#2a1f47 0%,#181c2b 65%,#141724 100%);border:1px solid rgba(155,140,255,.28);margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.highlight-left{display:flex;align-items:center;gap:15px}
+.highlight-icon{width:42px;height:42px;border-radius:12px;background:rgba(155,140,255,.2);color:#d0c6ff;display:grid;place-items:center;font-size:19px}
+
+/* Panels & Module Status */
+.panel{padding:20px 22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);margin-bottom:18px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+.panel-title{margin:0;font-size:16px;font-weight:750}
+.panel-desc{margin:4px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
+
+.progress-track{height:8px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden;margin:14px 0 18px}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:999px;transition:width .35s ease}
+
+.cat-status-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.cat-pill{padding:11px 14px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.02);display:flex;align-items:center;justify-content:space-between;font-size:12px}
+.cat-pill strong{color:var(--accent);font-weight:750}
+
+/* Setup & Status Pills */
+.status-pills{display:flex;flex-wrap:wrap;gap:9px}
+.pill-tag{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.025);font-size:11px;font-weight:700;letter-spacing:.4px;color:#cbd2e1}
+.pill-dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.pill-dot.warn{background:var(--yellow)}
+.pill-dot.bad{background:var(--red)}
+
+/* Guild Grid */
+.guild-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.guild-card{position:relative;min-height:185px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#161a26,#11141e);cursor:pointer;transition:.16s}
+.guild-card:hover{transform:translateY(-3px);border-color:rgba(155,140,255,.6);background:linear-gradient(145deg,#1e2235,#141826)}
+.guild-card img,.guild-avatar{width:64px;height:64px;border-radius:50%;object-fit:cover}
+.guild-avatar{display:grid;place-items:center;background:#25283a;border:1px solid rgba(255,255,255,.1);color:#c9c4d9;font-size:20px;font-weight:800}
+.guild-name{max-width:100%;padding:7px 14px;border-radius:9px;background:rgba(255,255,255,.05);color:#f2f1f5;text-align:center;overflow-wrap:anywhere;font-weight:650;font-size:13px}
+.guild-status{position:absolute;top:12px;right:12px;padding:4px 8px;border-radius:999px;background:rgba(88,214,164,.16);color:#81e6bf;font-size:10px;font-weight:700}
+.guild-placeholder{min-height:180px;display:grid;place-items:center;border:1px dashed rgba(255,255,255,.2);border-radius:15px;color:var(--muted);font-size:13px}
+
+/* Form Fields */
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.field.full{grid-column:1/-1}
+.field label{display:block;margin:0 0 7px;color:#c8ccda;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.field input,.field select,.field textarea{width:100%;min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--input);color:#edf0f7;padding:10px 12px;outline:none;font-size:13px;transition:.15s}
+.field textarea{min-height:82px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(155,140,255,.16)}
+.save-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+#save-message,#guild-message{min-height:16px;color:var(--muted);font-size:12px}
+
+.toast{position:fixed;right:22px;bottom:22px;max-width:min(360px,calc(100vw - 32px));padding:12px 16px;border:1px solid rgba(155,140,255,.35);border-radius:12px;background:#1e2334;color:#f1f3f8;font-size:12px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.5);opacity:0;transform:translateY(8px);transition:.2s;z-index:50}
+.toast.show{opacity:1;transform:translateY(0)}
+
+@media(max-width:1050px){.overview-grid,.guild-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cat-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.main{padding:0 18px 34px}.fields,.overview-grid,.guild-grid{grid-template-columns:1fr}.highlight-banner{flex-direction:column;align-items:flex-start}}
 </style></head>
 <body>
 <div class="layout">
   <aside class="sidebar">
     <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">N</span><span>Nexora</span></a>
+
     <div class="server-control" id="server-control">
       <button class="server-toggle" id="server-toggle" type="button" aria-expanded="false">
-        <span class="server-symbol">◎</span><span class="server-meta"><small>SERVER WÄHLEN</small><strong id="selected-server-label">Server auswählen</strong></span><span class="chevron">⌄</span>
+        <span class="server-symbol" id="selected-server-icon">◎</span>
+        <span class="server-meta"><small>Aktiver Server</small><strong id="selected-server-label">Server auswählen</strong></span>
+        <span class="chevron">⌄</span>
       </button>
       <div class="server-menu" id="server-menu" hidden></div>
     </div>
-    <div class="nav-label" id="nav-label">Dashboard</div>
-    <nav class="nav" id="main-nav">
-      <button class="nav-btn active" type="button" data-page="dashboard"><span class="nav-icon">▦</span>Dashboard</button>
-      <button class="nav-btn" type="button" data-page="servers"><span class="nav-icon">◎</span>Server wählen</button>
-    </nav>
+
+    <div class="sidebar-search" id="sidebar-search-wrap" hidden>
+      <input type="search" id="module-search" placeholder="Modul suchen…">
+    </div>
+
+    <div id="global-nav-section">
+      <div class="nav-section-title">Navigation</div>
+      <nav class="nav">
+        <button class="nav-btn active" type="button" id="nav-servers-btn"><span class="nav-icon">◎</span>Server wählen</button>
+      </nav>
+    </div>
+
+    <div id="guild-nav-section" hidden>
+      <div class="nav-section-title">Allgemein</div>
+      <nav class="nav" id="general-nav">
+        <button class="nav-btn active" type="button" data-view="overview"><span class="nav-icon">🏠</span>Übersicht</button>
+        <button class="nav-btn" type="button" data-view="setup"><span class="nav-icon">⚙️</span>Setup & Status</button>
+      </nav>
+      <div id="dynamic-module-nav"></div>
+    </div>
+
     <div class="sidebar-spacer"></div>
-    <div class="sidebar-links"><a href="#">♧ &nbsp; Impressum</a><a href="#">◈ &nbsp; Datenschutz</a><a href="#">◉ &nbsp; Support-Discord</a><a href="#">▤ &nbsp; Dokumentation</a></div>
-    <div class="profile"><div class="profile-avatar" id="profile-avatar">{% if logged_in %}{{ username[:1]|upper }}{% else %}N{% endif %}</div><div class="profile-name">{% if logged_in %}{{ username }}{% else %}<a href="{{ url_for('login') }}">Mit Discord anmelden</a>{% endif %}</div></div>
+
+    <div class="sidebar-footer">
+      <button class="nav-btn" id="sidebar-back-servers" type="button" hidden><span class="nav-icon">←</span>Zurück zu den Servern</button>
+      {% if logged_in %}<a class="nav-btn" href="{{ url_for('logout') }}"><span class="nav-icon">↪</span>Abmelden</a>{% endif %}
+      <div class="profile">
+        <div class="profile-avatar">{% if logged_in %}{{ username[:1]|upper }}{% else %}N{% endif %}</div>
+        <div class="profile-info">
+          <div class="profile-name">{% if logged_in %}{{ username }}{% else %}<a href="{{ url_for('login') }}">Mit Discord anmelden</a>{% endif %}</div>
+          <div class="profile-sub">Nexora Control Center</div>
+        </div>
+      </div>
+    </div>
   </aside>
 
   <main class="main">
-    <header class="topbar"><div class="breadcrumb">Workspace <span aria-hidden="true">/</span> <strong id="breadcrumb-title">Dashboard</strong></div><div class="top-right"><div class="live"><span class="live-dot"></span><span id="top-status">Verbindung wird geprüft</span></div>{% if logged_in %}<div class="avatar" title="{{ username }}">{{ username[:1]|upper }}</div>{% endif %}</div></header>
+    <header class="topbar">
+      <div class="breadcrumb">Workspace <span>/</span> <strong id="breadcrumb-title">Serverauswahl</strong></div>
+      <div class="top-right">
+        <div class="live"><span class="live-dot"></span><span id="top-status">Verbindung wird geprüft</span></div>
+      </div>
+    </header>
+
     <div class="content">
-      <section class="page-head"><div><div class="eyebrow">Nexora Control Center</div><h1 id="page-title">Guten Tag, {{ username if logged_in else 'willkommen' }}.</h1><p class="subtitle" id="page-subtitle">Wähle einen Server, um seine Module zu verwalten.</p></div>{% if logged_in %}<a class="button secondary" href="{{ url_for('logout') }}">Abmelden</a>{% else %}<a class="button" href="{{ url_for('login') }}">Mit Discord anmelden</a>{% endif %}</section>
-      <section class="stat-grid" id="stat-grid"><div class="stat"><span class="stat-icon">⌁</span><div><div class="stat-label">Discord OAuth</div><div id="stat-oauth" class="stat-value">Prüfung…</div></div></div><div class="stat"><span class="stat-icon">◉</span><div><div class="stat-label">Sitzung</div><div id="stat-session" class="stat-value">Prüfung…</div></div></div><div class="stat"><span class="stat-icon">♧</span><div><div class="stat-label">Verwaltbare Server</div><div id="stat-guild-count" class="stat-value">—</div></div></div></section>
+      <section class="page-head">
+        <div>
+          <div class="eyebrow" id="page-eyebrow">Nexora Control Center</div>
+          <h1 id="page-title">Willkommen zurück, {{ username if logged_in else 'Gast' }}.</h1>
+          <p class="subtitle" id="page-subtitle">Wähle einen Server, um seine Module und Einstellungen zu verwalten.</p>
+        </div>
+        {% if not logged_in %}<a class="button" href="{{ url_for('login') }}">Mit Discord anmelden</a>{% endif %}
+      </section>
 
-      <section class="panel" id="servers-panel"><div class="panel-head"><div><h2 class="panel-title">Deine Server</h2><p class="panel-desc">Wähle einen Discord-Server aus und verwalte seine Nexora-Module.</p></div><span class="guild-count" id="guild-count-label"></span></div><p id="guild-message">{% if logged_in %}Server werden geladen…{% else %}Melde dich mit Discord an, um Server auszuwählen.{% endif %}</p><div class="guild-grid" id="guild-grid"></div></section>
+      <section class="panel" id="servers-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Deine Server</h2>
+            <p class="panel-desc">Wähle einen Discord-Server mit Verwaltungsrechten aus.</p>
+          </div>
+          <span class="kpi-pill" id="guild-count-label"></span>
+        </div>
+        <p id="guild-message">{% if logged_in %}Server werden geladen…{% else %}Melde dich mit Discord an, um deine Server zu sehen.{% endif %}</p>
+        <div class="guild-grid" id="guild-grid"></div>
+      </section>
 
-      <section class="module-view" id="module-view"><button class="back-link" id="back-servers" type="button">← Zurück zur Serverauswahl</button><div class="settings-columns"><section class="panel"><div class="panel-head"><div><h2 class="panel-title" id="module-title">Modul</h2><p class="panel-desc" id="module-description">Einstellungen für diesen Server.</p></div></div><div id="module-nav-view"><div class="module-list" id="module-list"></div></div><div id="settings-form-wrap" hidden><button class="back-link" id="back-modules" type="button">← Alle Module</button><form id="guild-settings" hidden>{% for group in field_groups %}<section class="module-fields" data-module="{{ group['id'] }}" hidden><div class="fields">{% for key,label,kind in group['fields'] %}<div class="field {% if kind == 'textarea' %}full{% endif %}"><label for="{{ key }}">{{ label }}</label>{% if kind == 'channel' %}<select id="{{ key }}" name="{{ key }}"><option value="">Nicht festgelegt</option></select>{% elif kind == 'toggle' %}<select id="{{ key }}" name="{{ key }}"><option value="0">Deaktiviert</option><option value="1">Aktiviert</option></select>{% elif kind == 'textarea' %}<textarea id="{{ key }}" name="{{ key }}"></textarea>{% elif kind == 'number' %}<input id="{{ key }}" name="{{ key }}" type="number">{% else %}<input id="{{ key }}" name="{{ key }}" type="text">{% endif %}</div>{% endfor %}</div></section>{% endfor %}<div class="save-row"><span id="save-message" role="status">Änderungen werden erst nach dem Speichern übernommen.</span><button class="button" type="submit">Einstellungen speichern</button></div></form></div></section><aside><section class="panel"><div class="panel-head"><div><h2 class="panel-title">Systemstatus</h2><p class="panel-desc">Verbindung und Serverkonfiguration</p></div></div><div class="status-line"><span>Discord OAuth</span><span class="status-value"><i class="status-bullet" id="oauth-bullet"></i><span id="oauth-detail">Prüfung</span></span></div><div class="status-line"><span>Dashboard-Sitzung</span><span class="status-value"><i class="status-bullet warn" id="session-bullet"></i><span id="session-detail">Prüfung</span></span></div><div class="status-line"><span>Serverkonfiguration</span><span class="status-value"><i class="status-bullet warn" id="guild-bullet"></i><span id="guild-detail">Wartet</span></span></div></section></aside></div></section>
+      <section id="overview-panel" hidden>
+        <div class="overview-grid">
+          <div class="kpi-card">
+            <div class="kpi-top"><div class="kpi-icon">👥</div><span class="kpi-pill" id="kpi-member-badge">Live</span></div>
+            <div class="kpi-bottom">
+              <div><div class="kpi-number" id="kpi-members">—</div><div class="kpi-label">Mitglieder</div></div>
+              <div class="kpi-bars"><span style="height:35%"></span><span style="height:45%"></span><span style="height:40%"></span><span style="height:65%" class="hi"></span><span style="height:85%" class="hi"></span><span style="height:100%" class="hi"></span></div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top"><div class="kpi-icon">#</div><span class="kpi-pill" id="kpi-cat-badge">0 Kategorien</span></div>
+            <div class="kpi-bottom">
+              <div><div class="kpi-number" id="kpi-channels">—</div><div class="kpi-label">Kanäle</div></div>
+              <div class="kpi-bars"><span style="height:55%" class="hi"></span><span style="height:75%" class="hi"></span><span style="height:60%" class="hi"></span><span style="height:90%" class="hi"></span><span style="height:70%" class="hi"></span><span style="height:80%" class="hi"></span></div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top"><div class="kpi-icon">🎭</div><span class="kpi-pill">Server-Rollen</span></div>
+            <div class="kpi-bottom">
+              <div><div class="kpi-number" id="kpi-roles">—</div><div class="kpi-label">Rollen</div></div>
+              <div class="kpi-bars"><span style="height:30%"></span><span style="height:50%"></span><span style="height:70%" class="hi"></span><span style="height:60%" class="hi"></span><span style="height:95%" class="hi"></span><span style="height:85%" class="hi"></span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="highlight-banner">
+          <div class="highlight-left">
+            <div class="highlight-icon">🤖</div>
+            <div>
+              <div style="font-size:12px;color:#c5b8ff;font-weight:700">Bot-Verbindung</div>
+              <div style="font-size:16px;font-weight:800;margin-top:2px" id="bot-status-banner">Nexora ist bereit für diesen Server</div>
+            </div>
+          </div>
+          <button class="button" type="button" id="overview-open-modules-btn">Module konfigurieren →</button>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Modul Status</h2>
+              <p class="panel-desc" id="module-status-summary">0 von 10 Modulen konfiguriert</p>
+            </div>
+            <button class="button secondary" type="button" id="overview-manage-btn">Module verwalten</button>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="module-progress-bar" style="width:0%"></div></div>
+          <div class="cat-status-grid" id="category-status-grid"></div>
+        </div>
+      </section>
+
+      <section id="setup-panel" hidden>
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">System- & Verbindungsstatus</h2>
+              <p class="panel-desc">Überprüfe OAuth-Anmeldung, Sitzung und Bot-Berechtigungen.</p>
+            </div>
+          </div>
+          <div class="status-pills">
+            <span class="pill-tag"><i class="pill-dot" id="oauth-bullet"></i><span id="oauth-detail">OAuth Prüfung…</span></span>
+            <span class="pill-tag"><i class="pill-dot warn" id="session-bullet"></i><span id="session-detail">Sitzung Prüfung…</span></span>
+            <span class="pill-tag"><i class="pill-dot warn" id="guild-bullet"></i><span id="guild-detail">Server Wartet…</span></span>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Server-ID & Schnellinfo</h2>
+              <p class="panel-desc">Technische Daten des aktuell ausgewählten Discord-Servers.</p>
+            </div>
+          </div>
+          <div class="fields">
+            <div class="field"><label>Server-Name</label><input id="setup-guild-name" type="text" readonly></div>
+            <div class="field"><label>Server-ID</label><input id="setup-guild-id" type="text" readonly></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="module-panel" hidden>
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title" id="module-title">Modul</h2>
+            <p class="panel-desc" id="module-description">Einstellungen für diesen Server anpassen.</p>
+          </div>
+        </div>
+        <form id="guild-settings">
+          {% for group in field_groups %}
+          <section class="module-fields" data-module="{{ group['id'] }}" hidden>
+            <div class="fields">
+              {% for key,label,kind in group['fields'] %}
+              <div class="field {% if kind == 'textarea' %}full{% endif %}">
+                <label for="{{ key }}">{{ label }}</label>
+                {% if kind == 'channel' %}
+                  <select id="{{ key }}" name="{{ key }}"><option value="">Nicht festgelegt</option></select>
+                {% elif kind == 'toggle' %}
+                  <select id="{{ key }}" name="{{ key }}"><option value="0">Deaktiviert</option><option value="1">Aktiviert</option></select>
+                {% elif kind == 'textarea' %}
+                  <textarea id="{{ key }}" name="{{ key }}"></textarea>
+                {% elif kind == 'number' %}
+                  <input id="{{ key }}" name="{{ key }}" type="number">
+                {% else %}
+                  <input id="{{ key }}" name="{{ key }}" type="text">
+                {% endif %}
+              </div>
+              {% endfor %}
+            </div>
+          </section>
+          {% endfor %}
+          <div class="save-row">
+            <span id="save-message" role="status">Änderungen werden erst nach dem Speichern übernommen.</span>
+            <button class="button" type="submit">Einstellungen speichern</button>
+          </div>
+        </form>
+      </section>
     </div>
   </main>
-</div><div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <script>
 const FIELD_GROUPS={{ field_groups_json|safe }};
 const DEFAULT_CHANNEL_FIELDS=['mod_log_channel_id','welcome_channel_id','leave_channel_id','honeypot_channel_id','captcha_channel_id','afk_channel_id','suggestion_channel_id','application_channel_id','giveaway_channel_id','feedback_channel_id','stats_channel_id','backup_channel_id','team_history_channel_id'];
-const toastEl=document.getElementById('toast');let toastTimer;let guilds=[];let selectedGuild=null;let currentModule=null;
+const toastEl=document.getElementById('toast');
+let toastTimer,guilds=[],selectedGuild=null,currentSettings={},activeSubView='servers',activeModuleId=null;
+
 function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2800)}
-function status(textId,dotId,text,state='ok'){document.getElementById(textId).textContent=text;document.getElementById(dotId).className='status-bullet'+(state==='ok'?'':` ${state}`)}
-async function api(url,options={}){const response=await fetch(url,options);let data={};try{data=await response.json()}catch{}if(!response.ok)throw Error(data.error||data.message||`HTTP ${response.status}`);return data}
+function statusPill(textId,dotId,text,state='ok'){document.getElementById(textId).textContent=text;document.getElementById(dotId).className='pill-dot'+(state==='ok'?'':` ${state}`)}
+async function api(url,options={}){const r=await fetch(url,options);let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||d.message||`HTTP ${r.status}`);return d}
 function iconUrl(g){return g.icon?`https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=128`:null}
-function avatarNode(g){const src=iconUrl(g);if(src){const img=document.createElement('img');img.src=src;img.alt='';img.onerror=()=>{const f=document.createElement('div');f.className='guild-avatar';f.textContent=(g.name||'?').slice(0,2).toUpperCase();img.replaceWith(f)};return img}const fallback=document.createElement('div');fallback.className='guild-avatar';fallback.textContent=(g.name||'?').slice(0,2).toUpperCase();return fallback}
+
+function avatarNode(g){
+  const src=iconUrl(g);
+  if(src){
+    const img=document.createElement('img');img.src=src;img.alt='';
+    img.onerror=()=>{const f=document.createElement('div');f.className='guild-avatar';f.textContent=(g.name||'?').slice(0,2).toUpperCase();img.replaceWith(f)};
+    return img;
+  }
+  const f=document.createElement('div');f.className='guild-avatar';f.textContent=(g.name||'?').slice(0,2).toUpperCase();return f;
+}
+
 function closeServerMenu(){document.getElementById('server-control').classList.remove('open');document.getElementById('server-menu').hidden=true;document.getElementById('server-toggle').setAttribute('aria-expanded','false')}
-function openServerMenu(){const menu=document.getElementById('server-menu');menu.hidden=!menu.hidden;document.getElementById('server-control').classList.toggle('open',!menu.hidden);document.getElementById('server-toggle').setAttribute('aria-expanded',String(!menu.hidden))}
-function setView(view){document.getElementById('servers-panel').hidden=view!=='servers';document.getElementById('module-view').classList.toggle('active',view==='modules');document.getElementById('stat-grid').hidden=view==='modules';document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===view||view==='modules'&&b.dataset.page==='dashboard'));}
-function chooseGuild(g){selectedGuild=g;currentModule=null;document.getElementById('selected-server-label').textContent=g.name;document.getElementById('page-title').textContent=g.name;document.getElementById('page-subtitle').textContent='Wähle links ein Modul aus, das du konfigurieren möchtest.';document.getElementById('breadcrumb-title').textContent=g.name;closeServerMenu();renderModuleNav();setView('modules');loadSettings(g.id)}
-function renderGuildChoices(){const grid=document.getElementById('guild-grid');const menu=document.getElementById('server-menu');grid.replaceChildren();menu.replaceChildren();document.getElementById('guild-count-label').textContent=`${guilds.length} Server`;
- if(!guilds.length){const empty=document.createElement('div');empty.className='guild-placeholder';empty.textContent='Keine Server mit den erforderlichen Berechtigungen gefunden.';grid.append(empty);return}
- for(const g of guilds){const card=document.createElement('button');card.type='button';card.className='guild-card';card.append(avatarNode(g));const name=document.createElement('span');name.className='guild-name';name.textContent=g.name;card.append(name);if(g.configured){const badge=document.createElement('span');badge.className='guild-status';badge.textContent='Eingerichtet';card.append(badge)}card.addEventListener('click',()=>chooseGuild(g));grid.append(card);
- const option=document.createElement('button');option.type='button';option.className='server-option';option.append(avatarNode(g));const label=document.createElement('span');label.textContent=g.name;option.append(label);option.addEventListener('click',()=>chooseGuild(g));menu.append(option)} }
-function renderModuleNav(){const nav=document.getElementById('module-list');nav.replaceChildren();for(const group of FIELD_GROUPS){const b=document.createElement('button');b.type='button';b.className='module-btn';b.dataset.module=group.id;const icon=document.createElement('span');icon.className='nav-icon';icon.textContent=group.icon;const title=document.createElement('span');title.textContent=group.title;b.append(icon,title);b.addEventListener('click',()=>openModule(group.id));nav.append(b)}}
-function openModule(id){currentModule=id;const group=FIELD_GROUPS.find(g=>g.id===id);if(!group)return;document.getElementById('module-nav-view').hidden=true;document.getElementById('settings-form-wrap').hidden=false;document.getElementById('guild-settings').hidden=false;document.querySelectorAll('.module-fields').forEach(s=>s.hidden=s.dataset.module!==id);document.querySelectorAll('.module-btn').forEach(b=>b.classList.toggle('active',b.dataset.module===id));document.getElementById('module-title').textContent=group.title;document.getElementById('module-description').textContent=group.description;document.getElementById('breadcrumb-title').textContent=group.title;document.getElementById('page-title').textContent=group.title}
-function backToModuleNav(){currentModule=null;document.getElementById('module-nav-view').hidden=false;document.getElementById('settings-form-wrap').hidden=true;document.querySelectorAll('.module-btn').forEach(b=>b.classList.remove('active'));document.getElementById('module-title').textContent='Module';document.getElementById('module-description').textContent='Wähle ein Modul aus der Seitenleiste.'}
-function showServers(){selectedGuild=null;currentModule=null;document.getElementById('selected-server-label').textContent='Server auswählen';document.getElementById('page-title').textContent='Guten Tag, {{ username if logged_in else "willkommen" }}.';document.getElementById('page-subtitle').textContent=`Du verwaltest ${guilds.length} Server`;document.getElementById('breadcrumb-title').textContent='Dashboard';setView('servers')}
-async function loadAuth(){try{const d=await api('/api/auth-status');document.getElementById('top-status').textContent=d.authenticated?'Verbunden':'Nicht angemeldet';document.getElementById('stat-oauth').textContent=d.oauth_client_configured?'Verbunden':'Nicht eingerichtet';document.getElementById('stat-session').textContent=d.authenticated?'Aktiv':'Inaktiv';status('oauth-detail','oauth-bullet',d.oauth_client_configured?'Verbunden':'Nicht eingerichtet',d.oauth_client_configured?'ok':'bad');status('session-detail','session-bullet',d.authenticated?'Angemeldet':'Nicht angemeldet',d.authenticated?'ok':'warn')}catch(e){document.getElementById('top-status').textContent='Nicht erreichbar';status('oauth-detail','oauth-bullet','Nicht erreichbar','bad')}}
-async function loadGuilds(){try{const data=await api('/api/guilds');guilds=data.guilds||[];document.getElementById('stat-guild-count').textContent=guilds.length;renderGuildChoices();document.getElementById('page-subtitle').textContent=`Du verwaltest ${guilds.length} Server`;document.getElementById('guild-message').textContent=guilds.length?'Wähle einen Server aus, um die Module zu öffnen.':'Keine Server gefunden.'}catch(e){document.getElementById('guild-message').textContent='Server konnten nicht geladen werden: '+e.message}}
+function openServerMenu(){const m=document.getElementById('server-menu');m.hidden=!m.hidden;document.getElementById('server-control').classList.toggle('open',!m.hidden);document.getElementById('server-toggle').setAttribute('aria-expanded',String(!m.hidden))}
+
+function isModuleConfigured(group,settings){
+  return group.fields.some(([key,,kind])=>{
+    const val=settings[key];
+    if(kind==='toggle')return Number(val)===1;
+    if(kind==='channel'||kind==='text')return Boolean(val&&String(val).trim());
+    return false;
+  });
+}
+
+function renderSidebarModules(filterText=''){
+  const container=document.getElementById('dynamic-module-nav');
+  container.replaceChildren();
+  const q=filterText.trim().toLowerCase();
+  const categories=[...new Set(FIELD_GROUPS.map(g=>g.category||'MODULE'))];
+
+  for(const cat of categories){
+    const groups=FIELD_GROUPS.filter(g=>(g.category||'MODULE')===cat && (!q || g.title.toLowerCase().includes(q)));
+    if(!groups.length)continue;
+    const title=document.createElement('div');
+    title.className='nav-section-title';
+    title.textContent=cat;
+    container.append(title);
+
+    const nav=document.createElement('nav');
+    nav.className='nav';
+    for(const g of groups){
+      const btn=document.createElement('button');
+      btn.type='button';
+      btn.className='nav-btn'+(activeSubView==='module'&&activeModuleId===g.id?' active':'');
+      btn.innerHTML=`<span class="nav-icon">${g.icon}</span><span>${g.title}</span>${isModuleConfigured(g,currentSettings)?'<span class="nav-badge" title="Aktiv"></span>':''}`;
+      btn.addEventListener('click',()=>switchSubView('module',g.id));
+      nav.append(btn);
+    }
+    container.append(nav);
+  }
+}
+
+function updateOverviewStats(){
+  let configuredCount=0;
+  const catMap={};
+  for(const g of FIELD_GROUPS){
+    const cat=g.category||'SONSTIGES';
+    if(!catMap[cat])catMap[cat]={total:0,active:0};
+    catMap[cat].total++;
+    if(isModuleConfigured(g,currentSettings)){
+      configuredCount++;
+      catMap[cat].active++;
+    }
+  }
+  const pct=Math.round((configuredCount/FIELD_GROUPS.length)*100);
+  document.getElementById('module-status-summary').textContent=`${configuredCount} von ${FIELD_GROUPS.length} Modulen aktiv eingerichtet`;
+  document.getElementById('module-progress-bar').style.width=`${pct}%`;
+
+  const grid=document.getElementById('category-status-grid');
+  grid.replaceChildren();
+  for(const [cat,info] of Object.entries(catMap)){
+    const div=document.createElement('div');
+    div.className='cat-pill';
+    div.innerHTML=`<span>${cat}</span><strong>${info.active}/${info.total}</strong>`;
+    grid.append(div);
+  }
+}
+
+function switchSubView(view,moduleId=null){
+  activeSubView=view;
+  activeModuleId=moduleId;
+
+  document.getElementById('servers-panel').hidden=view!=='servers';
+  document.getElementById('overview-panel').hidden=view!=='overview';
+  document.getElementById('setup-panel').hidden=view!=='setup';
+  document.getElementById('module-panel').hidden=view!=='module';
+
+  document.querySelectorAll('#general-nav .nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+  renderSidebarModules(document.getElementById('module-search').value);
+
+  if(view==='servers'){
+    document.getElementById('page-eyebrow').textContent='Nexora Control Center';
+    document.getElementById('page-title').textContent='Willkommen zurück, {{ username if logged_in else "Gast" }}.';
+    document.getElementById('page-subtitle').textContent=`Du verwaltest ${guilds.length} Server`;
+    document.getElementById('breadcrumb-title').textContent='Serverauswahl';
+  } else if(view==='overview' && selectedGuild){
+    document.getElementById('page-eyebrow').textContent=selectedGuild.name;
+    document.getElementById('page-title').textContent='Alles läuft rund.';
+    document.getElementById('page-subtitle').textContent='Server-Übersicht, Statistiken und aktive Module auf einen Blick.';
+    document.getElementById('breadcrumb-title').textContent='Übersicht';
+  } else if(view==='setup' && selectedGuild){
+    document.getElementById('page-eyebrow').textContent=selectedGuild.name;
+    document.getElementById('page-title').textContent='Setup & Systemstatus';
+    document.getElementById('page-subtitle').textContent='Verbindungsstatus und grundlegende Serverinformationen.';
+    document.getElementById('breadcrumb-title').textContent='Setup';
+  } else if(view==='module' && moduleId){
+    const group=FIELD_GROUPS.find(g=>g.id===moduleId);
+    if(!group)return;
+    document.getElementById('page-eyebrow').textContent=selectedGuild?selectedGuild.name:'Modul';
+    document.getElementById('page-title').textContent=group.title;
+    document.getElementById('page-subtitle').textContent=group.description;
+    document.getElementById('breadcrumb-title').textContent=group.title;
+    document.getElementById('module-title').textContent=`${group.icon} ${group.title}`;
+    document.getElementById('module-description').textContent=group.description;
+    document.querySelectorAll('.module-fields').forEach(s=>s.hidden=s.dataset.module!==moduleId);
+  }
+}
+
+function chooseGuild(g){
+  selectedGuild=g;
+  document.getElementById('selected-server-label').textContent=g.name;
+  const iconBox=document.getElementById('selected-server-icon');
+  const src=iconUrl(g);
+  iconBox.innerHTML=src?`<img src="${src}" alt="">`:(g.name||'?').slice(0,2).toUpperCase();
+
+  document.getElementById('setup-guild-name').value=g.name;
+  document.getElementById('setup-guild-id').value=g.id;
+
+  document.getElementById('global-nav-section').hidden=true;
+  document.getElementById('guild-nav-section').hidden=false;
+  document.getElementById('sidebar-search-wrap').hidden=false;
+  document.getElementById('sidebar-back-servers').hidden=false;
+
+  closeServerMenu();
+  switchSubView('overview');
+  loadSettings(g.id);
+  loadOverview(g.id);
+}
+
+function showServers(){
+  selectedGuild=null;
+  document.getElementById('selected-server-label').textContent='Server auswählen';
+  document.getElementById('selected-server-icon').textContent='◎';
+  document.getElementById('global-nav-section').hidden=false;
+  document.getElementById('guild-nav-section').hidden=true;
+  document.getElementById('sidebar-search-wrap').hidden=true;
+  document.getElementById('sidebar-back-servers').hidden=true;
+  switchSubView('servers');
+}
+
+function renderGuildChoices(){
+  const grid=document.getElementById('guild-grid');
+  const menu=document.getElementById('server-menu');
+  grid.replaceChildren();menu.replaceChildren();
+  document.getElementById('guild-count-label').textContent=`${guilds.length} Server`;
+
+  if(!guilds.length){
+    const empty=document.createElement('div');empty.className='guild-placeholder';
+    empty.textContent='Keine Server mit den erforderlichen Berechtigungen gefunden.';
+    grid.append(empty);return;
+  }
+  for(const g of guilds){
+    const card=document.createElement('button');card.type='button';card.className='guild-card';
+    card.append(avatarNode(g));
+    const name=document.createElement('span');name.className='guild-name';name.textContent=g.name;card.append(name);
+    if(g.configured){const badge=document.createElement('span');badge.className='guild-status';badge.textContent='Eingerichtet';card.append(badge)}
+    card.addEventListener('click',()=>chooseGuild(g));
+    grid.append(card);
+
+    const opt=document.createElement('button');opt.type='button';opt.className='server-option';
+    opt.append(avatarNode(g));
+    const lbl=document.createElement('span');lbl.textContent=g.name;opt.append(lbl);
+    opt.addEventListener('click',()=>chooseGuild(g));
+    menu.append(opt);
+  }
+}
+
+async function loadAuth(){
+  try{
+    const d=await api('/api/auth-status');
+    document.getElementById('top-status').textContent=d.authenticated?'Verbunden':'Nicht angemeldet';
+    statusPill('oauth-detail','oauth-bullet',d.oauth_client_configured?'OAuth Verbunden':'OAuth Fehlt',d.oauth_client_configured?'ok':'bad');
+    statusPill('session-detail','session-bullet',d.authenticated?'Sitzung Aktiv':'Nicht angemeldet',d.authenticated?'ok':'warn');
+  }catch(e){
+    document.getElementById('top-status').textContent='Nicht erreichbar';
+    statusPill('oauth-detail','oauth-bullet','Nicht erreichbar','bad');
+  }
+}
+
+async function loadGuilds(){
+  try{
+    const data=await api('/api/guilds');
+    guilds=data.guilds||[];
+    renderGuildChoices();
+    document.getElementById('page-subtitle').textContent=`Du verwaltest ${guilds.length} Server`;
+    document.getElementById('guild-message').textContent=guilds.length?'Klicke auf einen Server, um das Dashboard zu öffnen.':'Keine Server gefunden.';
+  }catch(e){
+    document.getElementById('guild-message').textContent='Server konnten nicht geladen werden: '+e.message;
+  }
+}
+
+async function loadOverview(guildId){
+  document.getElementById('kpi-members').textContent='…';
+  document.getElementById('kpi-channels').textContent='…';
+  document.getElementById('kpi-roles').textContent='…';
+  try{
+    const d=await api(`/api/guilds/${encodeURIComponent(guildId)}/overview`);
+    document.getElementById('kpi-members').textContent=d.members;
+    document.getElementById('kpi-channels').textContent=d.channels;
+    document.getElementById('kpi-cat-badge').textContent=`${d.categories||0} Kategorien`;
+    document.getElementById('kpi-roles').textContent=d.roles;
+    document.getElementById('bot-status-banner').textContent=d.bot_in_guild?'Nexora ist aktiv auf diesem Server verbunden':'Bot ist noch nicht auf diesem Server eingeladen';
+  }catch(e){
+    document.getElementById('kpi-members').textContent='—';
+    document.getElementById('kpi-channels').textContent='—';
+    document.getElementById('kpi-roles').textContent='—';
+  }
+}
 
 async function loadSettings(guildId){
-  try {
-    const [channelsData, settingsData] = await Promise.all([
+  try{
+    const [channelsData,settingsData]=await Promise.all([
       api(`/api/guilds/${encodeURIComponent(guildId)}/channels`),
       api(`/api/guilds/${encodeURIComponent(guildId)}/settings`)
     ]);
-    const channels = channelsData.channels || [];
-    const settings = settingsData.settings || {};
+    const channels=channelsData.channels||[];
+    const settings=settingsData.settings||{};
+    currentSettings=settings;
 
     for(const key of DEFAULT_CHANNEL_FIELDS){
-      const el = document.getElementById(key);
-      if(!el) continue;
-      el.innerHTML = '<option value="">Nicht festgelegt</option>';
+      const el=document.getElementById(key);
+      if(!el)continue;
+      el.innerHTML='<option value="">Nicht festgelegt</option>';
       for(const c of channels){
-        const o = document.createElement('option');
-        o.value = c.id;
-        o.textContent = '# ' + c.name;
-        el.append(o);
+        const o=document.createElement('option');o.value=c.id;o.textContent='# '+c.name;el.append(o);
       }
-      if(settings[key] && !channels.some(c => c.id === String(settings[key]))){
-        const o = document.createElement('option');
-        o.value = settings[key];
-        o.textContent = 'Gespeicherter Kanal (nicht verfügbar)';
-        el.append(o);
+      if(settings[key]&&!channels.some(c=>c.id===String(settings[key]))){
+        const o=document.createElement('option');o.value=settings[key];o.textContent='Gespeicherter Kanal (nicht verfügbar)';el.append(o);
       }
-      el.value = settings[key] || '';
+      el.value=settings[key]||'';
     }
 
     document.querySelectorAll('#guild-settings [name]').forEach(el=>{
-      if(!DEFAULT_CHANNEL_FIELDS.includes(el.name)) el.value = settings[el.name] ?? '';
+      if(!DEFAULT_CHANNEL_FIELDS.includes(el.name))el.value=settings[el.name]??'';
     });
-    status('guild-detail','guild-bullet','Bereit','ok');
-  } catch(e) {
-    status('guild-detail','guild-bullet','Laden fehlgeschlagen','bad');
+
+    renderSidebarModules(document.getElementById('module-search').value);
+    updateOverviewStats();
+    statusPill('guild-detail','guild-bullet','Server Bereit','ok');
+  }catch(e){
+    statusPill('guild-detail','guild-bullet','Laden fehlgeschlagen','bad');
     toast('Einstellungen konnten nicht geladen werden: '+e.message);
   }
 }
 
-document.getElementById('server-toggle').addEventListener('click',openServerMenu);document.getElementById('back-servers').addEventListener('click',showServers);document.getElementById('back-modules').addEventListener('click',backToModuleNav);document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.page==='servers')showServers();else if(b.dataset.page==='dashboard'){if(selectedGuild)setView('modules');else showServers()}}));
+document.getElementById('server-toggle').addEventListener('click',openServerMenu);
+document.getElementById('sidebar-back-servers').addEventListener('click',showServers);
+document.getElementById('nav-servers-btn').addEventListener('click',showServers);
+document.getElementById('overview-open-modules-btn').addEventListener('click',()=>switchSubView('module','welcome'));
+document.getElementById('overview-manage-btn').addEventListener('click',()=>switchSubView('module','welcome'));
+document.querySelectorAll('#general-nav .nav-btn').forEach(b=>b.addEventListener('click',()=>switchSubView(b.dataset.view)));
+document.getElementById('module-search').addEventListener('input',e=>renderSidebarModules(e.target.value));
 document.addEventListener('click',e=>{if(!document.getElementById('server-control').contains(e.target))closeServerMenu()});
-document.getElementById('guild-settings').addEventListener('submit',async e=>{e.preventDefault();if(!selectedGuild)return;const payload=Object.fromEntries(new FormData(e.currentTarget).entries());for(const k of ['links_enabled','spam_enabled','raid_enabled','captcha_enabled','voice_xp_enabled','backup_enabled','team_role_changes_enabled','tickets_enabled'])payload[k]=Number(payload[k]||0);for(const k of ['spam_limit','spam_window_seconds','raid_join_count','raid_window_seconds','voice_xp_per_minute','backup_interval_hours'])payload[k]=Number(payload[k]||0);const button=e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;button.textContent='Wird gespeichert…';try{await api(`/api/guilds/${encodeURIComponent(selectedGuild.id)}/settings`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});document.getElementById('save-message').textContent='Erfolgreich gespeichert.';toast('Einstellungen gespeichert.')}catch(err){document.getElementById('save-message').textContent='Speichern fehlgeschlagen: '+err.message;toast('Speichern fehlgeschlagen.')}finally{button.disabled=false;button.textContent='Einstellungen speichern'}});
+
+document.getElementById('guild-settings').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!selectedGuild)return;
+  const payload=Object.fromEntries(new FormData(e.currentTarget).entries());
+  for(const k of ['links_enabled','spam_enabled','raid_enabled','captcha_enabled','voice_xp_enabled','backup_enabled','team_role_changes_enabled','tickets_enabled'])payload[k]=Number(payload[k]||0);
+  for(const k of ['spam_limit','spam_window_seconds','raid_join_count','raid_window_seconds','voice_xp_per_minute','backup_interval_hours'])payload[k]=Number(payload[k]||0);
+  const button=e.currentTarget.querySelector('button[type="submit"]');
+  button.disabled=true;button.textContent='Wird gespeichert…';
+  try{
+    const res=await api(`/api/guilds/${encodeURIComponent(selectedGuild.id)}/settings`,{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
+    });
+    currentSettings=res.settings||payload;
+    renderSidebarModules(document.getElementById('module-search').value);
+    updateOverviewStats();
+    document.getElementById('save-message').textContent='Erfolgreich gespeichert.';
+    toast('Einstellungen gespeichert.');
+  }catch(err){
+    document.getElementById('save-message').textContent='Speichern fehlgeschlagen: '+err.message;
+    toast('Speichern fehlgeschlagen.');
+  }finally{
+    button.disabled=false;button.textContent='Einstellungen speichern';
+  }
+});
+
 loadAuth();
 {% if logged_in %}loadGuilds();{% endif %}
-const params=new URLSearchParams(location.search);if(params.get('login_error'))toast('Discord-Anmeldung fehlgeschlagen. OAuth-Einstellungen prüfen.');if(params.get('login_success')){toast('Erfolgreich angemeldet.');history.replaceState({},'',location.pathname)}
+const params=new URLSearchParams(location.search);
+if(params.get('login_error'))toast('Discord-Anmeldung fehlgeschlagen. OAuth-Einstellungen prüfen.');
+if(params.get('login_success')){toast('Erfolgreich angemeldet.');history.replaceState({},'',location.pathname)}
 </script></body></html>"""
 
 if __name__ == "__main__":
