@@ -56,16 +56,28 @@ CHANNEL_FIELDS = {
     "giveaway_channel_id", "feedback_channel_id", "stats_channel_id", "backup_channel_id",
     "team_history_channel_id",
 }
+MODULE_PRIMARY_CHANNEL = {
+    "welcome": "welcome_channel_id",
+    "support": "feedback_channel_id",
+    "tickets": None,
+    "moderation": "mod_log_channel_id",
+    "verification": "captcha_channel_id",
+    "private": "team_history_channel_id",
+    "stats": "stats_channel_id",
+    "rewards": None,
+    "news": "application_channel_id",
+    "backup": "backup_channel_id",
+}
 FIELD_GROUPS = [
     {"id": "welcome", "title": "Willkommen", "category": "ALLGEMEIN", "description": "Begrüßungen und Abschiedsnachrichten für neue Mitglieder verwalten.", "icon": "welcome", "fields": [
         ("welcome_channel_id", "Willkommenskanal", "channel"), ("leave_channel_id", "Abschiedskanal", "channel"),
         ("welcome_message", "Willkommensnachricht", "textarea"), ("leave_message", "Abschiedsnachricht", "textarea")]},
     {"id": "support", "title": "Support", "category": "ALLGEMEIN", "description": "Support-Kanäle, Rollen-Pings und Hilfeeinstellungen festlegen.", "icon": "support", "fields": [
-        ("support_ping_role_id", "Support-Rollen-ID", "text"), ("support_hours", "Supportzeiten", "textarea"),
+        ("support_ping_role_id", "Support-Rolle", "role"), ("support_hours", "Supportzeiten", "textarea"),
         ("feedback_channel_id", "Feedback-Kanal", "channel"), ("suggestion_channel_id", "Vorschlagskanal", "channel")]},
     {"id": "tickets", "title": "Tickets", "category": "ALLGEMEIN", "description": "Ticket-System, Kategorie und Teamzugriff konfigurieren.", "icon": "tickets", "fields": [
         ("tickets_enabled", "Tickets aktiviert", "toggle"), ("ticket_category_id", "Ticket-Kategorie-ID", "text"),
-        ("ticket_support_role_id", "Ticket-Support-Rollen-ID", "text")]},
+        ("ticket_support_role_id", "Ticket-Support-Rolle", "role")]},
     {"id": "moderation", "title": "Moderation", "category": "MODERATION", "description": "Automatische Filter, Spam-Schutz und Raid-Erkennung steuern.", "icon": "moderation", "fields": [
         ("mod_log_channel_id", "Moderationslog-Kanal", "channel"), ("links_enabled", "Link-Filter", "toggle"),
         ("spam_enabled", "Spam-Filter", "toggle"), ("spam_limit", "Spam-Limit", "number"),
@@ -74,15 +86,15 @@ FIELD_GROUPS = [
         ("honeypot_channel_id", "Honeypot-Kanal", "channel")]},
     {"id": "verification", "title": "Verifizierung", "category": "MODERATION", "description": "Captcha, Rolle und Nachricht für neue Mitglieder.", "icon": "verification", "fields": [
         ("captcha_enabled", "Captcha aktiviert", "toggle"), ("captcha_channel_id", "Captcha-Kanal", "channel"),
-        ("verification_role_id", "Verifizierungsrollen-ID", "text"), ("verification_message", "Verifizierungsnachricht", "textarea")]},
+        ("verification_role_id", "Verifizierungsrolle", "role"), ("verification_message", "Verifizierungsnachricht", "textarea")]},
     {"id": "private", "title": "Private Kanäle", "category": "VERWALTUNG", "description": "Auto-Rollen und Team-Protokolle verwalten.", "icon": "private", "fields": [
-        ("autorole_id", "Auto-Rollen-ID", "text"), ("team_roles", "Teamrollen (JSON)", "textarea"),
+        ("autorole_id", "Auto-Rolle", "role"), ("team_roles", "Teamrollen (JSON)", "textarea"),
         ("team_role_changes_enabled", "Rollenänderungen protokollieren", "toggle"), ("team_history_channel_id", "Team-Änderungslog", "channel")]},
     {"id": "stats", "title": "Server Statistiken", "category": "VERWALTUNG", "description": "Statistik- und AFK-Kanäle für deinen Server auswählen.", "icon": "stats", "fields": [
         ("stats_channel_id", "Statistik-Kanal", "channel"), ("afk_channel_id", "AFK-Kanal", "channel")]},
     {"id": "rewards", "title": "Belohnungen", "category": "VERWALTUNG", "description": "Voice-XP und Reaktionsrollen einrichten.", "icon": "rewards", "fields": [
         ("voice_xp_enabled", "Voice-XP aktiviert", "toggle"), ("voice_xp_per_minute", "XP pro Minute", "number"),
-        ("voice_role_id", "Voice-Rollen-ID", "text"), ("reaction_roles", "Reaktionsrollen (JSON)", "textarea")]},
+        ("voice_role_id", "Voice-Rolle", "role"), ("reaction_roles", "Reaktionsrollen (JSON)", "textarea")]},
     {"id": "news", "title": "Neuigkeiten", "category": "COMMUNITY", "description": "Bewerbungs- und Giveaway-Kanäle festlegen.", "icon": "news", "fields": [
         ("application_channel_id", "Bewerbungskanal", "channel"), ("giveaway_channel_id", "Giveaway-Kanal", "channel")]},
     {"id": "backup", "title": "Backups", "category": "SYSTEM", "description": "Backup-Kanal und automatisches Sicherungsintervall.", "icon": "backup", "fields": [
@@ -165,24 +177,39 @@ def manageable_guild(guild_id):
     abort(403, "Du brauchst Administrator- oder Server verwalten-Berechtigung.")
 
 
-def discord_bot_get(endpoint):
-    token = BOT_TOKEN or os.getenv("DISCORD_TOKEN") or os.getenv("TOKEN")
+def get_bot_token():
+    return BOT_TOKEN or os.getenv("DISCORD_TOKEN") or os.getenv("TOKEN") or ""
+
+
+def discord_bot_request(method, endpoint, payload=None):
+    token = get_bot_token()
     if not token:
-        return None
-    req = urllib.request.Request(
-        f"{DISCORD_API}{endpoint}",
-        headers={
-            "Authorization": f"Bot {token}",
-            "User-Agent": "DiscordBot (https://discord.com, 10)"
-        }
-    )
+        return None, "Kein DISCORD_TOKEN konfiguriert."
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    headers = {
+        "Authorization": f"Bot {token}",
+        "User-Agent": "DiscordBot (https://discord.com, 10)",
+    }
+    if payload is not None:
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(f"{DISCORD_API}{endpoint}", data=data, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=5) as response:
-            if response.status == 200:
-                return json.loads(response.read().decode())
+        with urllib.request.urlopen(req, timeout=8) as response:
+            body = response.read().decode("utf-8", errors="replace")
+            return (json.loads(body) if body else {}), None
+    except urllib.error.HTTPError as e:
+        err_body = e.read().decode("utf-8", errors="replace")
+        return None, f"Discord HTTP {e.code}: {err_body[:180]}"
     except Exception as e:
-        print(f"Discord API Fehler ({endpoint}): {e}")
-    return None
+        return None, str(e)
+
+
+def discord_bot_get(endpoint):
+    data, err = discord_bot_request("GET", endpoint)
+    if err:
+        print(f"Discord API Fehler ({endpoint}): {err}")
+        return None
+    return data
 
 
 def fetch_text_channels(guild_id):
@@ -202,6 +229,28 @@ def fetch_text_channels(guild_id):
             })
     channels.sort(key=lambda x: (x["category"], x["position"], x["name"]))
     return channels
+
+
+def fetch_guild_roles(guild_id):
+    data = discord_bot_get(f"/guilds/{guild_id}/roles")
+    if not isinstance(data, list):
+        return []
+    roles = []
+    for r in data:
+        if str(r.get("id")) == str(guild_id):
+            continue
+        if r.get("managed"):
+            continue
+        color_int = int(r.get("color") or 0)
+        color_hex = f"#{color_int:06x}" if color_int > 0 else "#9b8cff"
+        roles.append({
+            "id": str(r["id"]),
+            "name": r.get("name", "Rolle"),
+            "color": color_hex,
+            "position": int(r.get("position") or 0),
+        })
+    roles.sort(key=lambda x: (-x["position"], x["name"].lower()))
+    return roles
 
 
 def bounded_int(value, name, minimum, maximum):
@@ -254,6 +303,15 @@ def parse_payload(payload):
         max_len = 25000 if key == "module_embeds" else 2000
         result[key] = json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list)) else str(value or "")[:max_len]
     return result
+
+
+def replace_discord_vars(text, guild_name, username, member_count):
+    return (
+        (text or "")
+        .replace("{user}", f"@{username}")
+        .replace("{server}", guild_name)
+        .replace("{memberCount}", str(member_count))
+    )
 
 
 @app.errorhandler(Exception)
@@ -397,6 +455,14 @@ def api_guild_channels(guild_id=None):
     return jsonify({"channels": channels})
 
 
+@app.route("/api/guilds/<guild_id>/roles")
+@require_login
+def api_guild_roles(guild_id):
+    manageable_guild(guild_id)
+    roles = fetch_guild_roles(guild_id)
+    return jsonify({"roles": roles})
+
+
 @app.route("/api/guilds/<guild_id>/overview")
 @require_login
 def guild_overview(guild_id):
@@ -444,6 +510,58 @@ def guild_guild_settings(guild_id):
             conn.commit()
 
     return jsonify({"settings": get_config(guild_id)})
+
+
+@app.route("/api/guilds/<guild_id>/send-embed", methods=["POST"])
+@require_login
+def send_guild_embed(guild_id):
+    manageable_guild(guild_id)
+    payload = request.get_json(silent=True) or {}
+    channel_id = str(payload.get("channel_id") or "").strip()
+    if not channel_id or not channel_id.isdecimal():
+        return jsonify({"error": "Bitte wähle zuerst einen gültigen Zielkanal in diesem Modul aus."}), 400
+
+    guild_name = next((g.get("name") for g in load_user_guilds(session.get("discord_id")) if g.get("id") == guild_id), "Discord Server")
+    guild_info = discord_bot_get(f"/guilds/{guild_id}?with_counts=true") or {}
+    member_count = guild_info.get("approximate_member_count") or guild_info.get("member_count") or "—"
+    username = session.get("username") or "Admin"
+
+    enabled = bool(payload.get("enabled", 1))
+    content = replace_discord_vars(str(payload.get("content") or ""), guild_name, username, member_count).strip()
+    title = replace_discord_vars(str(payload.get("title") or ""), guild_name, username, member_count).strip()
+    desc = replace_discord_vars(str(payload.get("description") or ""), guild_name, username, member_count).strip()
+    footer = replace_discord_vars(str(payload.get("footer") or ""), guild_name, username, member_count).strip()
+    image = str(payload.get("image") or "").strip()
+    color_hex = str(payload.get("color") or "#9b8cff").lstrip("#")
+    try:
+        color_int = int(color_hex[:6], 16)
+    except ValueError:
+        color_int = 0x9B8CFF
+
+    msg_body = {}
+    if content:
+        msg_body["content"] = content[:2000]
+
+    if enabled:
+        embed_obj = {"color": color_int}
+        if title:
+            embed_obj["title"] = title[:256]
+        if desc:
+            embed_obj["description"] = desc[:4000]
+        if footer:
+            embed_obj["footer"] = {"text": footer[:2048]}
+        if image.startswith(("http://", "https://")):
+            embed_obj["image"] = {"url": image[:1000]}
+        msg_body["embeds"] = [embed_obj]
+
+    if not msg_body.get("content") and not msg_body.get("embeds"):
+        return jsonify({"error": "Nachricht oder Embed ist leer – bitte Text eingeben."}), 400
+
+    res, err = discord_bot_request("POST", f"/channels/{channel_id}/messages", msg_body)
+    if err:
+        return jsonify({"error": f"Konnte Embed nicht senden: {err}"}), 502
+
+    return jsonify({"ok": True, "message_id": (res or {}).get("id")})
 
 
 DASHBOARD_HTML = """<!doctype html>
@@ -597,7 +715,9 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 
 .button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 16px;border:1px solid transparent;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;transition:.15s}
 .button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .button.secondary{border-color:var(--line);background:rgba(255,255,255,.05);color:#d5d9e3}
+.button.send-btn{border-color:rgba(88,214,164,.45);background:linear-gradient(135deg,#28a87b,#1b7a59);color:#fff}
 
 .overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:18px}
 .kpi-card{
@@ -698,8 +818,8 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 .field textarea{min-height:82px;resize:vertical}
 .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(155,140,255,.18)}
 
-.ch-picker{position:relative}
-.ch-trigger{
+.ch-picker,.role-picker{position:relative}
+.ch-trigger,.role-trigger{
   width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 13px;
   border:1px solid var(--line);border-radius:11px;
   background:linear-gradient(180deg,rgba(18,22,34,.72),rgba(13,16,25,.68));
@@ -707,29 +827,30 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
   -webkit-backdrop-filter:blur(12px);
   color:#edf0f7;cursor:pointer;text-align:left;transition:.15s
 }
-.ch-trigger:hover{border-color:rgba(155,140,255,.5);background:rgba(22,27,41,.78)}
-.ch-trigger.open{border-color:var(--accent);box-shadow:0 0 0 3px rgba(155,140,255,.18)}
-.ch-trigger-left{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+.ch-trigger:hover,.role-trigger:hover{border-color:rgba(155,140,255,.5);background:rgba(22,27,41,.78)}
+.ch-trigger.open,.role-trigger.open{border-color:var(--accent);box-shadow:0 0 0 3px rgba(155,140,255,.18)}
+.ch-trigger-left,.role-trigger-left{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
 .ch-hash{width:24px;height:24px;border-radius:7px;background:rgba(155,140,255,.16);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:13px;flex-shrink:0}
-.ch-trigger.empty .ch-hash{background:rgba(255,255,255,.06);color:var(--muted)}
-.ch-name{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ch-trigger.empty .ch-name{color:var(--muted);font-weight:500}
+.role-dot{width:12px;height:12px;border-radius:50%;background:var(--accent);flex-shrink:0;box-shadow:0 0 8px rgba(155,140,255,.4)}
+.ch-trigger.empty .ch-hash,.role-trigger.empty .role-dot{background:rgba(255,255,255,.15);color:var(--muted);box-shadow:none}
+.ch-name,.role-name{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-trigger.empty .ch-name,.role-trigger.empty .role-name{color:var(--muted);font-weight:500}
 .ch-cat-badge{padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.06);color:var(--muted);font-size:10px;font-weight:600;white-space:nowrap}
-.ch-arrow{color:var(--muted);font-size:12px;transition:transform .15s}
-.ch-trigger.open .ch-arrow{transform:rotate(180deg)}
+.ch-arrow,.role-arrow{color:var(--muted);font-size:12px;transition:transform .15s}
+.ch-trigger.open .ch-arrow,.role-trigger.open .role-arrow{transform:rotate(180deg)}
 
-.ch-dropdown{position:absolute;z-index:35;top:calc(100% + 6px);left:0;right:0;border:1px solid rgba(155,140,255,.35);border-radius:13px;background:rgba(20,24,38,.94);backdrop-filter:blur(20px);box-shadow:0 20px 45px rgba(0,0,0,.72);overflow:hidden;animation:popIn .12s ease}
+.ch-dropdown,.role-dropdown{position:absolute;z-index:35;top:calc(100% + 6px);left:0;right:0;border:1px solid rgba(155,140,255,.35);border-radius:13px;background:rgba(20,24,38,.94);backdrop-filter:blur(20px);box-shadow:0 20px 45px rgba(0,0,0,.72);overflow:hidden;animation:popIn .12s ease}
 @keyframes popIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
-.ch-search-box{padding:9px;border-bottom:1px solid var(--line);background:rgba(16,19,29,.8)}
-.ch-search-box input{width:100%;min-height:34px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(11,13,20,.85);color:var(--text);font-size:12px}
-.ch-list{max-height:230px;overflow-y:auto;padding:6px}
-.ch-list::-webkit-scrollbar{width:5px}
-.ch-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:8px}
+.ch-search-box,.role-search-box{padding:9px;border-bottom:1px solid var(--line);background:rgba(16,19,29,.8)}
+.ch-search-box input,.role-search-box input{width:100%;min-height:34px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(11,13,20,.85);color:var(--text);font-size:12px}
+.ch-list,.role-list{max-height:230px;overflow-y:auto;padding:6px}
+.ch-list::-webkit-scrollbar,.role-list::-webkit-scrollbar{width:5px}
+.ch-list::-webkit-scrollbar-thumb,.role-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:8px}
 .ch-group-label{padding:7px 9px 4px;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#7c859e}
-.ch-option{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#d6dae6;cursor:pointer;text-align:left;font-size:12.5px;transition:.1s}
-.ch-option:hover{background:rgba(155,140,255,.16);color:#fff}
-.ch-option.selected{background:rgba(155,140,255,.24);color:#fff;font-weight:700}
-.ch-option-left{display:flex;align-items:center;gap:8px;min-width:0}
+.ch-option,.role-option{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#d6dae6;cursor:pointer;text-align:left;font-size:12.5px;transition:.1s}
+.ch-option:hover,.role-option:hover{background:rgba(155,140,255,.16);color:#fff}
+.ch-option.selected,.role-option.selected{background:rgba(155,140,255,.24);color:#fff;font-weight:700}
+.ch-option-left,.role-option-left{display:flex;align-items:center;gap:8px;min-width:0}
 .ch-option-hash{color:var(--muted);font-weight:800}
 .ch-option.selected .ch-option-hash{color:var(--accent)}
 .ch-check{color:var(--green);font-weight:800;font-size:12px}
@@ -737,8 +858,9 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 
 .embed-builder-wrap{margin-top:24px;padding-top:22px;border-top:1px solid var(--line)}
 .embed-builder-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
-.embed-builder-title{display:flex;align-items:center;gap:9px;font-size:14.5px;font-weight:800}
+.embed-builder-title{display:flex;align-items:center;gap:9px;font-size:14.5px;font-weight:800;flex-wrap:wrap}
 .embed-badge{padding:3px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent);font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase}
+.embed-actions-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .embed-toggle-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);cursor:pointer}
 .embed-toggle-row input{accent-color:var(--accent);width:16px;height:16px;cursor:pointer}
 
@@ -997,6 +1119,21 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
                       <div class="ch-list"></div>
                     </div>
                   </div>
+                {% elif kind == 'role' %}
+                  <div class="role-picker" data-field="{{ key }}">
+                    <input type="hidden" id="{{ key }}" name="{{ key }}" value="">
+                    <button type="button" class="role-trigger empty" aria-expanded="false">
+                      <span class="role-trigger-left">
+                        <span class="role-dot"></span>
+                        <span class="role-name">Rolle auswählen…</span>
+                      </span>
+                      <span class="role-arrow">▾</span>
+                    </button>
+                    <div class="role-dropdown" hidden>
+                      <div class="role-search-box"><input type="search" class="role-search" placeholder="Rolle suchen…"></div>
+                      <div class="role-list"></div>
+                    </div>
+                  </div>
                 {% elif kind == 'toggle' %}
                   <select id="{{ key }}" name="{{ key }}"><option value="0">Deaktiviert</option><option value="1">Aktiviert</option></select>
                 {% elif kind == 'textarea' %}
@@ -1010,17 +1147,20 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
               {% endfor %}
             </div>
 
-            <div class="embed-builder-wrap" data-embed-module="{{ group['id'] }}">
+            <div class="embed-builder-wrap" data-embed-module="{{ group['id'] }}" data-module-title="{{ group['title'] }}">
               <div class="embed-builder-head">
                 <div class="embed-builder-title">
                   <span class="role-svg-badge" data-role-icon="embed"></span>
                   <span>Discord Nachrichten & Embed Editor</span>
                   <span class="embed-badge">Live Vorschau</span>
                 </div>
-                <label class="embed-toggle-row">
-                  <input type="checkbox" class="eb-enabled" checked>
-                  <span>Als Embed senden</span>
-                </label>
+                <div class="embed-actions-top">
+                  <label class="embed-toggle-row">
+                    <input type="checkbox" class="eb-enabled" checked>
+                    <span>Als Embed senden</span>
+                  </label>
+                  <button type="button" class="button send-btn send-embed-btn">Embed schicken</button>
+                </div>
               </div>
 
               <div class="embed-grid">
@@ -1114,6 +1254,8 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 const FIELD_GROUPS={{ field_groups_json|safe }};
 const CURRENT_USER={{ (username if logged_in else "Gast")|tojson }};
 const DEFAULT_CHANNEL_FIELDS=['mod_log_channel_id','welcome_channel_id','leave_channel_id','honeypot_channel_id','captcha_channel_id','afk_channel_id','suggestion_channel_id','application_channel_id','giveaway_channel_id','feedback_channel_id','stats_channel_id','backup_channel_id','team_history_channel_id'];
+const DEFAULT_ROLE_FIELDS=['support_ping_role_id','ticket_support_role_id','verification_role_id','autorole_id','voice_role_id'];
+const MODULE_PRIMARY_CHANNEL={welcome:'welcome_channel_id',support:'feedback_channel_id',tickets:null,moderation:'mod_log_channel_id',verification:'captcha_channel_id',private:'team_history_channel_id',stats:'stats_channel_id',rewards:null,news:'application_channel_id',backup:'backup_channel_id'};
 
 (function buildRotatingGlobe(){
   const container=document.getElementById('rotating-globe');
@@ -1211,9 +1353,9 @@ function renderStaticRoleIcons(){
 renderStaticRoleIcons();
 
 const toastEl=document.getElementById('toast');
-let toastTimer,guilds=[],guildChannels=[],selectedGuild=null,currentSettings={},activeSubView='servers',activeModuleId=null;
+let toastTimer,guilds=[],guildChannels=[],guildRoles=[],selectedGuild=null,currentSettings={},activeSubView='servers',activeModuleId=null;
 
-function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2800)}
+function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),3000)}
 function statusPill(textId,dotId,text,state='ok'){document.getElementById(textId).textContent=text;document.getElementById(dotId).className='pill-dot'+(state==='ok'?'':` ${state}`)}
 async function api(url,options={}){const r=await fetch(url,options);let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||d.message||`HTTP ${r.status}`);return d}
 function iconUrl(g){return g.icon?`https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=128`:null}
@@ -1231,14 +1373,26 @@ function avatarNode(g){
 function closeServerMenu(){document.getElementById('server-control').classList.remove('open');document.getElementById('server-menu').hidden=true;document.getElementById('server-toggle').setAttribute('aria-expanded','false')}
 function openServerMenu(){const m=document.getElementById('server-menu');m.hidden=!m.hidden;document.getElementById('server-control').classList.toggle('open',!m.hidden);document.getElementById('server-toggle').setAttribute('aria-expanded',String(!m.hidden))}
 
-function closeAllChannelPickers(except=null){
-  document.querySelectorAll('.ch-picker').forEach(p=>{
+function closePickers(except=null){
+  document.querySelectorAll('.ch-picker, .role-picker').forEach(p=>{
     if(p===except)return;
-    p.querySelector('.ch-dropdown').hidden=true;
-    const trig=p.querySelector('.ch-trigger');
+    p.querySelector('.ch-dropdown, .role-dropdown').hidden=true;
+    const trig=p.querySelector('.ch-trigger, .role-trigger');
     trig.classList.remove('open');
     trig.setAttribute('aria-expanded','false');
   });
+}
+
+function getTargetChannelIdForModule(moduleId){
+  const modSec=document.querySelector(`.module-fields[data-module="${moduleId}"]`);
+  if(!modSec)return '';
+  const primaryField=MODULE_PRIMARY_CHANNEL[moduleId];
+  if(primaryField){
+    const inp=modSec.querySelector(`input[name="${primaryField}"]`);
+    if(inp && inp.value)return inp.value;
+  }
+  const anyCh=modSec.querySelector('.ch-picker input[type="hidden"]');
+  return anyCh && anyCh.value ? anyCh.value : '';
 }
 
 function setChannelPickerValue(picker,channelId){
@@ -1276,7 +1430,7 @@ function renderChannelDropdownList(picker,query=''){
   clearBtn.innerHTML='<span class="ch-option-left"><span class="ch-option-hash">✕</span><span>Kein Kanal festgelegt</span></span>';
   clearBtn.addEventListener('click',()=>{
     setChannelPickerValue(picker,'');
-    closeAllChannelPickers();
+    closePickers();
   });
   list.append(clearBtn);
 
@@ -1309,7 +1463,71 @@ function renderChannelDropdownList(picker,query=''){
     opt.addEventListener('click',()=>{
       setChannelPickerValue(picker,c.id);
       renderChannelDropdownList(picker,picker.querySelector('.ch-search').value);
-      closeAllChannelPickers();
+      closePickers();
+    });
+    list.append(opt);
+  }
+}
+
+function setRolePickerValue(picker,roleId){
+  const input=picker.querySelector('input[type="hidden"]');
+  const trigger=picker.querySelector('.role-trigger');
+  const nameEl=picker.querySelector('.role-name');
+  const dotEl=picker.querySelector('.role-dot');
+  input.value=roleId||'';
+
+  const found=guildRoles.find(r=>String(r.id)===String(roleId));
+  if(found){
+    trigger.classList.remove('empty');
+    nameEl.textContent=found.name;
+    dotEl.style.background=found.color||'#9b8cff';
+  }else if(roleId){
+    trigger.classList.remove('empty');
+    nameEl.textContent=`Rolle (${roleId})`;
+    dotEl.style.background='#9b8cff';
+  }else{
+    trigger.classList.add('empty');
+    nameEl.textContent='Rolle auswählen…';
+    dotEl.style.background='';
+  }
+}
+
+function renderRoleDropdownList(picker,query=''){
+  const list=picker.querySelector('.role-list');
+  const currentVal=picker.querySelector('input[type="hidden"]').value;
+  list.replaceChildren();
+
+  const clearBtn=document.createElement('button');
+  clearBtn.type='button';
+  clearBtn.className='role-option ch-clear';
+  clearBtn.innerHTML='<span class="role-option-left"><span class="ch-option-hash">✕</span><span>Keine Rolle festgelegt</span></span>';
+  clearBtn.addEventListener('click',()=>{
+    setRolePickerValue(picker,'');
+    closePickers();
+  });
+  list.append(clearBtn);
+
+  const q=query.trim().toLowerCase();
+  const filtered=guildRoles.filter(r=>!q || r.name.toLowerCase().includes(q));
+
+  if(!filtered.length){
+    const empty=document.createElement('div');
+    empty.style.cssText='padding:12px;text-align:center;color:var(--muted);font-size:12px';
+    empty.textContent=guildRoles.length?'Keine passende Rolle gefunden.':'Keine Serverrollen geladen.';
+    list.append(empty);
+    return;
+  }
+
+  for(const r of filtered){
+    const opt=document.createElement('button');
+    opt.type='button';
+    const isSel=String(r.id)===String(currentVal);
+    opt.className='role-option'+(isSel?' selected':'');
+    opt.innerHTML=`<span class="role-option-left"><span class="role-dot" style="background:${r.color}"></span><span>${r.name}</span></span>${isSel?'<span class="ch-check">✓</span>':''}`;
+    opt.addEventListener('click',()=>{
+      setRolePickerValue(picker,r.id);
+      renderRoleDropdownList(picker,picker.querySelector('.role-search').value);
+      closePickers();
     });
     list.append(opt);
   }
@@ -1319,11 +1537,10 @@ document.querySelectorAll('.ch-picker').forEach(picker=>{
   const trigger=picker.querySelector('.ch-trigger');
   const dropdown=picker.querySelector('.ch-dropdown');
   const search=picker.querySelector('.ch-search');
-
   trigger.addEventListener('click',e=>{
     e.stopPropagation();
     const opening=dropdown.hidden;
-    closeAllChannelPickers(picker);
+    closePickers(picker);
     dropdown.hidden=!opening;
     trigger.classList.toggle('open',opening);
     trigger.setAttribute('aria-expanded',String(opening));
@@ -1337,9 +1554,30 @@ document.querySelectorAll('.ch-picker').forEach(picker=>{
   dropdown.addEventListener('click',e=>e.stopPropagation());
 });
 
+document.querySelectorAll('.role-picker').forEach(picker=>{
+  const trigger=picker.querySelector('.role-trigger');
+  const dropdown=picker.querySelector('.role-dropdown');
+  const search=picker.querySelector('.role-search');
+  trigger.addEventListener('click',e=>{
+    e.stopPropagation();
+    const opening=dropdown.hidden;
+    closePickers(picker);
+    dropdown.hidden=!opening;
+    trigger.classList.toggle('open',opening);
+    trigger.setAttribute('aria-expanded',String(opening));
+    if(opening){
+      search.value='';
+      renderRoleDropdownList(picker,'');
+      setTimeout(()=>search.focus(),20);
+    }
+  });
+  search.addEventListener('input',()=>renderRoleDropdownList(picker,search.value));
+  dropdown.addEventListener('click',e=>e.stopPropagation());
+});
+
 document.addEventListener('click',e=>{
   if(!document.getElementById('server-control').contains(e.target))closeServerMenu();
-  closeAllChannelPickers();
+  closePickers();
 });
 
 function formatDiscordVars(text){
@@ -1356,10 +1594,10 @@ function updatePreviewChannelName(){
   if(!activeModuleId)return;
   const modSec=document.querySelector(`.module-fields[data-module="${activeModuleId}"]`);
   if(!modSec)return;
-  const firstPicker=modSec.querySelector('.ch-picker input[type="hidden"]');
   const label=modSec.querySelector('.dc-preview-channel');
   if(!label)return;
-  const found=firstPicker?guildChannels.find(c=>String(c.id)===String(firstPicker.value)):null;
+  const targetId=getTargetChannelIdForModule(activeModuleId);
+  const found=targetId?guildChannels.find(c=>String(c.id)===String(targetId)):null;
   label.textContent=found?`#${found.name}`:'#vorschau';
 }
 
@@ -1432,6 +1670,46 @@ document.querySelectorAll('.embed-builder-wrap').forEach(wrap=>{
       target.focus();
     });
   });
+
+  const sendBtn=wrap.querySelector('.send-embed-btn');
+  if(sendBtn){
+    sendBtn.addEventListener('click',async()=>{
+      if(!selectedGuild)return;
+      const modId=wrap.dataset.embedModule;
+      const targetCh=getTargetChannelIdForModule(modId);
+      if(!targetCh){
+        toast('Bitte zuerst oben im Modul einen Kanal auswählen.');
+        return;
+      }
+      sendBtn.disabled=true;
+      const oldTxt=sendBtn.textContent;
+      sendBtn.textContent='Wird gesendet…';
+      try{
+        await api(`/api/guilds/${encodeURIComponent(selectedGuild.id)}/send-embed`,{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({
+            channel_id:targetCh,
+            module_title:wrap.dataset.moduleTitle||modId,
+            enabled:wrap.querySelector('.eb-enabled').checked?1:0,
+            content:wrap.querySelector('.eb-content').value,
+            title:wrap.querySelector('.eb-title').value,
+            color:wrap.querySelector('.eb-color').value,
+            description:wrap.querySelector('.eb-desc').value,
+            footer:wrap.querySelector('.eb-footer').value,
+            image:wrap.querySelector('.eb-image').value,
+          }),
+        });
+        toast('Embed direkt auf Discord geschickt.');
+      }catch(err){
+        toast('Senden fehlgeschlagen: '+err.message);
+      }finally{
+        sendBtn.disabled=false;
+        sendBtn.textContent=oldTxt;
+      }
+    });
+  }
+
   syncEmbedPreview(wrap);
 });
 
@@ -1473,7 +1751,7 @@ function isModuleConfigured(group,settings){
   return group.fields.some(([key,,kind])=>{
     const val=settings[key];
     if(kind==='toggle')return Number(val)===1;
-    if(kind==='channel'||kind==='text')return Boolean(val&&String(val).trim());
+    if(kind==='channel'||kind==='role'||kind==='text')return Boolean(val&&String(val).trim());
     return false;
   });
 }
@@ -1680,11 +1958,13 @@ async function loadOverview(guildId){
 
 async function loadSettings(guildId){
   try{
-    const [channelsData,settingsData]=await Promise.all([
+    const [channelsData,rolesData,settingsData]=await Promise.all([
       api(`/api/guilds/${encodeURIComponent(guildId)}/channels`),
+      api(`/api/guilds/${encodeURIComponent(guildId)}/roles`),
       api(`/api/guilds/${encodeURIComponent(guildId)}/settings`)
     ]);
     guildChannels=channelsData.channels||[];
+    guildRoles=rolesData.roles||[];
     const settings=settingsData.settings||{};
     currentSettings=settings;
 
@@ -1693,8 +1973,15 @@ async function loadSettings(guildId){
       setChannelPickerValue(picker,settings[key]||'');
     });
 
+    document.querySelectorAll('.role-picker').forEach(picker=>{
+      const key=picker.dataset.field;
+      setRolePickerValue(picker,settings[key]||'');
+    });
+
     document.querySelectorAll('#guild-settings [name]').forEach(el=>{
-      if(!DEFAULT_CHANNEL_FIELDS.includes(el.name))el.value=settings[el.name]??'';
+      if(!DEFAULT_CHANNEL_FIELDS.includes(el.name) && !DEFAULT_ROLE_FIELDS.includes(el.name)){
+        el.value=settings[el.name]??'';
+      }
     });
 
     applyModuleEmbeds(settings.module_embeds);
