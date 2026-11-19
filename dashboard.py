@@ -1424,4 +1424,7 @@ function updateOverviewStats(){
   for(const [cat,info] of Object.entries(catMap)){
     const div=document.createElement('div');
     div.className='cat-pill';
-    div.innerHTML=`<span>${cat}</span><strong>${info.
+    div.innerHTML=`<span>${cat}</span><strong>${info.active}/${info.total}</strong>';
+    grid.append(div);
+    }
+  }
