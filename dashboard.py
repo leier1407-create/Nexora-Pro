@@ -784,15 +784,15 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 .dc-time{font-size:11.5px;color:#949ba4}
 .dc-content{font-size:14px;line-height:1.38;color:#dbdee1;white-space:pre-wrap;word-break:break-word;margin-bottom:6px}
 .dc-mention{background:rgba(88,101,242,.3);color:#c9cdfb;padding:0 3px;border-radius:3px;font-weight:500}
-.dc-embed{display:flex;max-width:460px;background:#2b2d31;border-radius:4px;border-left:4px solid #9b8cff;padding:12px 14px;gap:12px}
+.dc-embed{display:flex;max-width:460px;background:#24262b;border-radius:12px;border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 22px rgba(0,0,0,.28);padding:14px 16px;gap:12px}
 .dc-embed-inner{min-width:0;flex:1}
-.dc-embed-author{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#f2f3f5;margin-bottom:6px}
-.dc-embed-author-icon{display:inline-flex;align-items:center;justify-content:center;color:#c6bcff}
-.dc-embed-author-icon svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2}
-.dc-embed-title{font-size:15px;font-weight:700;color:#fff;margin-bottom:6px;word-break:break-word}
-.dc-embed-desc{font-size:13.5px;line-height:1.38;color:#dbdee1;white-space:pre-wrap;word-break:break-word}
-.dc-embed-image{margin-top:12px;max-width:100%;max-height:180px;border-radius:4px;object-fit:cover;display:block}
-.dc-embed-footer{margin-top:10px;font-size:11.5px;color:#949ba4;display:flex;align-items:center;gap:6px}
+.dc-embed-author{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:700;color:#ffffff;margin-bottom:8px}
+.dc-embed-author-icon{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:rgba(155,140,255,.22);color:#d0c6ff}
+.dc-embed-author-icon svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.2}
+.dc-embed-title{font-size:14.5px;font-weight:700;color:#f2f3f5;margin-bottom:6px;word-break:break-word}
+.dc-embed-desc{font-size:13.5px;line-height:1.42;color:#dbdee1;white-space:pre-wrap;word-break:break-word}
+.dc-embed-image{margin-top:12px;max-width:100%;max-height:180px;border-radius:8px;object-fit:cover;display:block}
+.dc-embed-footer{margin-top:10px;font-size:11.5px;color:#949ba4}
 
 .save-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
 #save-message,#guild-message{min-height:16px;color:var(--muted);font-size:12px}
@@ -1057,7 +1057,7 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
                   <div class="embed-row-2" style="grid-template-columns:1fr 1fr">
                     <div class="embed-field">
                       <label>Footer Text</label>
-                      <input type="text" class="eb-footer" placeholder="z. B. Nexora • Automatische Nachricht">
+                      <input type="text" class="eb-footer" placeholder="Leer lassen für keinen Footer">
                     </div>
                     <div class="embed-field">
                       <label>Thumbnail / Bild URL (Optional)</label>
@@ -1084,12 +1084,12 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
                         <div class="dc-embed-inner">
                           <div class="dc-embed-author">
                             <span class="dc-embed-author-icon" data-embed-role-icon="{{ group['icon'] }}"></span>
-                            <span>Nexora • {{ group['title'] }}</span>
+                            <span class="dc-embed-author-text">{{ group['title'] }}</span>
                           </div>
-                          <div class="dc-embed-title"></div>
+                          <div class="dc-embed-title" hidden></div>
                           <div class="dc-embed-desc"></div>
                           <img class="dc-embed-image" alt="" hidden>
-                          <div class="dc-embed-footer"></div>
+                          <div class="dc-embed-footer" hidden></div>
                         </div>
                       </div>
                     </div>
@@ -1384,18 +1384,30 @@ function syncEmbedPreview(wrap){
 
   const embedBox=wrap.querySelector('.dc-embed');
   embedBox.hidden=!enabled;
-  embedBox.style.borderLeftColor=color;
+  embedBox.style.borderColor=color;
 
   const modId=wrap.dataset.embedModule;
   const group=FIELD_GROUPS.find(g=>g.id===modId);
-  const defaultTitle=group?group.title:'Nexora Nachricht';
   const defaultDesc=group?group.description:'Hier erscheint deine konfigurierte Nachricht auf Discord.';
 
-  wrap.querySelector('.dc-embed-title').innerHTML=formatDiscordVars(title.trim()||defaultTitle);
+  const titleEl=wrap.querySelector('.dc-embed-title');
+  if(title.trim()){
+    titleEl.hidden=false;
+    titleEl.innerHTML=formatDiscordVars(title.trim());
+  }else{
+    titleEl.hidden=true;
+  }
+
   wrap.querySelector('.dc-embed-desc').innerHTML=formatDiscordVars(desc.trim()||defaultDesc);
 
   const footerEl=wrap.querySelector('.dc-embed-footer');
-  footerEl.textContent=footer.trim()||(selectedGuild?`${selectedGuild.name} • Nexora`:'Nexora Bot');
+  if(footer.trim()){
+    footerEl.hidden=false;
+    footerEl.textContent=footer.trim();
+  }else{
+    footerEl.hidden=true;
+    footerEl.textContent='';
+  }
 
   const imgEl=wrap.querySelector('.dc-embed-image');
   if(image && (image.startsWith('http://')||image.startsWith('https://'))){
