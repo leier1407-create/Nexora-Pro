@@ -600,7 +600,7 @@ def send_guild_embed(guild_id):
         if effective_title:
             embed_obj["title"] = effective_title[:256]
         if icon_url:
-            embed_obj["author"] = {"name": "Nexora", "icon_url": icon_url}
+            embed_obj["author"] = {"name": "Solis", "icon_url": icon_url}
         if desc:
             embed_obj["description"] = desc[:4000]
         if footer:
@@ -623,7 +623,7 @@ def send_guild_embed(guild_id):
 
 
 DASHBOARD_HTML = """<!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#040507"><title>Nexora | Dashboard</title>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#040507"><title>Solis | Dashboard</title>
 <style>
 :root{
   color-scheme:dark;
@@ -971,7 +971,7 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 
 <div class="layout">
   <aside class="sidebar">
-    <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">N</span><span>Nexora</span></a>
+    <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">S</span><span>Solis</span></a>
 
     <div class="server-control" id="server-control">
       <button class="server-toggle" id="server-toggle" type="button" aria-expanded="false">
@@ -1008,10 +1008,10 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
       <button class="nav-btn" id="sidebar-back-servers" type="button" hidden><span class="role-svg-badge" data-role-icon="back"></span><span>Zurück zu den Servern</span></button>
       {% if logged_in %}<a class="nav-btn" href="{{ url_for('logout') }}"><span class="role-svg-badge" data-role-icon="logout"></span><span>Abmelden</span></a>{% endif %}
       <div class="profile">
-        <div class="profile-avatar">{% if logged_in %}{{ username[:1]|upper }}{% else %}N{% endif %}</div>
+        <div class="profile-avatar">{% if logged_in %}{{ username[:1]|upper }}{% else %}S{% endif %}</div>
         <div class="profile-info">
           <div class="profile-name">{% if logged_in %}{{ username }}{% else %}<a href="{{ url_for('login') }}">Mit Discord anmelden</a>{% endif %}</div>
-          <div class="profile-sub">Nexora Control Center</div>
+          <div class="profile-sub">Solis Control Center</div>
         </div>
       </div>
     </div>
@@ -1028,7 +1028,7 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
     <div class="content">
       <section class="page-head">
         <div>
-          <div class="eyebrow" id="page-eyebrow">Nexora Control Center</div>
+          <div class="eyebrow" id="page-eyebrow">Solis Control Center</div>
           <h1 id="page-title">Willkommen zurück, {{ username if logged_in else 'Gast' }}.</h1>
           <p class="subtitle" id="page-subtitle">Wähle einen Server, um seine Module und Einstellungen zu verwalten.</p>
         </div>
@@ -1077,7 +1077,7 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
             <span class="role-svg-badge lg" data-role-icon="bot"></span>
             <div>
               <div style="font-size:12px;color:#c5b8ff;font-weight:700">Bot-Verbindung</div>
-              <div style="font-size:16px;font-weight:800;margin-top:2px" id="bot-status-banner">Nexora ist bereit für diesen Server</div>
+              <div style="font-size:16px;font-weight:800;margin-top:2px" id="bot-status-banner">Solis ist bereit für diesen Server</div>
             </div>
           </div>
           <button class="button" type="button" id="overview-open-modules-btn">Module konfigurieren →</button>
@@ -1250,10 +1250,10 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
                     <span class="dc-preview-channel">#vorschau</span>
                   </div>
                   <div class="dc-msg">
-                    <div class="dc-avatar">N</div>
+                    <div class="dc-avatar">S</div>
                     <div class="dc-body">
                       <div class="dc-header">
-                        <span class="dc-bot-name">Nexora</span>
+                        <span class="dc-bot-name">Solis</span>
                         <span class="dc-bot-tag">APP</span>
                         <span class="dc-time">Heute um 02:43 Uhr</span>
                       </div>
@@ -1803,7 +1803,7 @@ function switchSubView(view,moduleId=null){
   renderSidebarModules(document.getElementById('module-search').value);
 
   if(view==='servers'){
-    document.getElementById('page-eyebrow').textContent='Nexora Control Center';
+    document.getElementById('page-eyebrow').textContent='Solis Control Center';
     document.getElementById('page-title').textContent=`Willkommen zurück, ${CURRENT_USER}.`;
     document.getElementById('page-subtitle').textContent=`Du verwaltest ${guilds.length} Server`;
     document.getElementById('breadcrumb-title').textContent='Serverauswahl';
@@ -1927,7 +1927,7 @@ async function loadOverview(guildId){
     document.getElementById('kpi-channels').textContent=d.channels;
     document.getElementById('kpi-cat-badge').textContent=`${d.categories||0} Kategorien`;
     document.getElementById('kpi-roles').textContent=d.roles;
-    document.getElementById('bot-status-banner').textContent=d.bot_in_guild?'Nexora ist aktiv auf diesem Server verbunden':'Bot ist noch nicht auf diesem Server eingeladen';
+    document.getElementById('bot-status-banner').textContent=d.bot_in_guild?'Solis ist aktiv auf diesem Server verbunden':'Bot ist noch nicht auf diesem Server eingeladen';
   }catch(e){
     document.getElementById('kpi-members').textContent='—';
     document.getElementById('kpi-channels').textContent='—';
