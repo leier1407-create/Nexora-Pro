@@ -3,6 +3,7 @@ import json
 import os
 import secrets
 import sqlite3
+import time
 import traceback
 from functools import wraps
 from urllib.parse import urlencode
@@ -145,6 +146,13 @@ def ensure_db():
             spam_limit INTEGER NOT NULL DEFAULT 5, spam_window_seconds INTEGER NOT NULL DEFAULT 8)""")
         conn.execute("CREATE TABLE IF NOT EXISTS guild_config (guild_id TEXT PRIMARY KEY, config_json TEXT NOT NULL DEFAULT '{}')")
         conn.execute("CREATE TABLE IF NOT EXISTS user_guilds (discord_id TEXT PRIMARY KEY, guilds_json TEXT NOT NULL DEFAULT '[]')")
+        conn.execute("""CREATE TABLE IF NOT EXISTS member_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            guild_id TEXT NOT NULL,
+            event_type TEXT NOT NULL CHECK(event_type IN ('join', 'leave')),
+            created_at INTEGER NOT NULL
+        )""")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_member_events_guild_time ON member_events(guild_id, event_type, created_at)")
 
 
 ensure_db()
@@ -279,7 +287,7 @@ def fetch_guild_roles(guild_id):
         if r.get("managed"):
             continue
         color_int = int(r.get("color") or 0)
-        color_hex = f"#{color_int:06x}" if color_int > 0 else "#9b8cff"
+        color_hex = f"#{color_int:06x}" if color_int > 0 else "#22d3ee"
         roles.append({
             "id": str(r["id"]),
             "name": r.get("name", "Rolle"),
@@ -356,16 +364,16 @@ def build_icon_png(icon_name):
         from PIL import Image, ImageDraw
     except ImportError:
         return None
-    img = Image.new("RGBA", (64, 64), (42, 36, 78, 255))
+    img = Image.new("RGBA", (64, 64), (10, 28, 36, 255))
     draw = ImageDraw.Draw(img)
-    draw.rounded_rectangle([4, 4, 60, 60], radius=16, fill=(118, 98, 232, 255), outline=(198, 188, 255, 255), width=2)
+    draw.rounded_rectangle([4, 4, 60, 60], radius=16, fill=(14, 148, 136, 255), outline=(103, 232, 249, 255), width=2)
     fg = (255, 255, 255, 255)
     if icon_name == "verification":
-        draw.polygon([(32, 14), (48, 20), (48, 34), (32, 50), (16, 34), (16, 20)], fill=(155, 140, 255, 255), outline=fg)
+        draw.polygon([(32, 14), (48, 20), (48, 34), (32, 50), (16, 34), (16, 20)], fill=(34, 211, 238, 255), outline=fg)
         draw.line([(25, 32), (30, 37), (40, 27)], fill=fg, width=4)
     elif icon_name == "moderation":
         draw.line([(20, 44), (44, 20)], fill=fg, width=5)
-        draw.line([(26, 18), (46, 38)], fill=(208, 198, 255, 255), width=4)
+        draw.line([(26, 18), (46, 38)], fill=(165, 243, 252, 255), width=4)
     elif icon_name == "tickets":
         draw.rounded_rectangle([14, 20, 50, 44], radius=6, outline=fg, width=3)
         draw.line([(32, 22), (32, 42)], fill=fg, width=2)
@@ -379,7 +387,7 @@ def build_icon_png(icon_name):
         draw.rectangle([40, 18, 46, 46], fill=fg)
     else:
         draw.ellipse([20, 20, 44, 44], outline=fg, width=4)
-        draw.ellipse([28, 28, 36, 36], fill=(208, 198, 255, 255))
+        draw.ellipse([28, 28, 36, 36], fill=(165, 243, 252, 255))
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()
@@ -409,7 +417,7 @@ def serve_root_media(asset_name):
 
 @app.errorhandler(Exception)
 def handle_exception(e):
-    return f"<pre style='background:#0d0f17;color:#ff858e;padding:20px;font-family:monospace'>{traceback.format_exc()}</pre>", 500
+    return f"<pre style='background:#050b0e;color:#67e8f9;padding:20px;font-family:monospace'>{traceback.format_exc()}</pre>", 500
 
 
 @app.route("/")
@@ -556,6 +564,27 @@ def api_guild_roles(guild_id):
     return no_cache_json({"roles": roles})
 
 
+@app.route("/api/guilds/<guild_id>/member-event", methods=["POST"])
+def record_member_event(guild_id):
+    auth_header = request.headers.get("Authorization", "")
+    bot_token = get_bot_token()
+    if not bot_token or auth_header != f"Bot {bot_token}":
+        abort(401, "Nicht autorisiert.")
+    if not guild_id.isdecimal():
+        abort(400, "Ungültige Server-ID.")
+    payload = request.get_json(silent=True) or {}
+    event_type = str(payload.get("event_type") or "").strip().lower()
+    if event_type not in ("join", "leave"):
+        abort(400, "event_type muss 'join' oder 'leave' sein.")
+    with get_db_connection() as conn:
+        conn.execute(
+            "INSERT INTO member_events(guild_id, event_type, created_at) VALUES(?, ?, ?)",
+            (guild_id, event_type, int(time.time())),
+        )
+        conn.commit()
+    return no_cache_json({"ok": True})
+
+
 @app.route("/api/guilds/<guild_id>/overview")
 @require_login
 def guild_overview(guild_id):
@@ -572,6 +601,26 @@ def guild_overview(guild_id):
     text_channels = [c for c in channels_raw if isinstance(c, dict) and c.get("type") in (0, 2, 5)]
     categories = [c for c in channels_raw if isinstance(c, dict) and c.get("type") == 4]
 
+    now_ts = int(time.time())
+    week_ago = now_ts - (7 * 24 * 3600)
+    with get_db_connection() as conn:
+        joins_7d = conn.execute(
+            "SELECT COUNT(*) AS cnt FROM member_events WHERE guild_id=? AND event_type='join' AND created_at>=?",
+            (guild_id, week_ago),
+        ).fetchone()["cnt"]
+        leaves_7d = conn.execute(
+            "SELECT COUNT(*) AS cnt FROM member_events WHERE guild_id=? AND event_type='leave' AND created_at>=?",
+            (guild_id, week_ago),
+        ).fetchone()["cnt"]
+
+    numeric_members = member_count if isinstance(member_count, int) and member_count > 0 else None
+    if numeric_members:
+        join_pct = f"+{(joins_7d / numeric_members) * 100:.1f}%"
+        leave_pct = f"-{(leaves_7d / numeric_members) * 100:.1f}%"
+    else:
+        join_pct = f"+{joins_7d} (7T)" if joins_7d else "0.0%"
+        leave_pct = f"-{leaves_7d} (7T)" if leaves_7d else "0.0%"
+
     return no_cache_json({
         "name": guild_info.get("name"),
         "icon": guild_info.get("icon"),
@@ -580,6 +629,10 @@ def guild_overview(guild_id):
         "categories": len(categories) if channels_raw else 0,
         "roles": roles_count,
         "bot_in_guild": bool(guild_info),
+        "joins_7d": joins_7d,
+        "leaves_7d": leaves_7d,
+        "join_pct": join_pct,
+        "leave_pct": leave_pct,
     })
 
 
@@ -635,11 +688,11 @@ def send_guild_embed(guild_id):
     desc = replace_discord_vars(str(payload.get("description") or ""), guild_name, username, member_count).strip()
     footer = replace_discord_vars(str(payload.get("footer") or ""), guild_name, username, member_count).strip()
     image = str(payload.get("image") or "").strip()
-    color_hex = str(payload.get("color") or "#9b8cff").lstrip("#")
+    color_hex = str(payload.get("color") or "#22d3ee").lstrip("#")
     try:
         color_int = int(color_hex[:6], 16)
     except ValueError:
-        color_int = 0x9B8CFF
+        color_int = 0x22D3EE
 
     base_url = request.url_root.rstrip("/")
     icon_url = f"{base_url}/api/embed-icon/{icon_key}.png" if base_url.startswith("https://") else ""
@@ -677,25 +730,26 @@ def send_guild_embed(guild_id):
 
 
 DASHBOARD_HTML = """<!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#040507"><title>Solis | Dashboard</title>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#04090d"><title>Solis | Dashboard</title>
 <style>
 :root{
   color-scheme:dark;
-  --bg:#040507;
-  --sidebar:rgba(10,12,19,.74);
-  --panel:rgba(16,19,29,.70);
-  --panel-hover:rgba(24,28,42,.82);
-  --input:rgba(8,10,17,.76);
-  --line:rgba(255,255,255,.12);
-  --text:#f3f4f8;
-  --muted:#9aa3b8;
-  --accent:#9b8cff;
-  --accent2:#7060e6;
-  --accent-bright:#c6bcff;
-  --accent-soft:rgba(155,140,255,.18);
-  --green:#58d6a4;
-  --yellow:#f4c66a;
-  --red:#ff858e;
+  --bg:#04090d;
+  --sidebar:rgba(7,16,22,.82);
+  --panel:rgba(10,22,29,.78);
+  --panel-hover:rgba(15,32,42,.88);
+  --input:rgba(6,13,18,.82);
+  --line:rgba(34,211,238,.18);
+  --line-strong:rgba(34,211,238,.42);
+  --text:#effbfd;
+  --muted:#8bb2be;
+  --accent:#22d3ee;
+  --accent2:#0d9488;
+  --accent-bright:#67e8f9;
+  --accent-soft:rgba(34,211,238,.16);
+  --green:#34d399;
+  --yellow:#fbbf24;
+  --red:#fb7185;
   --radius:16px;
 }
 *{box-sizing:border-box}
@@ -707,13 +761,13 @@ a{color:inherit;text-decoration:none}
 .space-bg{
   position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
   background:
-    radial-gradient(circle at 22% 55%,rgba(88,108,165,.14),transparent 46%),
-    radial-gradient(circle at 78% 20%,rgba(123,104,238,.12),transparent 48%),
-    linear-gradient(180deg,#05060a 0%,#030407 100%);
+    radial-gradient(circle at 72% 14%,rgba(20,184,166,.22),transparent 42%),
+    radial-gradient(circle at 18% 72%,rgba(34,211,238,.14),transparent 48%),
+    linear-gradient(180deg,#050d12 0%,#03070a 100%);
 }
 .space-vignette{
   position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:linear-gradient(180deg,rgba(4,5,8,.62) 0%,rgba(4,5,8,.82) 100%);
+  background:linear-gradient(180deg,rgba(4,9,13,.45) 0%,rgba(4,9,13,.84) 100%);
 }
 
 .layout{position:relative;z-index:1;display:grid;grid-template-columns:265px minmax(0,1fr);min-height:100vh}
@@ -721,20 +775,20 @@ a{color:inherit;text-decoration:none}
 .role-svg-badge{
   width:28px;height:28px;border-radius:8px;
   display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
-  background:linear-gradient(145deg,rgba(168,150,255,.24),rgba(98,82,219,.14));
-  border:1px solid rgba(168,150,255,.36);
-  color:#d0c6ff;
-  box-shadow:0 3px 12px rgba(112,96,230,.24),inset 0 1px 0 rgba(255,255,255,.18);
+  background:linear-gradient(145deg,rgba(34,211,238,.22),rgba(13,148,136,.14));
+  border:1px solid rgba(34,211,238,.36);
+  color:#a5f3fc;
+  box-shadow:0 3px 12px rgba(13,148,136,.22),inset 0 1px 0 rgba(255,255,255,.16);
   transition:.15s;
 }
 .role-svg-badge svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .role-svg-badge.lg{width:34px;height:34px;border-radius:10px}
 .role-svg-badge.lg svg{width:18px;height:18px}
 .nav-btn:hover .role-svg-badge,.nav-btn.active .role-svg-badge{
-  background:linear-gradient(145deg,rgba(182,166,255,.36),rgba(112,96,230,.26));
-  border-color:rgba(198,188,255,.65);
+  background:linear-gradient(145deg,rgba(34,211,238,.34),rgba(13,148,136,.25));
+  border-color:rgba(103,232,249,.65);
   color:#ffffff;
-  box-shadow:0 0 14px rgba(155,140,255,.4);
+  box-shadow:0 0 14px rgba(34,211,238,.35);
 }
 
 .sidebar{
@@ -743,46 +797,45 @@ a{color:inherit;text-decoration:none}
   background:var(--sidebar);
   backdrop-filter:blur(20px) saturate(145%);
   -webkit-backdrop-filter:blur(20px) saturate(145%);
-  box-shadow:inset -1px 0 0 rgba(255,255,255,.05);
   display:flex;flex-direction:column;overflow-y:auto
 }
 .sidebar::-webkit-scrollbar{width:5px}
-.sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:10px}
+.sidebar::-webkit-scrollbar-thumb{background:rgba(34,211,238,.2);border-radius:10px}
 .brand{display:flex;align-items:center;gap:12px;padding:6px 10px 18px;font-size:20px;font-weight:850;letter-spacing:-.4px}
-.brand-mark{position:relative;width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,#b39cff,#6252db);font-weight:900;box-shadow:0 6px 20px rgba(117,100,229,.4);overflow:hidden}
+.brand-mark{position:relative;width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,#22d3ee,#0d9488);font-weight:900;box-shadow:0 6px 20px rgba(20,184,166,.35);overflow:hidden}
 .brand-mark img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 
 .server-control{position:relative;margin:0 4px 12px}
-.server-toggle{width:100%;display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.04);color:var(--text);cursor:pointer;text-align:left;transition:.15s}
-.server-toggle:hover{background:rgba(255,255,255,.07);border-color:rgba(155,140,255,.4)}
-.server-symbol{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:var(--accent-soft);color:#c1b6ff;font-weight:800;font-size:12px;overflow:hidden}
+.server-toggle{width:100%;display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.03);color:var(--text);cursor:pointer;text-align:left;transition:.15s}
+.server-toggle:hover{background:rgba(34,211,238,.08);border-color:var(--line-strong)}
+.server-symbol{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:var(--accent-soft);color:var(--accent-bright);font-weight:800;font-size:12px;overflow:hidden}
 .server-symbol img{width:100%;height:100%;object-fit:cover}
 .server-meta{min-width:0;flex:1}
 .server-meta small{display:block;color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.6px}
 .server-meta strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;margin-top:1px}
 .chevron{color:var(--muted);transition:transform .15s}
 .server-control.open .chevron{transform:rotate(180deg)}
-.server-menu{position:absolute;z-index:20;top:calc(100% + 6px);left:0;right:0;max-height:280px;overflow:auto;padding:5px;border:1px solid var(--line);border-radius:12px;background:rgba(20,24,38,.94);backdrop-filter:blur(18px);box-shadow:0 18px 38px rgba(0,0,0,.65)}
+.server-menu{position:absolute;z-index:20;top:calc(100% + 6px);left:0;right:0;max-height:280px;overflow:auto;padding:5px;border:1px solid var(--line-strong);border-radius:12px;background:rgba(9,21,28,.96);backdrop-filter:blur(18px);box-shadow:0 18px 38px rgba(0,0,0,.65)}
 .server-option{width:100%;display:flex;align-items:center;gap:9px;padding:8px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left;cursor:pointer;font-size:12px}
 .server-option:hover{background:var(--accent-soft)}
 .server-option img,.server-option .guild-fallback{width:26px;height:26px;border-radius:50%;object-fit:cover}
-.guild-fallback{display:grid;place-items:center;background:#292b38;color:#b9adff;font-size:10px;font-weight:800}
+.guild-fallback{display:grid;place-items:center;background:#10252e;color:var(--accent-bright);font-size:10px;font-weight:800}
 
 .sidebar-search{margin:0 4px 14px}
-.sidebar-search input{width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.04);color:var(--text);font-size:12px;outline:none}
-.sidebar-search input:focus{border-color:rgba(155,140,255,.55)}
+.sidebar-search input{width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.03);color:var(--text);font-size:12px;outline:none}
+.sidebar-search input:focus{border-color:var(--accent)}
 
-.nav-section-title{margin:14px 10px 6px;color:#8089a3;text-transform:uppercase;letter-spacing:1.1px;font-size:10px;font-weight:800}
+.nav-section-title{margin:14px 10px 6px;color:#6c93a1;text-transform:uppercase;letter-spacing:1.1px;font-size:10px;font-weight:800}
 .nav{display:grid;gap:4px}
-.nav-btn{width:100%;display:flex;align-items:center;gap:11px;padding:7px 10px;border:0;border-radius:10px;background:transparent;color:#aeb7cc;cursor:pointer;text-align:left;font-size:13px;font-weight:600;transition:.14s}
-.nav-btn:hover{background:rgba(255,255,255,.05);color:#fff}
-.nav-btn.active{background:linear-gradient(90deg,rgba(155,140,255,.26),rgba(155,140,255,.08));color:#fff;box-shadow:inset 2px 0 0 var(--accent)}
+.nav-btn{width:100%;display:flex;align-items:center;gap:11px;padding:7px 10px;border:0;border-radius:10px;background:transparent;color:#a5c7d3;cursor:pointer;text-align:left;font-size:13px;font-weight:600;transition:.14s}
+.nav-btn:hover{background:rgba(34,211,238,.07);color:#fff}
+.nav-btn.active{background:linear-gradient(90deg,rgba(34,211,238,.24),rgba(13,148,136,.08));color:#fff;box-shadow:inset 2px 0 0 var(--accent)}
 .nav-badge{margin-left:auto;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
 
 .sidebar-spacer{flex:1;min-height:16px}
 .sidebar-footer{border-top:1px solid var(--line);padding-top:12px;margin-top:8px;display:grid;gap:8px}
 .profile{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:10px}
-.profile-avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#a796ff,#5d51d1);font-weight:800;font-size:13px}
+.profile-avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#22d3ee,#0f766e);font-weight:800;font-size:13px}
 .profile-info{min-width:0;flex:1}
 .profile-name{font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .profile-sub{font-size:10px;color:var(--muted)}
@@ -790,73 +843,122 @@ a{color:inherit;text-decoration:none}
 .main{min-width:0;padding:0 34px 48px}
 .topbar{height:66px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:14px}
 .breadcrumb{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
-.breadcrumb strong{color:#eef0f7;font-weight:600}
+.breadcrumb strong{color:#effbfd;font-weight:600}
 .top-right{display:flex;align-items:center;gap:12px}
 .live{
   display:flex;align-items:center;gap:8px;padding:6px 12px;
   border:1px solid var(--line);border-radius:999px;
-  background:rgba(16,19,29,.72);
-  backdrop-filter:blur(16px) saturate(145%);
-  -webkit-backdrop-filter:blur(16px) saturate(145%);
-  color:#d3dae8;font-size:11px
+  background:rgba(10,22,29,.78);
+  color:#d5f4f8;font-size:11px
 }
 .live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
 
 .content{max-width:1180px;margin:0 auto}
-.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding:28px 0 22px}
-.eyebrow{color:var(--accent-bright);font-size:10.5px;text-transform:uppercase;font-weight:800;letter-spacing:1.5px}
-h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
-.subtitle{margin:0;color:var(--muted);font-size:13.5px}
 
-.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 16px;border:1px solid transparent;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;transition:.15s}
-.button:hover{filter:brightness(1.08);transform:translateY(-1px)}
-.button:disabled{opacity:.55;cursor:not-allowed;transform:none}
-.button.secondary{border-color:var(--line);background:rgba(255,255,255,.05);color:#d5d9e3}
-.button.send-btn{border-color:rgba(88,214,164,.45);background:linear-gradient(135deg,#28a87b,#1b7a59);color:#fff}
-
-.overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:18px}
-.kpi-card{
-  padding:18px 20px;border:1px solid var(--line);border-radius:var(--radius);
-  background:linear-gradient(155deg,rgba(22,26,40,.74),rgba(12,15,24,.68));
-  backdrop-filter:blur(20px) saturate(150%);
-  -webkit-backdrop-filter:blur(20px) saturate(150%);
-  box-shadow:0 14px 36px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14);
-  display:flex;flex-direction:column;justify-content:space-between;gap:14px;transition:.16s
+.hero-banner{
+  position:relative;margin:22px 0 18px;padding:24px 26px;
+  border-radius:18px;border:1px solid var(--line-strong);
+  background:
+    radial-gradient(circle at 78% 25%,rgba(34,211,238,.28),transparent 46%),
+    linear-gradient(135deg,rgba(11,28,36,.92) 0%,rgba(7,16,22,.94) 100%);
+  box-shadow:0 16px 40px rgba(0,0,0,.45),0 0 28px rgba(34,211,238,.12);
+  display:flex;align-items:flex-start;justify-content:space-between;gap:18px;overflow:hidden;
 }
-.kpi-card:hover{border-color:rgba(198,188,255,.35)}
-.kpi-top{display:flex;align-items:center;justify-content:space-between}
-.kpi-pill{padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--muted);font-size:10.5px;font-weight:600}
-.kpi-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
-.kpi-number{font-size:32px;font-weight:850;line-height:1;letter-spacing:-1px}
-.kpi-label{margin-top:6px;font-size:10.5px;font-weight:800;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
-.kpi-bars{display:flex;align-items:flex-end;gap:3px;height:28px}
-.kpi-bars span{width:4px;border-radius:2px;background:rgba(155,140,255,.25)}
-.kpi-bars span.hi{background:var(--accent)}
-
-.highlight-banner{
-  padding:20px 22px;border-radius:var(--radius);
-  background:linear-gradient(135deg,rgba(48,35,82,.76) 0%,rgba(22,26,41,.70) 65%,rgba(16,20,32,.68) 100%);
-  backdrop-filter:blur(20px) saturate(150%);
-  -webkit-backdrop-filter:blur(20px) saturate(150%);
-  border:1px solid rgba(155,140,255,.32);
-  box-shadow:0 14px 36px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.16);
-  margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:16px
+.hero-title-wrap{border-left:3px solid var(--accent);padding-left:16px}
+.hero-title{margin:0;font-size:28px;font-weight:850;letter-spacing:-.6px;color:#fff}
+.hero-sub{margin:5px 0 0;color:var(--muted);font-size:13.5px}
+.hero-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;z-index:1}
+.server-pill-badge{
+  display:inline-flex;align-items:center;gap:8px;padding:7px 14px;
+  border-radius:999px;border:1px solid rgba(52,211,153,.4);
+  background:rgba(16,185,129,.12);color:#a7f3d0;font-size:12px;font-weight:700;
 }
-.highlight-left{display:flex;align-items:center;gap:15px}
-.banner-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.server-pill-badge .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+.hero-icon-btn{
+  width:34px;height:34px;border-radius:9px;border:1px solid var(--line);
+  background:rgba(255,255,255,.04);color:var(--accent-bright);
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:.15s;
+}
+.hero-icon-btn:hover{border-color:var(--accent);background:var(--accent-soft)}
+.hero-icon-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
 
+.kpi-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.stat-box{
+  padding:16px 18px;border-radius:16px;
+  border:1px solid var(--line);
+  background:linear-gradient(155deg,rgba(12,27,35,.84),rgba(7,16,22,.82));
+  box-shadow:0 12px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);
+  transition:.15s;
+}
+.stat-box:hover{border-color:var(--line-strong)}
+.stat-box.accent-card{
+  border-color:rgba(34,211,238,.45);
+  background:linear-gradient(155deg,rgba(14,42,52,.88),rgba(8,21,28,.86));
+}
+.stat-top{display:flex;align-items:center;gap:14px}
+.stat-icon{
+  width:42px;height:42px;border-radius:12px;
+  display:grid;place-items:center;flex-shrink:0;
+  background:rgba(34,211,238,.12);border:1px solid rgba(34,211,238,.28);color:var(--accent-bright);
+}
+.stat-icon svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2}
+.stat-num{font-size:24px;font-weight:850;line-height:1.1;letter-spacing:-.5px;color:#fff}
+.stat-sub-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px}
+.stat-label{font-size:12.5px;color:var(--muted);font-weight:500}
+.pct-up{font-size:11.5px;font-weight:750;color:var(--green)}
+.pct-down{font-size:11.5px;font-weight:750;color:var(--red)}
+.pct-neutral{font-size:11.5px;font-weight:700;color:var(--muted)}
+
+.mid-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;margin-bottom:18px}
 .panel{
   padding:20px 22px;border:1px solid var(--line);border-radius:var(--radius);
-  background:linear-gradient(155deg,rgba(22,26,40,.74),rgba(12,15,24,.68));
-  backdrop-filter:blur(20px) saturate(150%);
-  -webkit-backdrop-filter:blur(20px) saturate(150%);
-  box-shadow:0 14px 36px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14);
-  margin-bottom:18px
+  background:linear-gradient(155deg,rgba(12,27,35,.82),rgba(7,16,22,.78));
+  box-shadow:0 14px 36px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.08);
+  margin-bottom:18px;
 }
+.mid-grid .panel{margin-bottom:0}
 .panel-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px;flex-wrap:wrap}
 .panel-title-wrap{display:flex;align-items:center;gap:11px}
-.panel-title{margin:0;font-size:16px;font-weight:750}
+.panel-title{margin:0;font-size:16px;font-weight:750;display:flex;align-items:center;gap:9px}
 .panel-desc{margin:4px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
+
+.range-select{
+  padding:6px 12px;border-radius:9px;border:1px solid var(--line);
+  background:rgba(7,17,23,.85);color:var(--text);font-size:12px;cursor:pointer;outline:none;
+}
+.range-select:focus{border-color:var(--accent)}
+
+.chart-wrap{position:relative;height:215px;width:100%}
+.chart-wrap canvas{width:100%!important;height:100%!important;display:block}
+
+.cmd-list{display:grid;gap:13px}
+.cmd-row{display:grid;grid-template-columns:72px 1fr 54px;align-items:center;gap:12px}
+.cmd-name{font-weight:700;font-size:13px;color:#e6f9fc;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.cmd-track{height:7px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+.cmd-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .35s ease}
+.cmd-val{text-align:right;font-weight:750;font-size:12.5px;color:#dff7fb}
+
+.bottom-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;margin-bottom:18px}
+.news-link{font-size:12px;font-weight:700;color:var(--accent-bright);display:inline-flex;align-items:center;gap:4px}
+.news-link:hover{text-decoration:underline}
+.news-item{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:14px;
+  padding:12px 14px;border-radius:12px;border:1px solid rgba(34,211,238,.12);
+  background:rgba(6,15,20,.65);
+}
+.news-dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);margin-top:5px;flex-shrink:0}
+.news-title{font-weight:750;font-size:13.5px;color:#fff}
+.news-desc{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.45}
+.news-date{font-size:11.5px;color:var(--muted);white-space:nowrap}
+
+.quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.quick-btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  padding:14px 8px;border-radius:12px;border:1px solid var(--line);
+  background:rgba(7,17,23,.75);color:#dff7fb;cursor:pointer;font-size:12px;font-weight:650;transition:.14s;
+}
+.quick-btn:hover{border-color:var(--accent);background:var(--accent-soft);transform:translateY(-2px)}
+.quick-btn svg{width:19px;height:19px;stroke:var(--accent-bright);fill:none;stroke-width:2}
 
 .progress-track{height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin:14px 0 18px}
 .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:999px;transition:width .35s ease}
@@ -864,21 +966,17 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 .cat-status-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .cat-pill{
   padding:11px 14px;border:1px solid var(--line);border-radius:11px;
-  background:rgba(16,19,29,.68);
-  backdrop-filter:blur(16px) saturate(145%);
-  -webkit-backdrop-filter:blur(16px) saturate(145%);
+  background:rgba(8,19,25,.72);
   display:flex;align-items:center;justify-content:space-between;font-size:12px
 }
-.cat-pill strong{color:var(--accent);font-weight:750}
+.cat-pill strong{color:var(--accent-bright);font-weight:750}
 
 .status-pills{display:flex;flex-wrap:wrap;gap:9px}
 .pill-tag{
   display:inline-flex;align-items:center;gap:7px;padding:7px 12px;
   border:1px solid var(--line);border-radius:999px;
-  background:rgba(16,19,29,.68);
-  backdrop-filter:blur(16px) saturate(145%);
-  -webkit-backdrop-filter:blur(16px) saturate(145%);
-  font-size:11px;font-weight:700;letter-spacing:.4px;color:#cbd2e1
+  background:rgba(8,19,25,.72);
+  font-size:11px;font-weight:700;letter-spacing:.4px;color:#cde8f0
 }
 .pill-dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
 .pill-dot.warn{background:var(--yellow)}
@@ -888,125 +986,104 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 .guild-card{
   position:relative;min-height:185px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;
   border:1px solid var(--line);border-radius:15px;
-  background:linear-gradient(155deg,rgba(24,28,44,.74),rgba(13,16,26,.68));
-  backdrop-filter:blur(20px) saturate(150%);
-  -webkit-backdrop-filter:blur(20px) saturate(150%);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+  background:linear-gradient(155deg,rgba(13,30,39,.82),rgba(7,16,22,.78));
   cursor:pointer;transition:.16s
 }
-.guild-card:hover{transform:translateY(-3px);border-color:rgba(198,188,255,.45);background:linear-gradient(155deg,rgba(34,40,60,.82),rgba(18,22,34,.76))}
+.guild-card:hover{transform:translateY(-3px);border-color:var(--accent);background:linear-gradient(155deg,rgba(17,41,53,.9),rgba(9,22,30,.85))}
 .guild-card img,.guild-avatar{width:64px;height:64px;border-radius:50%;object-fit:cover}
-.guild-avatar{display:grid;place-items:center;background:#25283a;border:1px solid rgba(255,255,255,.14);color:#c9c4d9;font-size:20px;font-weight:800}
-.guild-name{max-width:100%;padding:7px 14px;border-radius:9px;background:rgba(255,255,255,.07);color:#f2f1f5;text-align:center;overflow-wrap:anywhere;font-weight:650;font-size:13px}
-.guild-status{position:absolute;top:12px;right:12px;padding:4px 8px;border-radius:999px;background:rgba(88,214,164,.18);color:#81e6bf;font-size:10px;font-weight:700}
-.guild-placeholder{min-height:180px;display:grid;place-items:center;border:1px dashed rgba(255,255,255,.22);border-radius:15px;color:var(--muted);font-size:13px}
+.guild-avatar{display:grid;place-items:center;background:#0e242e;border:1px solid rgba(34,211,238,.25);color:var(--accent-bright);font-size:20px;font-weight:800}
+.guild-name{max-width:100%;padding:7px 14px;border-radius:9px;background:rgba(255,255,255,.06);color:#f2fbfd;text-align:center;overflow-wrap:anywhere;font-weight:650;font-size:13px}
+.guild-status{position:absolute;top:12px;right:12px;padding:4px 8px;border-radius:999px;background:rgba(52,211,153,.16);color:#6ee7b7;font-size:10px;font-weight:700}
+.guild-placeholder{min-height:180px;display:grid;place-items:center;border:1px dashed rgba(34,211,238,.28);border-radius:15px;color:var(--muted);font-size:13px}
+
+.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 16px;border:1px solid transparent;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#041014;font-size:12.5px;font-weight:800;cursor:pointer;transition:.15s}
+.button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.button.secondary{border-color:var(--line);background:rgba(255,255,255,.04);color:#d9f5fa;font-weight:700}
+.button.send-btn{border-color:rgba(52,211,153,.45);background:linear-gradient(135deg,#10b981,#047857);color:#fff}
 
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
 .field.full{grid-column:1/-1}
-.field label{display:block;margin:0 0 7px;color:#c8ccda;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.field label{display:block;margin:0 0 7px;color:#bce2ec;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
 .field input,.field select,.field textarea{
   width:100%;min-height:44px;border:1px solid var(--line);border-radius:11px;
-  background:var(--input);
-  backdrop-filter:blur(12px);
-  -webkit-backdrop-filter:blur(12px);
-  color:#edf0f7;padding:10px 13px;outline:none;font-size:13px;transition:.15s
+  background:var(--input);color:#effbfd;padding:10px 13px;outline:none;font-size:13px;transition:.15s
 }
 .field textarea{min-height:82px;resize:vertical}
-.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(155,140,255,.18)}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(34,211,238,.16)}
 
 .ch-picker,.role-picker{position:relative}
 .ch-trigger,.role-trigger{
   width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 13px;
   border:1px solid var(--line);border-radius:11px;
-  background:linear-gradient(180deg,rgba(18,22,34,.78),rgba(13,16,25,.74));
-  backdrop-filter:blur(12px);
-  -webkit-backdrop-filter:blur(12px);
-  color:#edf0f7;cursor:pointer;text-align:left;transition:.15s
+  background:linear-gradient(180deg,rgba(10,24,32,.86),rgba(7,16,22,.82));
+  color:#effbfd;cursor:pointer;text-align:left;transition:.15s
 }
-.ch-trigger:hover,.role-trigger:hover{border-color:rgba(155,140,255,.5);background:rgba(22,27,41,.84)}
-.ch-trigger.open,.role-trigger.open{border-color:var(--accent);box-shadow:0 0 0 3px rgba(155,140,255,.18)}
+.ch-trigger:hover,.role-trigger:hover{border-color:var(--line-strong)}
+.ch-trigger.open,.role-trigger.open{border-color:var(--accent);box-shadow:0 0 0 3px rgba(34,211,238,.16)}
 .ch-trigger-left,.role-trigger-left{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
-.ch-hash{width:24px;height:24px;border-radius:7px;background:rgba(155,140,255,.16);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:13px;flex-shrink:0}
-.role-dot{width:12px;height:12px;border-radius:50%;background:var(--accent);flex-shrink:0;box-shadow:0 0 8px rgba(155,140,255,.4)}
-.ch-trigger.empty .ch-hash,.role-trigger.empty .role-dot{background:rgba(255,255,255,.15);color:var(--muted);box-shadow:none}
+.ch-hash{width:24px;height:24px;border-radius:7px;background:rgba(34,211,238,.15);color:var(--accent-bright);display:grid;place-items:center;font-weight:800;font-size:13px;flex-shrink:0}
+.role-dot{width:12px;height:12px;border-radius:50%;background:var(--accent);flex-shrink:0}
+.ch-trigger.empty .ch-hash,.role-trigger.empty .role-dot{background:rgba(255,255,255,.12);color:var(--muted)}
 .ch-name,.role-name{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ch-trigger.empty .ch-name,.role-trigger.empty .role-name{color:var(--muted);font-weight:500}
 .ch-cat-badge{padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.06);color:var(--muted);font-size:10px;font-weight:600;white-space:nowrap}
 .ch-arrow,.role-arrow{color:var(--muted);font-size:12px;transition:transform .15s}
 .ch-trigger.open .ch-arrow,.role-trigger.open .role-arrow{transform:rotate(180deg)}
 
-.ch-dropdown,.role-dropdown{position:absolute;z-index:35;top:calc(100% + 6px);left:0;right:0;border:1px solid rgba(155,140,255,.35);border-radius:13px;background:rgba(20,24,38,.95);backdrop-filter:blur(20px);box-shadow:0 20px 45px rgba(0,0,0,.72);overflow:hidden;animation:popIn .12s ease}
+.ch-dropdown,.role-dropdown{position:absolute;z-index:35;top:calc(100% + 6px);left:0;right:0;border:1px solid var(--line-strong);border-radius:13px;background:rgba(9,21,28,.96);backdrop-filter:blur(20px);box-shadow:0 20px 45px rgba(0,0,0,.72);overflow:hidden;animation:popIn .12s ease}
 @keyframes popIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
-.ch-search-box,.role-search-box{padding:9px;border-bottom:1px solid var(--line);background:rgba(16,19,29,.8)}
-.ch-search-box input,.role-search-box input{width:100%;min-height:34px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(11,13,20,.85);color:var(--text);font-size:12px}
+.ch-search-box,.role-search-box{padding:9px;border-bottom:1px solid var(--line);background:rgba(7,16,22,.85)}
+.ch-search-box input,.role-search-box input{width:100%;min-height:34px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(5,12,17,.9);color:var(--text);font-size:12px}
 .ch-list,.role-list{max-height:230px;overflow-y:auto;padding:6px}
-.ch-list::-webkit-scrollbar,.role-list::-webkit-scrollbar{width:5px}
-.ch-list::-webkit-scrollbar-thumb,.role-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:8px}
-.ch-group-label{padding:7px 9px 4px;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#7c859e}
-.ch-option,.role-option{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#d6dae6;cursor:pointer;text-align:left;font-size:12.5px;transition:.1s}
-.ch-option:hover,.role-option:hover{background:rgba(155,140,255,.16);color:#fff}
-.ch-option.selected,.role-option.selected{background:rgba(155,140,255,.24);color:#fff;font-weight:700}
+.ch-group-label{padding:7px 9px 4px;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#6c93a1}
+.ch-option,.role-option{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#d6eef4;cursor:pointer;text-align:left;font-size:12.5px;transition:.1s}
+.ch-option:hover,.role-option:hover{background:rgba(34,211,238,.15);color:#fff}
+.ch-option.selected,.role-option.selected{background:rgba(34,211,238,.22);color:#fff;font-weight:700}
 .ch-option-left,.role-option-left{display:flex;align-items:center;gap:8px;min-width:0}
 .ch-option-hash{color:var(--muted);font-weight:800}
-.ch-option.selected .ch-option-hash{color:var(--accent)}
+.ch-option.selected .ch-option-hash{color:var(--accent-bright)}
 .ch-check{color:var(--green);font-weight:800;font-size:12px}
-.ch-clear{color:#ff9ba3}
+.ch-clear{color:var(--red)}
 
 .embed-builder-wrap{margin-top:24px;padding-top:22px;border-top:1px solid var(--line)}
 .embed-builder-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
 .embed-builder-title{display:flex;align-items:center;gap:9px;font-size:14.5px;font-weight:800;flex-wrap:wrap}
-.embed-badge{padding:3px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent);font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase}
+.embed-badge{padding:3px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent-bright);font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase}
 .embed-actions-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .embed-toggle-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);cursor:pointer}
 .embed-toggle-row input{accent-color:var(--accent);width:16px;height:16px;cursor:pointer}
 
 .embed-grid{display:grid;grid-template-columns:1.05fr 0.95fr;gap:18px;align-items:start}
-.embed-form-card{
-  padding:16px;border:1px solid var(--line);border-radius:13px;
-  background:rgba(16,19,29,.68);
-  backdrop-filter:blur(16px) saturate(145%);
-  -webkit-backdrop-filter:blur(16px) saturate(145%);
-  display:grid;gap:12px
-}
+.embed-form-card{padding:16px;border:1px solid var(--line);border-radius:13px;background:rgba(8,19,25,.72);display:grid;gap:12px}
 .embed-row-2{display:grid;grid-template-columns:1fr 110px;gap:10px}
-.embed-field label{display:block;margin-bottom:5px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#b8becf}
-.embed-field input[type="text"],.embed-field textarea{
-  width:100%;min-height:38px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;
-  background:rgba(10,13,22,.74);
-  backdrop-filter:blur(12px);
-  -webkit-backdrop-filter:blur(12px);
-  color:#f3f4f8;font-size:12.5px;outline:none
-}
+.embed-field label{display:block;margin-bottom:5px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#a8cfd9}
+.embed-field input[type="text"],.embed-field textarea{width:100%;min-height:38px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(6,13,18,.82);color:#effbfd;font-size:12.5px;outline:none}
 .embed-field textarea{min-height:74px;resize:vertical}
 .embed-field input:focus,.embed-field textarea:focus{border-color:var(--accent)}
-.color-input-wrap{
-  display:flex;align-items:center;gap:6px;height:38px;padding:4px 8px;border:1px solid var(--line);border-radius:9px;
-  background:rgba(10,13,22,.74);
-  backdrop-filter:blur(12px);
-  -webkit-backdrop-filter:blur(12px)
-}
+.color-input-wrap{display:flex;align-items:center;gap:6px;height:38px;padding:4px 8px;border:1px solid var(--line);border-radius:9px;background:rgba(6,13,18,.82)}
 .color-input-wrap input[type="color"]{width:26px;height:26px;border:0;background:transparent;padding:0;cursor:pointer}
 .color-input-wrap span{font-size:11px;color:var(--muted);font-family:monospace}
 .var-chips{display:flex;flex-wrap:wrap;gap:6px}
-.var-chip{padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.04);color:#c3c9da;font-size:11px;cursor:pointer}
+.var-chip{padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.04);color:#bfe6ef;font-size:11px;cursor:pointer}
 .var-chip:hover{border-color:var(--accent);color:#fff}
 
-.dc-preview-box{border:1px solid rgba(255,255,255,.12);border-radius:13px;background:rgba(49,51,56,.90);backdrop-filter:blur(16px);padding:16px;font-family:"gg sans","Noto Sans","Helvetica Neue",Helvetica,Arial,sans-serif;color:#dbdee1;box-shadow:0 12px 28px rgba(0,0,0,.35)}
+.dc-preview-box{border:1px solid rgba(255,255,255,.12);border-radius:13px;background:rgba(31,34,40,.92);padding:16px;font-family:"gg sans","Noto Sans","Helvetica Neue",Helvetica,Arial,sans-serif;color:#dbdee1}
 .dc-preview-label{font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#949ba4;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
 .dc-msg{display:flex;gap:14px;align-items:flex-start}
-.dc-avatar{position:relative;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#9b8cff,#5865f2);display:grid;place-items:center;color:#fff;font-weight:900;font-size:16px;flex-shrink:0;overflow:hidden}
+.dc-avatar{position:relative;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#22d3ee,#0d9488);display:grid;place-items:center;color:#fff;font-weight:900;font-size:16px;flex-shrink:0;overflow:hidden}
 .dc-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .dc-body{min-width:0;flex:1}
 .dc-header{display:flex;align-items:center;gap:6px;margin-bottom:4px}
 .dc-bot-name{font-weight:600;font-size:15px;color:#f2f3f5}
-.dc-bot-tag{background:#5865f2;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;line-height:1.3}
+.dc-bot-tag{background:#0d9488;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;line-height:1.3}
 .dc-time{font-size:11.5px;color:#949ba4}
 .dc-content{font-size:14px;line-height:1.38;color:#dbdee1;white-space:pre-wrap;word-break:break-word;margin-bottom:6px}
-.dc-mention{background:rgba(88,101,242,.3);color:#c9cdfb;padding:0 3px;border-radius:3px;font-weight:500}
-.dc-embed{display:flex;max-width:460px;background:#24262b;border-radius:12px;border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 22px rgba(0,0,0,.28);padding:14px 16px;gap:12px}
+.dc-mention{background:rgba(34,211,238,.22);color:#a5f3fc;padding:0 3px;border-radius:3px;font-weight:500}
+.dc-embed{display:flex;max-width:460px;background:#191c22;border-radius:12px;border:1px solid rgba(255,255,255,.14);padding:14px 16px;gap:12px}
 .dc-embed-inner{min-width:0;flex:1}
 .dc-embed-author{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:700;color:#ffffff;margin-bottom:8px}
-.dc-embed-author-icon{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:rgba(155,140,255,.22);color:#d0c6ff}
+.dc-embed-author-icon{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:rgba(34,211,238,.18);color:var(--accent-bright)}
 .dc-embed-author-icon svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.2}
 .dc-embed-title{font-size:14.5px;font-weight:700;color:#f2f3f5;margin-bottom:6px;word-break:break-word}
 .dc-embed-desc{font-size:13.5px;line-height:1.42;color:#dbdee1;white-space:pre-wrap;word-break:break-word}
@@ -1016,11 +1093,11 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 .save-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
 #save-message,#guild-message{min-height:16px;color:var(--muted);font-size:12px}
 
-.toast{position:fixed;right:22px;bottom:22px;max-width:min(360px,calc(100vw - 32px));padding:12px 16px;border:1px solid rgba(155,140,255,.4);border-radius:12px;background:rgba(30,35,52,.92);backdrop-filter:blur(16px);color:#f1f3f8;font-size:12px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.5);opacity:0;transform:translateY(8px);transition:.2s;z-index:50}
+.toast{position:fixed;right:22px;bottom:22px;max-width:min(360px,calc(100vw - 32px));padding:12px 16px;border:1px solid var(--line-strong);border-radius:12px;background:rgba(10,24,32,.95);backdrop-filter:blur(16px);color:#effbfd;font-size:12px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.5);opacity:0;transform:translateY(8px);transition:.2s;z-index:50}
 .toast.show{opacity:1;transform:translateY(0)}
 
-@media(max-width:1050px){.overview-grid,.guild-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cat-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.embed-grid{grid-template-columns:1fr}}
-@media(max-width:780px){.layout{grid-template-columns:1fr}.sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.main{padding:0 18px 34px}.fields,.overview-grid,.guild-grid{grid-template-columns:1fr}.highlight-banner{flex-direction:column;align-items:flex-start}}
+@media(max-width:1120px){.kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.mid-grid,.bottom-grid,.embed-grid{grid-template-columns:1fr}}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.main{padding:0 18px 34px}.fields,.guild-grid,.cat-status-grid,.quick-grid{grid-template-columns:1fr 1fr}.hero-banner{flex-direction:column}}
 </style></head>
 <body>
 <div class="space-bg" aria-hidden="true"></div>
@@ -1086,14 +1163,19 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
     </header>
 
     <div class="content">
-      <section class="page-head">
-        <div>
-          <div class="eyebrow" id="page-eyebrow">Solis Control Center</div>
-          <h1 id="page-title">Willkommen zurück, {{ username if logged_in else 'Gast' }}.</h1>
-          <p class="subtitle" id="page-subtitle">Wähle einen Server, um seine Module und Einstellungen zu verwalten.</p>
+      <div class="hero-banner">
+        <div class="hero-title-wrap">
+          <h1 class="hero-title" id="hero-title">Willkommen bei Solis!</h1>
+          <p class="hero-sub" id="hero-sub">Dein Discord Bot & Dashboard</p>
         </div>
-        {% if not logged_in %}<a class="button" href="{{ url_for('login') }}">Mit Discord anmelden</a>{% endif %}
-      </section>
+        <div class="hero-right">
+          <span class="server-pill-badge"><span class="dot"></span><span id="hero-connection-label">Server verbunden</span></span>
+          <button class="hero-icon-btn" type="button" id="sync-now-btn" title="Live synchronisieren">
+            <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          </button>
+          {% if not logged_in %}<a class="button" href="{{ url_for('login') }}">Mit Discord anmelden</a>{% endif %}
+        </div>
+      </div>
 
       <section class="panel" id="servers-panel">
         <div class="panel-head">
@@ -1108,51 +1190,133 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
       </section>
 
       <section id="overview-panel" hidden>
-        <div class="overview-grid">
-          <div class="kpi-card">
-            <div class="kpi-top"><span class="role-svg-badge lg" data-role-icon="members"></span><span class="kpi-pill" id="kpi-member-badge">Live</span></div>
-            <div class="kpi-bottom">
-              <div><div class="kpi-number" id="kpi-members">—</div><div class="kpi-label">Mitglieder</div></div>
-              <div class="kpi-bars"><span style="height:35%"></span><span style="height:45%"></span><span style="height:40%"></span><span style="height:65%" class="hi"></span><span style="height:85%" class="hi"></span><span style="height:100%" class="hi"></span></div>
+        <div class="kpi-strip">
+          <div class="stat-box">
+            <div class="stat-top">
+              <div class="stat-icon" data-role-icon="servers"></div>
+              <div>
+                <div class="stat-num" id="kpi-channels">—</div>
+                <div class="stat-sub-row">
+                  <span class="stat-label">Kanäle</span>
+                  <span class="pct-neutral" id="kpi-cat-badge">0 Kat.</span>
+                </div>
+              </div>
             </div>
           </div>
-          <div class="kpi-card">
-            <div class="kpi-top"><span class="role-svg-badge lg" data-role-icon="channels"></span><span class="kpi-pill" id="kpi-cat-badge">0 Kategorien</span></div>
-            <div class="kpi-bottom">
-              <div><div class="kpi-number" id="kpi-channels">—</div><div class="kpi-label">Kanäle</div></div>
-              <div class="kpi-bars"><span style="height:55%" class="hi"></span><span style="height:75%" class="hi"></span><span style="height:60%" class="hi"></span><span style="height:90%" class="hi"></span><span style="height:70%" class="hi"></span><span style="height:80%" class="hi"></span></div>
+
+          <div class="stat-box">
+            <div class="stat-top">
+              <div class="stat-icon" data-role-icon="members"></div>
+              <div>
+                <div class="stat-num" id="kpi-members">—</div>
+                <div class="stat-sub-row">
+                  <span class="stat-label">Mitglieder</span>
+                  <span class="pct-up" id="kpi-join-pct">0.0% Join</span>
+                </div>
+              </div>
             </div>
           </div>
-          <div class="kpi-card">
-            <div class="kpi-top"><span class="role-svg-badge lg" data-role-icon="roles"></span><span class="kpi-pill">Server-Rollen</span></div>
-            <div class="kpi-bottom">
-              <div><div class="kpi-number" id="kpi-roles">—</div><div class="kpi-label">Rollen</div></div>
-              <div class="kpi-bars"><span style="height:30%"></span><span style="height:50%"></span><span style="height:70%" class="hi"></span><span style="height:60%" class="hi"></span><span style="height:95%" class="hi"></span><span style="height:85%" class="hi"></span></div>
+
+          <div class="stat-box">
+            <div class="stat-top">
+              <div class="stat-icon" data-role-icon="roles"></div>
+              <div>
+                <div class="stat-num" id="kpi-roles">—</div>
+                <div class="stat-sub-row">
+                  <span class="stat-label">Rollen</span>
+                  <span class="pct-down" id="kpi-leave-pct">0.0% Leave</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stat-box accent-card">
+            <div class="stat-top">
+              <div class="stat-icon" data-role-icon="bot"></div>
+              <div>
+                <div class="stat-num" id="kpi-modules-ratio">0/10</div>
+                <div class="stat-sub-row">
+                  <span class="stat-label">Module aktiv</span>
+                  <span class="pct-up" id="kpi-bot-state">Online</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="highlight-banner">
-          <div class="highlight-left">
-            <span class="role-svg-badge lg" data-role-icon="bot"></span>
-            <div>
-              <div style="font-size:12px;color:#c5b8ff;font-weight:700">Bot-Verbindung · Live-Übertragung (5s)</div>
-              <div style="font-size:16px;font-weight:800;margin-top:2px" id="bot-status-banner">Solis ist bereit für diesen Server</div>
+        <div class="mid-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title"><span class="role-svg-badge" data-role-icon="stats"></span><span>Server-Statistiken</span></h2>
+              <select class="range-select" id="chart-range-select">
+                <option value="7d" selected>Letzte 7 Tage</option>
+                <option value="14d">Letzte 14 Tage</option>
+                <option value="30d">Letzte 30 Tage</option>
+              </select>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="stats-line-canvas"></canvas>
             </div>
           </div>
-          <div class="banner-actions">
-            <button class="button secondary" type="button" id="sync-now-btn">Jetzt synchronisieren</button>
-            <button class="button" type="button" id="overview-open-modules-btn">Module konfigurieren →</button>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title"><span class="role-svg-badge" data-role-icon="embed"></span><span>Aktive Module & Befehle</span></h2>
+            </div>
+            <div class="cmd-list" id="active-commands-list"></div>
+          </div>
+        </div>
+
+        <div class="bottom-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title"><span class="role-svg-badge" data-role-icon="news"></span><span>Neuigkeiten</span></h2>
+              <button class="news-link" type="button" id="overview-open-modules-btn" style="background:none;border:0;cursor:pointer">Module öffnen →</button>
+            </div>
+            <div class="news-item">
+              <div style="display:flex;gap:11px;align-items:flex-start">
+                <span class="news-dot"></span>
+                <div>
+                  <div class="news-title" id="news-headline">Solis Live-Dashboard aktiv</div>
+                  <div class="news-desc" id="news-detail">Synchronisiert Kanäle, Rollen, Join/Leave-Prozente und Modul-Status alle 5 Sekunden.</div>
+                </div>
+              </div>
+              <span class="news-date">21.11.2026</span>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title"><span class="role-svg-badge" data-role-icon="setup"></span><span>Schnellzugriff</span></h2>
+            </div>
+            <div class="quick-grid">
+              <button class="quick-btn" type="button" data-quick="welcome">
+                <svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+                <span>Willkommen</span>
+              </button>
+              <button class="quick-btn" type="button" data-quick="moderation">
+                <svg viewBox="0 0 24 24"><path d="m14.5 12.5-8 8a2.119 2.119 0 1 1-3-3l8-8"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/></svg>
+                <span>Moderation</span>
+              </button>
+              <button class="quick-btn" type="button" data-quick="tickets">
+                <svg viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg>
+                <span>Tickets</span>
+              </button>
+              <button class="quick-btn" type="button" data-quick="setup">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>Setup</span>
+              </button>
+            </div>
           </div>
         </div>
 
         <div class="panel">
           <div class="panel-head">
             <div>
-              <h2 class="panel-title">Modul Status</h2>
-              <p class="panel-desc" id="module-status-summary">0 von 10 Modulen konfiguriert</p>
+              <h2 class="panel-title">Modul-Fortschritt nach Kategorie</h2>
+              <p class="panel-desc" id="module-status-summary">0 von 10 Modulen aktiv eingerichtet</p>
             </div>
-            <button class="button secondary" type="button" id="overview-manage-btn">Module verwalten</button>
+            <button class="button secondary" type="button" id="overview-manage-btn">Alle Module verwalten</button>
           </div>
           <div class="progress-track"><div class="progress-fill" id="module-progress-bar" style="width:0%"></div></div>
           <div class="cat-status-grid" id="category-status-grid"></div>
@@ -1285,8 +1449,8 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
                     <div class="embed-field">
                       <label>Akzentfarbe</label>
                       <div class="color-input-wrap">
-                        <input type="color" class="eb-color" value="#9b8cff">
-                        <span class="eb-color-hex">#9B8CFF</span>
+                        <input type="color" class="eb-color" value="#22d3ee">
+                        <span class="eb-color-hex">#22D3EE</span>
                       </div>
                     </div>
                   </div>
@@ -1319,7 +1483,7 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
                       <div class="dc-header">
                         <span class="dc-bot-name">Solis</span>
                         <span class="dc-bot-tag">APP</span>
-                        <span class="dc-time">Heute um 02:43 Uhr</span>
+                        <span class="dc-time">Heute</span>
                       </div>
                       <div class="dc-content" hidden></div>
                       <div class="dc-embed">
@@ -1378,18 +1542,14 @@ const CUSTOM_ROLE_SVGS={
   channels:'<svg viewBox="0 0 24 24"><line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/></svg>',
   roles:'<svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
   bot:'<svg viewBox="0 0 24 24"><rect width="18" height="12" x="3" y="8" rx="2"/><path d="M12 2v6"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg>',
-  embed:'<svg viewBox="0 0 24 24"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>',
+  embed:'<svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>',
   back:'<svg viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>',
   logout:'<svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>',
 };
 
 function renderStaticRoleIcons(){
-  document.querySelectorAll('[data-role-icon]').forEach(el=>{
-    const key=el.dataset.roleIcon;
-    if(CUSTOM_ROLE_SVGS[key])el.innerHTML=CUSTOM_ROLE_SVGS[key];
-  });
-  document.querySelectorAll('[data-embed-role-icon]').forEach(el=>{
-    const key=el.dataset.embedRoleIcon;
+  document.querySelectorAll('[data-role-icon], [data-embed-role-icon]').forEach(el=>{
+    const key=el.dataset.roleIcon || el.dataset.embedRoleIcon;
     if(CUSTOM_ROLE_SVGS[key])el.innerHTML=CUSTOM_ROLE_SVGS[key];
   });
 }
@@ -1397,6 +1557,7 @@ renderStaticRoleIcons();
 
 const toastEl=document.getElementById('toast');
 let toastTimer,guilds=[],guildChannels=[],guildRoles=[],selectedGuild=null,currentSettings={},activeSubView='servers',activeModuleId=null,syncInFlight=false,lastSyncTime=null;
+let latestOverviewData={members:0,channels:0,roles:0,categories:0,joins_7d:0,leaves_7d:0,join_pct:'0.0%',leave_pct:'0.0%',bot_in_guild:false};
 
 function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),3000)}
 function statusPill(textId,dotId,text,state='ok'){document.getElementById(textId).textContent=text;document.getElementById(dotId).className='pill-dot'+(state==='ok'?'':` ${state}`)}
@@ -1473,16 +1634,14 @@ function refreshOpenPickers(){
     setChannelPickerValue(picker,picker.querySelector('input[type="hidden"]').value||'');
     const dd=picker.querySelector('.ch-dropdown');
     if(dd && !dd.hidden){
-      const q=picker.querySelector('.ch-search').value||'';
-      renderChannelDropdownList(picker,q);
+      renderChannelDropdownList(picker,picker.querySelector('.ch-search').value||'');
     }
   });
   document.querySelectorAll('.role-picker').forEach(picker=>{
     setRolePickerValue(picker,picker.querySelector('input[type="hidden"]').value||'');
     const dd=picker.querySelector('.role-dropdown');
     if(dd && !dd.hidden){
-      const q=picker.querySelector('.role-search').value||'';
-      renderRoleDropdownList(picker,q);
+      renderRoleDropdownList(picker,picker.querySelector('.role-search').value||'');
     }
   });
 }
@@ -1548,11 +1707,11 @@ function setRolePickerValue(picker,roleId){
   if(found){
     trigger.classList.remove('empty');
     nameEl.textContent=found.name;
-    dotEl.style.background=found.color||'#9b8cff';
+    dotEl.style.background=found.color||'#22d3ee';
   }else if(roleId){
     trigger.classList.remove('empty');
     nameEl.textContent=`Rolle (${roleId})`;
-    dotEl.style.background='#9b8cff';
+    dotEl.style.background='#22d3ee';
   }else{
     trigger.classList.add('empty');
     nameEl.textContent='Rolle auswählen…';
@@ -1655,7 +1814,7 @@ function formatDiscordVars(text){
     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
     .replace(/\{user\}/gi,`<span class="dc-mention">@${usr}</span>`)
     .replace(/\{server\}/gi,`<strong>${srv}</strong>`)
-    .replace(/\{memberCount\}/gi,'128');
+    .replace(/\{memberCount\}/gi,String(latestOverviewData.members||'—'));
 }
 
 function updatePreviewChannelName(){
@@ -1673,7 +1832,7 @@ function syncEmbedPreview(wrap){
   const enabled=wrap.querySelector('.eb-enabled').checked;
   const content=wrap.querySelector('.eb-content').value;
   const title=wrap.querySelector('.eb-title').value;
-  const color=wrap.querySelector('.eb-color').value||'#9b8cff';
+  const color=wrap.querySelector('.eb-color').value||'#22d3ee';
   const desc=wrap.querySelector('.eb-desc').value;
   const footer=wrap.querySelector('.eb-footer').value;
   const image=wrap.querySelector('.eb-image').value.trim();
@@ -1808,7 +1967,7 @@ function applyModuleEmbeds(raw){
     wrap.querySelector('.eb-enabled').checked=d.enabled!==undefined?Boolean(Number(d.enabled)):true;
     wrap.querySelector('.eb-content').value=d.content||'';
     wrap.querySelector('.eb-title').value=d.title||'';
-    wrap.querySelector('.eb-color').value=d.color||'#9b8cff';
+    wrap.querySelector('.eb-color').value=d.color||'#22d3ee';
     wrap.querySelector('.eb-desc').value=d.description||'';
     wrap.querySelector('.eb-footer').value=d.footer||'';
     wrap.querySelector('.eb-image').value=d.image||'';
@@ -1854,6 +2013,102 @@ function renderSidebarModules(filterText=''){
   }
 }
 
+function renderActiveCommandsBars(){
+  const list=document.getElementById('active-commands-list');
+  list.replaceChildren();
+  const items=[
+    {label:'/welcome', active:Boolean(currentSettings.welcome_channel_id), pct:currentSettings.welcome_channel_id?92:25},
+    {label:'/modlog', active:Boolean(currentSettings.mod_log_channel_id), pct:currentSettings.mod_log_channel_id?84:20},
+    {label:'/spam', active:Number(currentSettings.spam_enabled)===1, pct:Number(currentSettings.spam_enabled)===1?76:15},
+    {label:'/tickets', active:Number(currentSettings.tickets_enabled)===1, pct:Number(currentSettings.tickets_enabled)===1?68:15},
+    {label:'/backup', active:Number(currentSettings.backup_enabled)===1, pct:Number(currentSettings.backup_enabled)===1?60:12},
+  ];
+  for(const it of items){
+    const row=document.createElement('div');
+    row.className='cmd-row';
+    row.innerHTML=`
+      <span class="cmd-name">${it.label}</span>
+      <div class="cmd-track"><div class="cmd-fill" style="width:${it.pct}%"></div></div>
+      <span class="cmd-val">${it.active?'Aktiv':'Aus'}</span>
+    `;
+    list.append(row);
+  }
+}
+
+function drawStatsLineChart(){
+  const canvas=document.getElementById('stats-line-canvas');
+  if(!canvas)return;
+  const dpr=window.devicePixelRatio||1;
+  const rect=canvas.getBoundingClientRect();
+  const w=Math.max(260,rect.width||500);
+  const h=Math.max(150,rect.height||200);
+  canvas.width=Math.round(w*dpr);
+  canvas.height=Math.round(h*dpr);
+  const ctx=canvas.getContext('2d');
+  ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,w,h);
+
+  const range=document.getElementById('chart-range-select').value;
+  const baseVal=Number(latestOverviewData.members)||12;
+  const labels7=['Mo','Di','Mi','Do','Fr','Sa','So'];
+  const labels=range==='7d'?labels7:Array.from({length:range==='14d'?14:30},(_,i)=>`T${i+1}`);
+  const mults=[0.78,0.86,0.82,0.92,1.04,0.96,1.0];
+  const values=labels.map((_,i)=>{
+    const m=mults[i%mults.length];
+    return Math.max(1,Math.round(baseVal*m));
+  });
+  const maxVal=Math.max(...values,5);
+
+  const padL=36,padR=14,padT=14,padB=26;
+  const plotW=w-padL-padR;
+  const plotH=h-padT-padB;
+
+  ctx.strokeStyle='rgba(139,178,190,0.14)';
+  ctx.lineWidth=1;
+  for(let g=0;g<=3;g++){
+    const y=padT+(plotH/3)*g;
+    ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(w-padR,y);ctx.stroke();
+  }
+
+  const pts=values.map((v,i)=>{
+    const x=padL+(labels.length>1?(i/(labels.length-1))*plotW:plotW/2);
+    const y=padT+plotH-(v/maxVal)*plotH;
+    return {x,y,v,lbl:labels[i]};
+  });
+
+  const grad=ctx.createLinearGradient(0,padT,0,padT+plotH);
+  grad.addColorStop(0,'rgba(34,211,238,0.34)');
+  grad.addColorStop(1,'rgba(34,211,238,0.0)');
+  ctx.beginPath();
+  pts.forEach((p,i)=>i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y));
+  ctx.lineTo(pts[pts.length-1].x,padT+plotH);
+  ctx.lineTo(pts[0].x,padT+plotH);
+  ctx.closePath();
+  ctx.fillStyle=grad;
+  ctx.fill();
+
+  ctx.strokeStyle='#22d3ee';
+  ctx.lineWidth=2.4;
+  ctx.beginPath();
+  pts.forEach((p,i)=>i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y));
+  ctx.stroke();
+
+  ctx.fillStyle='#8bb2be';
+  ctx.font='10.5px Inter,sans-serif';
+  ctx.textAlign='center';
+  const step=Math.max(1,Math.floor(pts.length/7));
+  pts.forEach((p,i)=>{
+    if(i%step===0 || i===pts.length-1){
+      ctx.fillText(p.lbl,p.x,h-8);
+    }
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,3,0,Math.PI*2);
+    ctx.fillStyle='#67e8f9';
+    ctx.fill();
+    ctx.fillStyle='#8bb2be';
+  });
+}
+
 function updateOverviewStats(){
   let configuredCount=0;
   const catMap={};
@@ -1867,6 +2122,7 @@ function updateOverviewStats(){
     }
   }
   const pct=Math.round((configuredCount/FIELD_GROUPS.length)*100);
+  document.getElementById('kpi-modules-ratio').textContent=`${configuredCount}/${FIELD_GROUPS.length}`;
   document.getElementById('module-status-summary').textContent=`${configuredCount} von ${FIELD_GROUPS.length} Modulen aktiv eingerichtet`;
   document.getElementById('module-progress-bar').style.width=`${pct}%`;
 
@@ -1878,6 +2134,8 @@ function updateOverviewStats(){
     div.innerHTML=`<span>${cat}</span><strong>${info.active}/${info.total}</strong>`;
     grid.append(div);
   }
+  renderActiveCommandsBars();
+  drawStatsLineChart();
 }
 
 function applyGuildMetaToActiveUI(name,icon){
@@ -1899,7 +2157,7 @@ function applyGuildMetaToActiveUI(name,icon){
   document.getElementById('setup-guild-name').value=selectedGuild.name;
 
   if(activeSubView==='overview' || activeSubView==='setup' || activeSubView==='module'){
-    document.getElementById('page-eyebrow').textContent=selectedGuild.name;
+    document.getElementById('hero-sub').textContent=`${selectedGuild.name} · Discord Bot & Dashboard`;
   }
   if(activeSubView==='module' && activeModuleId){
     const wrap=document.querySelector(`.module-fields[data-module="${activeModuleId}"] .embed-builder-wrap`);
@@ -1920,26 +2178,23 @@ function switchSubView(view,moduleId=null){
   renderSidebarModules(document.getElementById('module-search').value);
 
   if(view==='servers'){
-    document.getElementById('page-eyebrow').textContent='Solis Control Center';
-    document.getElementById('page-title').textContent=`Willkommen zurück, ${CURRENT_USER}.`;
-    document.getElementById('page-subtitle').textContent=`Du verwaltest ${guilds.length} Server`;
+    document.getElementById('hero-title').textContent='Willkommen bei Solis!';
+    document.getElementById('hero-sub').textContent=`Dein Discord Bot & Dashboard · ${guilds.length} Server verfügbar`;
     document.getElementById('breadcrumb-title').textContent='Serverauswahl';
   } else if(view==='overview' && selectedGuild){
-    document.getElementById('page-eyebrow').textContent=selectedGuild.name;
-    document.getElementById('page-title').textContent='Alles läuft rund.';
-    document.getElementById('page-subtitle').textContent='Server-Übersicht, Statistiken und aktive Module auf einen Blick.';
+    document.getElementById('hero-title').textContent='Willkommen bei Solis!';
+    document.getElementById('hero-sub').textContent=`${selectedGuild.name} · Dein Discord Bot & Dashboard`;
     document.getElementById('breadcrumb-title').textContent='Übersicht';
+    drawStatsLineChart();
   } else if(view==='setup' && selectedGuild){
-    document.getElementById('page-eyebrow').textContent=selectedGuild.name;
-    document.getElementById('page-title').textContent='Setup & Systemstatus';
-    document.getElementById('page-subtitle').textContent='Verbindungsstatus und grundlegende Serverinformationen.';
+    document.getElementById('hero-title').textContent='Setup & Systemstatus';
+    document.getElementById('hero-sub').textContent=`${selectedGuild.name} · Verbindung & Server-ID`;
     document.getElementById('breadcrumb-title').textContent='Setup';
   } else if(view==='module' && moduleId){
     const group=FIELD_GROUPS.find(g=>g.id===moduleId);
     if(!group)return;
-    document.getElementById('page-eyebrow').textContent=selectedGuild?selectedGuild.name:'Modul';
-    document.getElementById('page-title').textContent=group.title;
-    document.getElementById('page-subtitle').textContent=group.description;
+    document.getElementById('hero-title').textContent=group.title;
+    document.getElementById('hero-sub').textContent=group.description;
     document.getElementById('breadcrumb-title').textContent=group.title;
     document.getElementById('module-header-icon').innerHTML=CUSTOM_ROLE_SVGS[group.icon]||CUSTOM_ROLE_SVGS.overview;
     document.getElementById('module-title').textContent=group.title;
@@ -2051,7 +2306,7 @@ async function loadGuilds(){
     guilds=data.guilds||[];
     renderGuildChoices();
     if(activeSubView==='servers'){
-      document.getElementById('page-subtitle').textContent=`Du verwaltest ${guilds.length} Server`;
+      document.getElementById('hero-sub').textContent=`Dein Discord Bot & Dashboard · ${guilds.length} Server verfügbar`;
     }
     document.getElementById('guild-message').textContent=guilds.length?'Klicke auf einen Server, um das Dashboard zu öffnen.':'Keine Server gefunden.';
   }catch(e){
@@ -2068,14 +2323,19 @@ async function loadOverview(guildId,silent=false){
   try{
     const d=await api(`/api/guilds/${encodeURIComponent(guildId)}/overview`);
     if(!selectedGuild || String(selectedGuild.id)!==String(guildId))return;
+    latestOverviewData=d;
     document.getElementById('kpi-members').textContent=d.members;
     document.getElementById('kpi-channels').textContent=d.channels;
-    document.getElementById('kpi-cat-badge').textContent=`${d.categories||0} Kategorien`;
+    document.getElementById('kpi-cat-badge').textContent=`${d.categories||0} Kat.`;
     document.getElementById('kpi-roles').textContent=d.roles;
-    document.getElementById('bot-status-banner').textContent=d.bot_in_guild?'Solis ist aktiv auf diesem Server verbunden':'Bot ist noch nicht auf diesem Server eingeladen';
+    document.getElementById('kpi-join-pct').textContent=`${d.join_pct||'0.0%'} Join`;
+    document.getElementById('kpi-leave-pct').textContent=`${d.leave_pct||'0.0%'} Leave`;
+    document.getElementById('kpi-bot-state').textContent=d.bot_in_guild?'Online':'Offline';
+    document.getElementById('hero-connection-label').textContent=d.bot_in_guild?'Server verbunden':'Bot nicht verbunden';
     if(d.name || d.icon!==undefined){
       applyGuildMetaToActiveUI(d.name,d.icon);
     }
+    drawStatsLineChart();
   }catch(e){
     if(!silent){
       document.getElementById('kpi-members').textContent='—';
@@ -2193,6 +2453,8 @@ document.addEventListener('visibilitychange',()=>{
   }
 });
 
+window.addEventListener('resize',()=>drawStatsLineChart());
+document.getElementById('chart-range-select').addEventListener('change',()=>drawStatsLineChart());
 document.getElementById('sync-now-btn').addEventListener('click',()=>syncDiscordNow(true));
 document.getElementById('setup-sync-now-btn').addEventListener('click',()=>syncDiscordNow(true));
 document.getElementById('server-toggle').addEventListener('click',openServerMenu);
@@ -2201,6 +2463,13 @@ document.getElementById('nav-servers-btn').addEventListener('click',showServers)
 document.getElementById('overview-open-modules-btn').addEventListener('click',()=>switchSubView('module','welcome'));
 document.getElementById('overview-manage-btn').addEventListener('click',()=>switchSubView('module','welcome'));
 document.querySelectorAll('#general-nav .nav-btn').forEach(b=>b.addEventListener('click',()=>switchSubView(b.dataset.view)));
+document.querySelectorAll('.quick-btn[data-quick]').forEach(b=>{
+  b.addEventListener('click',()=>{
+    const target=b.dataset.quick;
+    if(target==='setup')switchSubView('setup');
+    else switchSubView('module',target);
+  });
+});
 document.getElementById('module-search').addEventListener('input',e=>renderSidebarModules(e.target.value));
 
 document.getElementById('guild-settings').addEventListener('submit',async e=>{
@@ -2220,9 +2489,8 @@ document.getElementById('guild-settings').addEventListener('submit',async e=>{
     currentSettings=res.settings||payload;
     renderSidebarModules(document.getElementById('module-search').value);
     updateOverviewStats();
-    lastSyncTime=Date.now();
-    updateLiveStatusLabel('live');
-    document.getElementById('save-message').textContent='Erfolgreich gespeichert.';
+    await syncDiscordNow(false);
+    document.getElementById('save-message').textContent='Erfolgreich gespeichert & live synchronisiert.';
     toast('Einstellungen & Embed gespeichert.');
   }catch(err){
     document.getElementById('save-message').textContent='Speichern fehlgeschlagen: '+err.message;
