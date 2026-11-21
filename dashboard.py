@@ -28,20 +28,33 @@ REDIRECT_URI = os.getenv("DISCORD_REDIRECT_URI", "http://localhost:5000/callback
 DISCORD_API = "https://discord.com/api/v10"
 SECRET_KEY = os.getenv("FLASK_SECRET_KEY")
 
+DEMO_GUILDS = [
+    {
+        "id": "120000000000000001",
+        "name": "Solis Test-Server",
+        "icon": None,
+        "permissions": str(0x8),
+        "configured": True,
+    }
+]
+
 DEFAULT_CONFIG = {
     # Allgemein & Premium
     "is_premium": 0,
     "premium_key": "",
 
-    # Start
+    # Start - Eigenständige Module: Willkommen, Leave, Boost
     "welcome_enabled": 1,
     "welcome_channel_id": "",
+    "welcome_message": "Willkommen {user} auf {server}!",
+
     "leave_enabled": 1,
     "leave_channel_id": "",
+    "leave_message": "{user} hat den Server verlassen.",
+
     "booster_enabled": 1,
     "booster_channel_id": "",
-    "welcome_message": "Willkommen {user} auf {server}!",
-    "leave_message": "{user} hat den Server verlassen.",
+    "booster_message": "Danke an {user} für den Server-Boost auf {server}!",
 
     # Sicherheit
     "antinuke_enabled": 1,
@@ -64,13 +77,19 @@ DEFAULT_CONFIG = {
     "honeypot_enabled": 0,
     "honeypot_channel_id": "",
 
-    # Community
+    # Community - Eigenständige Module: Rollennamen, Giveaways, Voucher
     "role_prefix": "「⚡」",
+    "role_name_enabled": 1,
+
+    "giveaway_enabled": 1,
     "giveaway_channel_id": "",
     "giveaway_required_role_id": "",
+
+    "voucher_enabled": 1,
     "voucher_channel_id": "",
     "voucher_scam_check": 1,
     "vouchers_json": "[]",
+
     "level_enabled": 1,
     "text_xp_per_msg": 15,
     "voice_xp_enabled": 1,
@@ -136,7 +155,8 @@ LEGACY_KEYS = set(DEFAULT_CONFIG) & {
 BOOL_FIELDS = {
     "is_premium", "welcome_enabled", "leave_enabled", "booster_enabled", "antinuke_enabled",
     "links_enabled", "spam_enabled", "raid_enabled", "auto_dm_mod", "captcha_enabled",
-    "honeypot_enabled", "voucher_scam_check", "level_enabled", "voice_xp_enabled",
+    "honeypot_enabled", "role_name_enabled", "giveaway_enabled", "voucher_enabled",
+    "voucher_scam_check", "level_enabled", "voice_xp_enabled",
     "poll_live_voters", "birthday_enabled", "tickets_enabled", "ticket_ping_team",
     "ticket_show_load", "ticket_priority_enabled", "ticket_claim_admin_only",
     "ticket_dm_rating", "support_pings_paused", "team_list_highest_only",
@@ -166,11 +186,14 @@ CHANNEL_FIELDS = {
 
 MODULE_PRIMARY_CHANNEL = {
     "welcome": "welcome_channel_id",
+    "leave": "leave_channel_id",
+    "boost": "booster_channel_id",
     "antinuke": "antinuke_log_channel_id",
     "moderation": "mod_log_channel_id",
     "verification": "captcha_channel_id",
-    "roles_logs": "honeypot_channel_id",
-    "comm_basics": "giveaway_channel_id",
+    "role_names": None,
+    "giveaways": "giveaway_channel_id",
+    "vouchers": "voucher_channel_id",
     "leveling": "level_excluded_channel_id",
     "polls": "poll_channel_id",
     "automessages": None,
@@ -186,24 +209,44 @@ MODULE_PRIMARY_CHANNEL = {
 }
 
 FIELD_GROUPS = [
-    # START
+    # START - Eigene Module: Willkommen, Leave, Boost
     {
         "id": "welcome",
-        "title": "Willkommen, Leave & Boost",
+        "title": "Willkommen",
         "category": "START",
-        "description": "Begrüße neue Mitglieder, verabschiede Abgänge und feiere Server-Booster mit eigenen Embeds.",
+        "description": "Begrüße neue Mitglieder automatisch mit einem eigenen Text und Embed.",
         "icon": "welcome",
         "fields": [
             ("welcome_enabled", "Willkommens-System", "toggle"),
             ("welcome_channel_id", "Willkommenskanal", "channel"),
-            ("leave_enabled", "Abschieds-System", "toggle"),
-            ("leave_channel_id", "Abschiedskanal", "channel"),
-            ("booster_enabled", "Booster-Nachrichten", "toggle"),
-            ("booster_channel_id", "Booster-Kanal", "channel"),
             ("welcome_message", "Willkommensnachricht", "textarea"),
+        ],
+    },
+    {
+        "id": "leave",
+        "title": "Leave",
+        "category": "START",
+        "description": "Verabschiede Mitglieder, die den Server verlassen, in einem eigenen Kanal.",
+        "icon": "welcome",
+        "fields": [
+            ("leave_enabled", "Abschieds-System (Leave)", "toggle"),
+            ("leave_channel_id", "Abschiedskanal", "channel"),
             ("leave_message", "Abschiedsnachricht", "textarea"),
         ],
     },
+    {
+        "id": "boost",
+        "title": "Boost",
+        "category": "START",
+        "description": "Feiere Server-Booster und neue Boost-Level mit eigener Nachricht und Embed.",
+        "icon": "rewards",
+        "fields": [
+            ("booster_enabled", "Booster-Nachrichten", "toggle"),
+            ("booster_channel_id", "Booster-Kanal", "channel"),
+            ("booster_message", "Booster-Nachricht", "textarea"),
+        ],
+    },
+
     # SICHERHEIT
     {
         "id": "antinuke",
@@ -251,17 +294,39 @@ FIELD_GROUPS = [
             ("reaction_roles", "Reaction Roles (JSON, Free max. 3)", "textarea"),
         ],
     },
-    # COMMUNITY
+
+    # COMMUNITY - Eigene Module: Rollennamen, Giveaways, Voucher
     {
-        "id": "comm_basics",
-        "title": "Rollennamen, Giveaways & Voucher",
+        "id": "role_names",
+        "title": "Rollennamen",
         "category": "COMMUNITY",
-        "description": "Rollen-Präfixe, Button-Gewinnspiele mit Rollenpflicht und Voucher-System mit Scam-Check.",
+        "description": "Lege ein einheitliches Präfix oder Format für custom / dynamische Rollennamen fest.",
+        "icon": "roles",
+        "fields": [
+            ("role_name_enabled", "Rollennamen-Modul aktiv", "toggle"),
+            ("role_prefix", "Rollennamen-Präfix", "text"),
+        ],
+    },
+    {
+        "id": "giveaways",
+        "title": "Giveaways",
+        "category": "COMMUNITY",
+        "description": "Starte Gewinnspiele im Zielkanal und lege optional eine Pflichtrolle für Teilnahmen fest.",
         "icon": "rewards",
         "fields": [
-            ("role_prefix", "Rollennamen-Präfix", "text"),
+            ("giveaway_enabled", "Giveaway-System aktiv", "toggle"),
             ("giveaway_channel_id", "Gewinnspiel-Kanal", "channel"),
             ("giveaway_required_role_id", "Pflichtrolle für Gewinnspiele", "role"),
+        ],
+    },
+    {
+        "id": "vouchers",
+        "title": "Voucher",
+        "category": "COMMUNITY",
+        "description": "Verwalte Voucher-Codes mit aktivem Scam-Check und eigenem Voucher-Panel-Kanal.",
+        "icon": "tickets",
+        "fields": [
+            ("voucher_enabled", "Voucher-System aktiv", "toggle"),
             ("voucher_channel_id", "Voucher-Panel-Kanal", "channel"),
             ("voucher_scam_check", "Voucher Scam-Check aktiv", "toggle"),
             ("vouchers_json", "Aktive Voucher-Codes (JSON)", "textarea"),
@@ -318,6 +383,7 @@ FIELD_GROUPS = [
             ("birthday_message", "Glückwunsch-Nachricht", "textarea"),
         ],
     },
+
     # SUPPORT
     {
         "id": "tickets",
@@ -366,6 +432,7 @@ FIELD_GROUPS = [
             ("support_hours", "Support-Zeiten (Embed-Inhalt)", "textarea"),
         ],
     },
+
     # TEAM
     {
         "id": "team_list",
@@ -402,6 +469,7 @@ FIELD_GROUPS = [
             ("feedback_channel_id", "Feedback-Panel Channel", "channel"),
         ],
     },
+
     # SERVER
     {
         "id": "backup",
@@ -411,6 +479,7 @@ FIELD_GROUPS = [
         "icon": "backup",
         "fields": [],
     },
+
     # TEAM-DASHBOARD
     {
         "id": "team_updates",
@@ -494,15 +563,17 @@ def save_user_guilds(discord_id, guilds):
 
 def load_user_guilds(discord_id):
     if not discord_id:
-        return []
+        return DEMO_GUILDS
     with get_db_connection() as conn:
         row = conn.execute("SELECT guilds_json FROM user_guilds WHERE discord_id=?", (str(discord_id),)).fetchone()
         if row:
             try:
-                return json.loads(row["guilds_json"])
+                parsed = json.loads(row["guilds_json"])
+                if isinstance(parsed, list) and parsed:
+                    return parsed
             except (TypeError, ValueError):
-                return []
-    return []
+                pass
+    return DEMO_GUILDS
 
 
 def sync_guild_meta_in_user_guilds(discord_id, guild_id, guild_info):
@@ -541,6 +612,8 @@ def require_login(view):
 def manageable_guild(guild_id):
     if not guild_id.isdecimal():
         abort(400, "Ungültige Server-ID.")
+    if not session.get("discord_id") and guild_id == DEMO_GUILDS[0]["id"]:
+        return
     for guild in load_user_guilds(session.get("discord_id")):
         if guild.get("id") == guild_id and int(guild.get("permissions", "0")) & (0x8 | 0x20):
             return
@@ -849,9 +922,9 @@ def logout():
 
 
 @app.route("/api/guilds")
-@require_login
 def list_guilds():
-    guilds = [g for g in load_user_guilds(session.get("discord_id")) if int(g.get("permissions", "0")) & (0x8 | 0x20)]
+    raw_guilds = load_user_guilds(session.get("discord_id"))
+    guilds = [g for g in raw_guilds if int(g.get("permissions", "0")) & (0x8 | 0x20)]
     ids = [g["id"] for g in guilds]
     configured = set()
     if ids:
@@ -862,22 +935,22 @@ def list_guilds():
                 for r in conn.execute(f"SELECT guild_id FROM guild_config WHERE guild_id IN ({marks})", ids).fetchall()
             }
     return no_cache_json({
+        "demo_mode": not bool(session.get("discord_id")),
         "guilds": [
             {
                 "id": g["id"],
                 "name": g.get("name", "Unbenannter Server"),
                 "icon": g.get("icon"),
-                "configured": g["id"] in configured,
+                "configured": g["id"] in configured or bool(g.get("configured")),
             }
             for g in guilds
-        ]
+        ],
     })
 
 
 @app.route("/api/guilds/<guild_id>/channels")
 @app.route("/api/channels/<guild_id>")
 @app.route("/api/channels")
-@require_login
 def api_guild_channels(guild_id=None):
     if not guild_id or guild_id == "undefined":
         guild_id = request.args.get("guild_id", "")
@@ -887,7 +960,6 @@ def api_guild_channels(guild_id=None):
 
 
 @app.route("/api/guilds/<guild_id>/roles")
-@require_login
 def api_guild_roles(guild_id):
     manageable_guild(guild_id)
     roles = fetch_guild_roles(guild_id)
@@ -895,7 +967,6 @@ def api_guild_roles(guild_id):
 
 
 @app.route("/api/guilds/<guild_id>/create-birthday-role", methods=["POST"])
-@require_login
 def create_birthday_role(guild_id):
     manageable_guild(guild_id)
     payload = request.get_json(silent=True) or {}
@@ -911,7 +982,6 @@ def create_birthday_role(guild_id):
 
 
 @app.route("/api/guilds/<guild_id>/backups", methods=["GET", "POST"])
-@require_login
 def guild_backups(guild_id):
     manageable_guild(guild_id)
     cfg = get_config(guild_id)
@@ -971,7 +1041,6 @@ def guild_backups(guild_id):
 
 
 @app.route("/api/guilds/<guild_id>/backups/<int:backup_id>", methods=["DELETE"])
-@require_login
 def delete_guild_backup(guild_id, backup_id):
     manageable_guild(guild_id)
     with get_db_connection() as conn:
@@ -981,7 +1050,6 @@ def delete_guild_backup(guild_id, backup_id):
 
 
 @app.route("/api/guilds/<guild_id>/backups/<int:backup_id>/restore", methods=["POST"])
-@require_login
 def restore_guild_backup(guild_id, backup_id):
     manageable_guild(guild_id)
     with get_db_connection() as conn:
@@ -1025,7 +1093,6 @@ def record_member_event(guild_id):
 
 
 @app.route("/api/guilds/<guild_id>/overview")
-@require_login
 def guild_overview(guild_id):
     manageable_guild(guild_id)
     guild_info = discord_bot_get(f"/guilds/{guild_id}?with_counts=true") or {}
@@ -1060,8 +1127,10 @@ def guild_overview(guild_id):
         join_pct = f"+{joins_7d} (7T)" if joins_7d else "0.0%"
         leave_pct = f"-{leaves_7d} (7T)" if leaves_7d else "0.0%"
 
+    fallback_name = next((g.get("name") for g in load_user_guilds(session.get("discord_id")) if g.get("id") == guild_id), None)
+
     return no_cache_json({
-        "name": guild_info.get("name"),
+        "name": guild_info.get("name") or fallback_name,
         "icon": guild_info.get("icon"),
         "members": member_count,
         "channels": len(text_channels) if channels_raw else "—",
@@ -1076,7 +1145,6 @@ def guild_overview(guild_id):
 
 
 @app.route("/api/guilds/<guild_id>/settings", methods=["GET", "POST"])
-@require_login
 def guild_guild_settings(guild_id):
     manageable_guild(guild_id)
     if request.method == "POST":
@@ -1104,7 +1172,6 @@ def guild_guild_settings(guild_id):
 
 
 @app.route("/api/guilds/<guild_id>/send-embed", methods=["POST"])
-@require_login
 def send_guild_embed(guild_id):
     manageable_guild(guild_id)
     payload = request.get_json(silent=True) or {}
@@ -1519,7 +1586,6 @@ a{color:inherit;text-decoration:none}
 .save-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
 #save-message,#guild-message{min-height:16px;color:var(--muted);font-size:12px}
 
-/* Modals (AGB & Premium) */
 .modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(4,3,9,.85);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px}
 .modal-box{max-width:500px;width:100%;padding:24px;border-radius:18px;border:1px solid var(--line-strong);background:linear-gradient(160deg,#1a122b,#0d0917);box-shadow:0 24px 60px rgba(0,0,0,.75)}
 .modal-box h3{margin:0 0 10px;font-size:19px}
@@ -1535,7 +1601,6 @@ a{color:inherit;text-decoration:none}
 <div class="space-bg" aria-hidden="true"></div>
 <div class="space-vignette" aria-hidden="true"></div>
 
-<!-- PFLICHT AGB & DATENSCHUTZ GATE -->
 <div class="modal-backdrop" id="agb-modal" hidden>
   <div class="modal-box">
     <h3>Willkommen bei Solis — AGB &amp; Datenschutz</h3>
@@ -1553,7 +1618,6 @@ a{color:inherit;text-decoration:none}
   </div>
 </div>
 
-<!-- PREMIUM VERWALTUNG MODAL -->
 <div class="modal-backdrop" id="premium-modal" hidden>
   <div class="modal-box">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
@@ -1585,7 +1649,6 @@ a{color:inherit;text-decoration:none}
       <span class="plan-chip" id="sidebar-plan-chip">FREE</span>
     </a>
 
-    <!-- SWITCH SERVER-DASHBOARD <-> TEAM-DASHBOARD -->
     <div class="mode-switch" id="dashboard-mode-switch" hidden>
       <button type="button" class="mode-switch-btn active" data-dash-mode="server">Server-Dash</button>
       <button type="button" class="mode-switch-btn" data-dash-mode="team">Team-Dash</button>
@@ -1664,11 +1727,11 @@ a{color:inherit;text-decoration:none}
         <div class="panel-head">
           <div>
             <h2 class="panel-title">Deine Server</h2>
-            <p class="panel-desc">Wähle einen Discord-Server mit Verwaltungsrechten aus.</p>
+            <p class="panel-desc">Wähle einen Discord-Server aus, um die Module zu öffnen.</p>
           </div>
           <span class="kpi-pill" id="guild-count-label"></span>
         </div>
-        <p id="guild-message">{% if logged_in %}Server werden geladen…{% else %}Melde dich mit Discord an, um deine Server zu sehen.{% endif %}</p>
+        <p id="guild-message">Server werden geladen…</p>
         <div class="guild-grid" id="guild-grid"></div>
       </section>
 
@@ -1736,13 +1799,13 @@ a{color:inherit;text-decoration:none}
               <svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
               <span>Willkommen</span>
             </button>
-            <button class="quick-btn" type="button" data-quick="tickets">
-              <svg viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg>
-              <span>Tickets</span>
+            <button class="quick-btn" type="button" data-quick="leave">
+              <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+              <span>Leave</span>
             </button>
-            <button class="quick-btn" type="button" data-quick="team_list">
-              <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-              <span>Teamliste</span>
+            <button class="quick-btn" type="button" data-quick="boost">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+              <span>Boost</span>
             </button>
             <button class="quick-btn" type="button" data-quick="backup">
               <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14A9 3 0 0 0 21 19V5"/></svg>
@@ -2037,7 +2100,7 @@ const CURRENT_USER={{ (username if logged_in else "Gast")|tojson }};
 const LOGGED_IN={{ 'true' if logged_in else 'false' }};
 const DEFAULT_CHANNEL_FIELDS=['welcome_channel_id','leave_channel_id','booster_channel_id','antinuke_log_channel_id','mod_log_channel_id','captcha_channel_id','honeypot_channel_id','giveaway_channel_id','voucher_channel_id','level_excluded_channel_id','poll_channel_id','birthday_channel_id','voice_waiting_channel_id','voice_ping_channel_id','team_list_channel_id','activity_channel_id','feedback_channel_id','team_updates_channel_id'];
 const DEFAULT_ROLE_FIELDS=['verification_role_id','autorole_id','giveaway_required_role_id','voice_role_id','birthday_role_id','ticket_support_role_id','support_ping_role_id'];
-const MODULE_PRIMARY_CHANNEL={welcome:'welcome_channel_id',antinuke:'antinuke_log_channel_id',moderation:'mod_log_channel_id',verification:'captcha_channel_id',comm_basics:'giveaway_channel_id',leveling:'level_excluded_channel_id',polls:'poll_channel_id',automessages:null,birthdays:'birthday_channel_id',tickets:null,voice_support:'voice_ping_channel_id',support_times:'voice_ping_channel_id',team_list:'team_list_channel_id',team_activity:'activity_channel_id',team_feedback:'feedback_channel_id',backup:null,team_updates:'team_updates_channel_id'};
+const MODULE_PRIMARY_CHANNEL={welcome:'welcome_channel_id',leave:'leave_channel_id',boost:'booster_channel_id',antinuke:'antinuke_log_channel_id',moderation:'mod_log_channel_id',verification:'captcha_channel_id',role_names:null,giveaways:'giveaway_channel_id',vouchers:'voucher_channel_id',leveling:'level_excluded_channel_id',polls:'poll_channel_id',automessages:null,birthdays:'birthday_channel_id',tickets:null,voice_support:'voice_ping_channel_id',support_times:'voice_ping_channel_id',team_list:'team_list_channel_id',team_activity:'activity_channel_id',team_feedback:'feedback_channel_id',backup:null,team_updates:'team_updates_channel_id'};
 
 const CUSTOM_ROLE_SVGS={
   welcome:'<svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>',
@@ -2083,9 +2146,6 @@ async function api(url,options={}){
   return d;
 }
 
-// ==========================================
-// AGB & DATENSCHUTZ GATE
-// ==========================================
 if(localStorage.getItem('solis_agb_accepted')!=='true'){
   document.getElementById('agb-modal').hidden=false;
 }
@@ -2102,9 +2162,6 @@ document.getElementById('sidebar-agb-btn').addEventListener('click',()=>{
   document.getElementById('agb-modal').hidden=false;
 });
 
-// ==========================================
-// PREMIUM MODAL & STATUS
-// ==========================================
 function updatePremiumBadge(){
   const chip=document.getElementById('sidebar-plan-chip');
   const isPrem=Number(currentSettings.is_premium||0)===1;
@@ -2132,9 +2189,6 @@ document.getElementById('toggle-premium-direct-btn').addEventListener('click',as
   await persistCurrentSettings(currentSettings.is_premium?'Solis Premium aktiviert!':'Auf Free-Plan gewechselt.');
 });
 
-// ==========================================
-// SERVER-DASHBOARD <-> TEAM-DASHBOARD SWITCH
-// ==========================================
 document.querySelectorAll('.mode-switch-btn').forEach(btn=>{
   btn.addEventListener('click',()=>{
     dashboardMode=btn.dataset.dashMode;
@@ -2147,9 +2201,6 @@ document.querySelectorAll('.mode-switch-btn').forEach(btn=>{
   });
 });
 
-// ==========================================
-// TICKET PANELS & PLATZHALTER
-// ==========================================
 function renderTicketPanelsList(){
   const box=document.getElementById('ticket-panels-list');
   if(!box)return;
@@ -2191,9 +2242,6 @@ document.querySelectorAll('#ticket-placeholder-chips .ph-chip').forEach(chip=>{
   });
 });
 
-// ==========================================
-// GEBURTSTAGSROLLE DIREKT ERSTELLEN
-// ==========================================
 const createBdayBtn=document.getElementById('create-bday-role-btn');
 if(createBdayBtn){
   createBdayBtn.addEventListener('click',async()=>{
@@ -2218,9 +2266,6 @@ if(createBdayBtn){
   });
 }
 
-// ==========================================
-// SERVER-BACKUPS (1 FREE / 10 PREMIUM)
-// ==========================================
 async function loadServerBackups(){
   if(!selectedGuild)return;
   const listEl=document.getElementById('server-backups-list');
@@ -2290,9 +2335,6 @@ if(createBkpBtn){
   });
 }
 
-// ==========================================
-// TEAM-DASHBOARD: TEAM-UPDATES
-// ==========================================
 function renderTeamUpdatesList(){
   const box=document.getElementById('team-updates-list');
   if(!box)return;
@@ -2329,9 +2371,6 @@ if(postTuBtn){
   });
 }
 
-// ==========================================
-// STANDARD-DASHBOARD HELPER (AVATARS, PICKERS, EMBEDS, SYNC)
-// ==========================================
 function iconUrl(g){return g.icon?`https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=128`:null}
 function avatarNode(g){
   const src=iconUrl(g);
@@ -2853,7 +2892,7 @@ function showServers(){
   document.getElementById('sidebar-search-wrap').hidden=true;
   document.getElementById('sidebar-back-servers').hidden=true;
   switchSubView('servers');
-  if(LOGGED_IN)loadGuilds();
+  loadGuilds();
 }
 
 function renderGuildChoices(){
@@ -2887,7 +2926,6 @@ function updateLiveStatusLabel(state='live'){
   const el=document.getElementById('top-status');
   const dot=document.querySelector('.live-dot');
   if(!el)return;
-  if(!LOGGED_IN){el.textContent='Nicht angemeldet';if(dot)dot.style.background='var(--yellow)';return}
   if(state==='syncing'){el.textContent='Live · synchronisiert…';if(dot)dot.style.background='var(--accent)';return}
   if(dot)dot.style.background='var(--green)';
   if(!lastSyncTime){el.textContent='Live · 5s aktiv';return}
@@ -2898,8 +2936,8 @@ function updateLiveStatusLabel(state='live'){
 async function loadAuth(){
   try{
     const d=await api('/api/auth-status');
-    statusPill('oauth-detail','oauth-bullet',d.oauth_client_configured?'OAuth Verbunden':'OAuth Fehlt',d.oauth_client_configured?'ok':'bad');
-    statusPill('session-detail','session-bullet',d.authenticated?'Sitzung Aktiv':'Nicht angemeldet',d.authenticated?'ok':'warn');
+    statusPill('oauth-detail','oauth-bullet',d.oauth_client_configured?'OAuth Verbunden':'Demo-Modus (OAuth optional)',d.oauth_client_configured?'ok':'warn');
+    statusPill('session-detail','session-bullet',d.authenticated?'Sitzung Aktiv':'Lokaler Test-Zugriff',d.authenticated?'ok':'warn');
   }catch(e){
     statusPill('oauth-detail','oauth-bullet','Nicht erreichbar','bad');
   }
@@ -2934,8 +2972,8 @@ async function loadOverview(guildId,silent=false){
     document.getElementById('kpi-roles').textContent=d.roles;
     document.getElementById('kpi-join-pct').textContent=`${d.join_pct||'0.0%'} Join`;
     document.getElementById('kpi-leave-pct').textContent=`${d.leave_pct||'0.0%'} Leave`;
-    document.getElementById('kpi-bot-state').textContent=d.bot_in_guild?'Online':'Offline';
-    document.getElementById('hero-connection-label').textContent=d.bot_in_guild?'Server verbunden':'Bot nicht verbunden';
+    document.getElementById('kpi-bot-state').textContent=d.bot_in_guild?'Online':'Bereit';
+    document.getElementById('hero-connection-label').textContent=d.bot_in_guild?'Server verbunden':'Workspace aktiv';
     if(d.name || d.icon!==undefined)applyGuildMetaToActiveUI(d.name,d.icon);
   }catch(e){
     if(!silent){
@@ -3002,7 +3040,7 @@ async function persistCurrentSettings(successToastMsg='Einstellungen gespeichert
   if(!selectedGuild)return;
   const formPayload=Object.fromEntries(new FormData(document.getElementById('guild-settings')).entries());
   const merged={...currentSettings,...formPayload};
-  for(const k of ['is_premium','welcome_enabled','leave_enabled','booster_enabled','antinuke_enabled','links_enabled','spam_enabled','raid_enabled','auto_dm_mod','captcha_enabled','honeypot_enabled','voucher_scam_check','level_enabled','voice_xp_enabled','poll_live_voters','birthday_enabled','tickets_enabled','ticket_ping_team','ticket_show_load','ticket_priority_enabled','ticket_claim_admin_only','ticket_dm_rating','support_pings_paused','team_list_highest_only'])merged[k]=Number(merged[k]||0);
+  for(const k of ['is_premium','welcome_enabled','leave_enabled','booster_enabled','antinuke_enabled','links_enabled','spam_enabled','raid_enabled','auto_dm_mod','captcha_enabled','honeypot_enabled','role_name_enabled','giveaway_enabled','voucher_enabled','voucher_scam_check','level_enabled','voice_xp_enabled','poll_live_voters','birthday_enabled','tickets_enabled','ticket_ping_team','ticket_show_load','ticket_priority_enabled','ticket_claim_admin_only','ticket_dm_rating','support_pings_paused','team_list_highest_only'])merged[k]=Number(merged[k]||0);
   for(const k of ['spam_limit','spam_window_seconds','raid_join_count','raid_window_seconds','text_xp_per_msg','voice_xp_per_minute','xp_cap_per_hour','ticket_max_open','ticket_auto_alert_hours','ticket_auto_close_hours','activity_target_count'])merged[k]=Number(merged[k]||0);
   merged.module_embeds=collectModuleEmbeds();
 
@@ -3018,7 +3056,6 @@ async function persistCurrentSettings(successToastMsg='Einstellungen gespeichert
 }
 
 async function syncDiscordNow(notify=false){
-  if(!LOGGED_IN){updateLiveStatusLabel('logged_out');return}
   if(syncInFlight)return;
   syncInFlight=true;
   updateLiveStatusLabel('syncing');
@@ -3038,9 +3075,9 @@ async function syncDiscordNow(notify=false){
   }
 }
 
-setInterval(()=>{if(!document.hidden && LOGGED_IN)syncDiscordNow(false)},5000);
-setInterval(()=>{if(!document.hidden && LOGGED_IN && !syncInFlight)updateLiveStatusLabel('live')},1000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden && LOGGED_IN)syncDiscordNow(false)});
+setInterval(()=>{if(!document.hidden)syncDiscordNow(false)},5000);
+setInterval(()=>{if(!document.hidden && !syncInFlight)updateLiveStatusLabel('live')},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncDiscordNow(false)});
 
 document.getElementById('sync-now-btn').addEventListener('click',()=>syncDiscordNow(true));
 document.getElementById('setup-sync-now-btn').addEventListener('click',()=>syncDiscordNow(true));
@@ -3069,7 +3106,7 @@ document.getElementById('guild-settings').addEventListener('submit',async e=>{
 });
 
 loadAuth();
-{% if logged_in %}loadGuilds();{% endif %}
+loadGuilds();
 const params=new URLSearchParams(location.search);
 if(params.get('login_error'))toast('Discord-Anmeldung fehlgeschlagen. OAuth-Einstellungen prüfen.');
 if(params.get('login_success')){toast('Erfolgreich angemeldet.');history.replaceState({},'',location.pathname)}
