@@ -734,19 +734,19 @@ DASHBOARD_HTML = """<!doctype html>
 <style>
 :root{
   color-scheme:dark;
-  --bg:#04070b;
-  --sidebar:rgba(8,13,20,.78);
-  --panel:rgba(13,19,28,.74);
-  --panel-hover:rgba(20,28,40,.84);
-  --input:rgba(7,11,17,.78);
-  --line:rgba(255,255,255,.08);
-  --line-strong:rgba(255,255,255,.16);
-  --text:#f3f6fa;
-  --muted:#8ea4be;
-  --accent:#3b82f6;
-  --accent2:#2563eb;
-  --accent-bright:#60a5fa;
-  --accent-soft:rgba(59,130,246,.16);
+  --bg:#07050b;
+  --sidebar:rgba(13,9,22,.82);
+  --panel:rgba(20,14,34,.78);
+  --panel-hover:rgba(29,20,48,.88);
+  --input:rgba(11,8,19,.84);
+  --line:rgba(192,132,252,.12);
+  --line-strong:rgba(192,132,252,.24);
+  --text:#f5f2fa;
+  --muted:#a698bf;
+  --accent:#8b5cf6;
+  --accent2:#6d28d9;
+  --accent-bright:#a78bfa;
+  --accent-soft:rgba(139,92,246,.18);
   --green:#34d399;
   --yellow:#fbbf24;
   --red:#fb7185;
