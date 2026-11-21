@@ -1081,7 +1081,7 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
     <header class="topbar">
       <div class="breadcrumb">Workspace <span>/</span> <strong id="breadcrumb-title">Serverauswahl</strong></div>
       <div class="top-right">
-        <div class="live"><span class="live-dot"></span><span id="top-status">Verbindung wird geprüft</span></div>
+        <div class="live"><span class="live-dot"></span><span id="top-status">Live · 5s aktiv</span></div>
       </div>
     </header>
 
@@ -1136,7 +1136,7 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
           <div class="highlight-left">
             <span class="role-svg-badge lg" data-role-icon="bot"></span>
             <div>
-              <div style="font-size:12px;color:#c5b8ff;font-weight:700">Bot-Verbindung · 5s Auto-Sync aktiv</div>
+              <div style="font-size:12px;color:#c5b8ff;font-weight:700">Bot-Verbindung · Live-Übertragung (5s)</div>
               <div style="font-size:16px;font-weight:800;margin-top:2px" id="bot-status-banner">Solis ist bereit für diesen Server</div>
             </div>
           </div>
@@ -1396,7 +1396,7 @@ function renderStaticRoleIcons(){
 renderStaticRoleIcons();
 
 const toastEl=document.getElementById('toast');
-let toastTimer,guilds=[],guildChannels=[],guildRoles=[],selectedGuild=null,currentSettings={},activeSubView='servers',activeModuleId=null,syncInFlight=false;
+let toastTimer,guilds=[],guildChannels=[],guildRoles=[],selectedGuild=null,currentSettings={},activeSubView='servers',activeModuleId=null,syncInFlight=false,lastSyncTime=null;
 
 function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),3000)}
 function statusPill(textId,dotId,text,state='ok'){document.getElementById(textId).textContent=text;document.getElementById(dotId).className='pill-dot'+(state==='ok'?'':` ${state}`)}
@@ -2011,16 +2011,38 @@ function renderGuildChoices(){
   }
 }
 
+function updateLiveStatusLabel(state='live'){
+  const el=document.getElementById('top-status');
+  const dot=document.querySelector('.live-dot');
+  if(!el)return;
+  if(!LOGGED_IN){
+    el.textContent='Nicht angemeldet';
+    if(dot)dot.style.background='var(--yellow)';
+    return;
+  }
+  if(state==='syncing'){
+    el.textContent='Live · synchronisiert…';
+    if(dot)dot.style.background='var(--accent)';
+    return;
+  }
+  if(dot)dot.style.background='var(--green)';
+  if(!lastSyncTime){
+    el.textContent='Live · 5s aktiv';
+    return;
+  }
+  const secAgo=Math.max(0,Math.floor((Date.now()-lastSyncTime)/1000));
+  el.textContent=secAgo<=1?'Live · 5s (aktuell)':`Live · 5s (vor ${secAgo}s)`;
+}
+
 async function loadAuth(){
   try{
     const d=await api('/api/auth-status');
-    document.getElementById('top-status').textContent=d.authenticated?'Verbunden':'Nicht angemeldet';
     statusPill('oauth-detail','oauth-bullet',d.oauth_client_configured?'OAuth Verbunden':'OAuth Fehlt',d.oauth_client_configured?'ok':'bad');
     statusPill('session-detail','session-bullet',d.authenticated?'Sitzung Aktiv':'Nicht angemeldet',d.authenticated?'ok':'warn');
   }catch(e){
-    document.getElementById('top-status').textContent='Nicht erreichbar';
     statusPill('oauth-detail','oauth-bullet','Nicht erreichbar','bad');
   }
+  updateLiveStatusLabel();
 }
 
 async function loadGuilds(){
@@ -2111,6 +2133,8 @@ async function loadSettings(guildId){
     applyModuleEmbeds(settings.module_embeds);
     renderSidebarModules(document.getElementById('module-search').value);
     updateOverviewStats();
+    lastSyncTime=Date.now();
+    updateLiveStatusLabel('live');
     statusPill('guild-detail','guild-bullet','Server Bereit','ok');
   }catch(e){
     statusPill('guild-detail','guild-bullet','Laden fehlgeschlagen','bad');
@@ -2119,8 +2143,19 @@ async function loadSettings(guildId){
 }
 
 async function syncDiscordNow(notify=false){
-  if(!LOGGED_IN || syncInFlight)return;
+  if(!LOGGED_IN){
+    updateLiveStatusLabel('logged_out');
+    return;
+  }
+  if(syncInFlight)return;
   syncInFlight=true;
+  updateLiveStatusLabel('syncing');
+
+  const safetyTimer=setTimeout(()=>{
+    syncInFlight=false;
+    updateLiveStatusLabel('live');
+  },12000);
+
   try{
     if(selectedGuild){
       await Promise.all([
@@ -2130,9 +2165,14 @@ async function syncDiscordNow(notify=false){
     }else if(activeSubView==='servers'){
       await loadGuilds();
     }
-    if(notify)toast('Discord-Daten synchronisiert.');
+    lastSyncTime=Date.now();
+    if(notify)toast('Discord-Daten live synchronisiert.');
+  }catch(e){
+    if(notify)toast('Live-Sync fehlgeschlagen: '+e.message);
   }finally{
+    clearTimeout(safetyTimer);
     syncInFlight=false;
+    updateLiveStatusLabel('live');
   }
 }
 
@@ -2140,6 +2180,12 @@ setInterval(()=>{
   if(document.hidden || !LOGGED_IN)return;
   syncDiscordNow(false);
 },5000);
+
+setInterval(()=>{
+  if(!document.hidden && LOGGED_IN && !syncInFlight){
+    updateLiveStatusLabel('live');
+  }
+},1000);
 
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden && LOGGED_IN){
@@ -2174,6 +2220,8 @@ document.getElementById('guild-settings').addEventListener('submit',async e=>{
     currentSettings=res.settings||payload;
     renderSidebarModules(document.getElementById('module-search').value);
     updateOverviewStats();
+    lastSyncTime=Date.now();
+    updateLiveStatusLabel('live');
     document.getElementById('save-message').textContent='Erfolgreich gespeichert.';
     toast('Einstellungen & Embed gespeichert.');
   }catch(err){
