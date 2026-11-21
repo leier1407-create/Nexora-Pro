@@ -17,7 +17,6 @@ load_dotenv()
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ALLOWED_ROOT_IMAGES = {
     "logo.jpg": "IMG_8680.jpeg",
-    "dashboard-bg.jpg": "IMG_8681.jpeg",
 }
 
 DATABASE_PATH = os.getenv("DATABASE_PATH", "warnings.db")
@@ -710,12 +709,11 @@ a{color:inherit;text-decoration:none}
   background:
     radial-gradient(circle at 22% 55%,rgba(88,108,165,.14),transparent 46%),
     radial-gradient(circle at 78% 20%,rgba(123,104,238,.12),transparent 48%),
-    url('/media/dashboard-bg.jpg') center/cover no-repeat,
     linear-gradient(180deg,#05060a 0%,#030407 100%);
 }
 .space-vignette{
   position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:linear-gradient(180deg,rgba(4,5,8,.76) 0%,rgba(4,5,8,.86) 100%);
+  background:linear-gradient(180deg,rgba(4,5,8,.62) 0%,rgba(4,5,8,.82) 100%);
 }
 
 .layout{position:relative;z-index:1;display:grid;grid-template-columns:265px minmax(0,1fr);min-height:100vh}
