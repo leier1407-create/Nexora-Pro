@@ -14,6 +14,12 @@ from flask import Flask, Response, abort, jsonify, redirect, render_template_str
 
 load_dotenv()
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+ALLOWED_ROOT_IMAGES = {
+    "logo.jpg": "IMG_8680.jpeg",
+    "dashboard-bg.jpg": "IMG_8681.jpeg",
+}
+
 DATABASE_PATH = os.getenv("DATABASE_PATH", "warnings.db")
 CLIENT_ID = os.getenv("DISCORD_CLIENT_ID", "")
 CLIENT_SECRET = os.getenv("DISCORD_CLIENT_SECRET", "")
@@ -389,6 +395,19 @@ def embed_icon_png(icon_name):
     return Response(png, mimetype="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
 
+@app.route("/media/<asset_name>")
+def serve_root_media(asset_name):
+    filename = ALLOWED_ROOT_IMAGES.get(asset_name)
+    if not filename:
+        abort(404)
+    filepath = os.path.join(BASE_DIR, filename)
+    if not os.path.isfile(filepath):
+        abort(404)
+    with open(filepath, "rb") as f:
+        data = f.read()
+    return Response(data, mimetype="image/jpeg", headers={"Cache-Control": "public, max-age=3600"})
+
+
 @app.errorhandler(Exception)
 def handle_exception(e):
     return f"<pre style='background:#0d0f17;color:#ff858e;padding:20px;font-family:monospace'>{traceback.format_exc()}</pre>", 500
@@ -664,10 +683,10 @@ DASHBOARD_HTML = """<!doctype html>
 :root{
   color-scheme:dark;
   --bg:#040507;
-  --sidebar:rgba(10,12,19,.72);
+  --sidebar:rgba(10,12,19,.74);
   --panel:rgba(16,19,29,.70);
   --panel-hover:rgba(24,28,42,.82);
-  --input:rgba(8,10,17,.74);
+  --input:rgba(8,10,17,.76);
   --line:rgba(255,255,255,.12);
   --text:#f3f4f8;
   --muted:#9aa3b8;
@@ -690,12 +709,13 @@ a{color:inherit;text-decoration:none}
   position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
   background:
     radial-gradient(circle at 22% 55%,rgba(88,108,165,.14),transparent 46%),
-    radial-gradient(circle at 78% 20%,rgba(123,104,238,.10),transparent 48%),
+    radial-gradient(circle at 78% 20%,rgba(123,104,238,.12),transparent 48%),
+    url('/media/dashboard-bg.jpg') center/cover no-repeat,
     linear-gradient(180deg,#05060a 0%,#030407 100%);
 }
 .space-vignette{
   position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:linear-gradient(180deg,rgba(4,5,8,.18) 0%,rgba(4,5,8,.38) 100%);
+  background:linear-gradient(180deg,rgba(4,5,8,.76) 0%,rgba(4,5,8,.86) 100%);
 }
 
 .layout{position:relative;z-index:1;display:grid;grid-template-columns:265px minmax(0,1fr);min-height:100vh}
@@ -731,7 +751,8 @@ a{color:inherit;text-decoration:none}
 .sidebar::-webkit-scrollbar{width:5px}
 .sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:10px}
 .brand{display:flex;align-items:center;gap:12px;padding:6px 10px 18px;font-size:20px;font-weight:850;letter-spacing:-.4px}
-.brand-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,#b39cff,#6252db);font-weight:900;box-shadow:0 6px 20px rgba(117,100,229,.4)}
+.brand-mark{position:relative;width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,#b39cff,#6252db);font-weight:900;box-shadow:0 6px 20px rgba(117,100,229,.4);overflow:hidden}
+.brand-mark img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 
 .server-control{position:relative;margin:0 4px 12px}
 .server-toggle{width:100%;display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.04);color:var(--text);cursor:pointer;text-align:left;transition:.15s}
@@ -975,7 +996,8 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 .dc-preview-box{border:1px solid rgba(255,255,255,.12);border-radius:13px;background:rgba(49,51,56,.90);backdrop-filter:blur(16px);padding:16px;font-family:"gg sans","Noto Sans","Helvetica Neue",Helvetica,Arial,sans-serif;color:#dbdee1;box-shadow:0 12px 28px rgba(0,0,0,.35)}
 .dc-preview-label{font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#949ba4;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
 .dc-msg{display:flex;gap:14px;align-items:flex-start}
-.dc-avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#9b8cff,#5865f2);display:grid;place-items:center;color:#fff;font-weight:900;font-size:16px;flex-shrink:0}
+.dc-avatar{position:relative;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#9b8cff,#5865f2);display:grid;place-items:center;color:#fff;font-weight:900;font-size:16px;flex-shrink:0;overflow:hidden}
+.dc-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .dc-body{min-width:0;flex:1}
 .dc-header{display:flex;align-items:center;gap:6px;margin-bottom:4px}
 .dc-bot-name{font-weight:600;font-size:15px;color:#f2f3f5}
@@ -1008,7 +1030,10 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 
 <div class="layout">
   <aside class="sidebar">
-    <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">S</span><span>Solis</span></a>
+    <a class="brand" href="{{ url_for('index') }}">
+      <span class="brand-mark"><span>S</span><img src="/media/logo.jpg" alt="Solis" onerror="this.remove()"></span>
+      <span>Solis</span>
+    </a>
 
     <div class="server-control" id="server-control">
       <button class="server-toggle" id="server-toggle" type="button" aria-expanded="false">
@@ -1113,7 +1138,7 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
           <div class="highlight-left">
             <span class="role-svg-badge lg" data-role-icon="bot"></span>
             <div>
-              <div style="font-size:12px;color:#c5b8ff;font-weight:700">Bot-Verbindung · Auto-Sync aktiv</div>
+              <div style="font-size:12px;color:#c5b8ff;font-weight:700">Bot-Verbindung · 5s Auto-Sync aktiv</div>
               <div style="font-size:16px;font-weight:800;margin-top:2px" id="bot-status-banner">Solis ist bereit für diesen Server</div>
             </div>
           </div>
@@ -1291,7 +1316,7 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
                     <span class="dc-preview-channel">#vorschau</span>
                   </div>
                   <div class="dc-msg">
-                    <div class="dc-avatar">S</div>
+                    <div class="dc-avatar"><span>S</span><img src="/media/logo.jpg" alt="Solis" onerror="this.remove()"></div>
                     <div class="dc-body">
                       <div class="dc-header">
                         <span class="dc-bot-name">Solis</span>
@@ -2116,7 +2141,7 @@ async function syncDiscordNow(notify=false){
 setInterval(()=>{
   if(document.hidden || !LOGGED_IN)return;
   syncDiscordNow(false);
-},12000);
+},5000);
 
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden && LOGGED_IN){
