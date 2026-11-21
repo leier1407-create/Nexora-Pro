@@ -20,7 +20,7 @@ ALLOWED_ROOT_IMAGES = {
     "logo.jpg": "IMG_8680.jpeg",
 }
 
-DATABASE_PATH = os.getenv("DATABASE_PATH", "warnings.db")
+DATABASE_PATH = os.getenv("DATABASE_PATH", "solis.db")
 CLIENT_ID = os.getenv("DISCORD_CLIENT_ID", "")
 CLIENT_SECRET = os.getenv("DISCORD_CLIENT_SECRET", "")
 BOT_TOKEN = os.getenv("DISCORD_TOKEN", "")
@@ -29,85 +29,401 @@ DISCORD_API = "https://discord.com/api/v10"
 SECRET_KEY = os.getenv("FLASK_SECRET_KEY")
 
 DEFAULT_CONFIG = {
-    "mod_log_channel_id": "", "welcome_channel_id": "", "leave_channel_id": "",
-    "welcome_message": "Willkommen {user} auf {server}!", "leave_message": "{user} hat den Server verlassen.",
-    "links_enabled": 0, "spam_enabled": 0, "spam_limit": 5, "spam_window_seconds": 8,
-    "raid_enabled": 0, "raid_join_count": 8, "raid_window_seconds": 30,
-    "honeypot_channel_id": "", "autorole_id": "", "captcha_enabled": 0,
-    "captcha_channel_id": "", "reaction_roles": "{}", "afk_channel_id": "",
-    "voice_xp_enabled": 0, "voice_xp_per_minute": 1, "voice_role_id": "",
-    "suggestion_channel_id": "", "application_channel_id": "", "giveaway_channel_id": "",
-    "feedback_channel_id": "", "stats_channel_id": "", "ticket_category_id": "",
-    "support_ping_role_id": "", "support_hours": "", "team_roles": "[]",
-    "backup_channel_id": "", "backup_interval_hours": 24, "backup_enabled": 0,
-    "team_history_channel_id": "", "team_role_changes_enabled": 0,
-    "verification_role_id": "", "verification_message": "Bitte verifiziere dich, um Zugang zu erhalten.",
-    "tickets_enabled": 1, "ticket_support_role_id": "",
+    # Allgemein & Premium
+    "is_premium": 0,
+    "premium_key": "",
+
+    # Start
+    "welcome_enabled": 1,
+    "welcome_channel_id": "",
+    "leave_enabled": 1,
+    "leave_channel_id": "",
+    "booster_enabled": 1,
+    "booster_channel_id": "",
+    "welcome_message": "Willkommen {user} auf {server}!",
+    "leave_message": "{user} hat den Server verlassen.",
+
+    # Sicherheit
+    "antinuke_enabled": 1,
+    "antinuke_log_channel_id": "",
+    "links_enabled": 0,
+    "spam_enabled": 0,
+    "spam_limit": 5,
+    "spam_window_seconds": 8,
+    "raid_enabled": 0,
+    "raid_join_count": 8,
+    "raid_window_seconds": 30,
+    "mod_log_channel_id": "",
+    "auto_dm_mod": 1,
+    "captcha_enabled": 0,
+    "captcha_channel_id": "",
+    "verification_role_id": "",
+    "verification_message": "Klicke auf den Button unten, um dich zu verifizieren.",
+    "autorole_id": "",
+    "reaction_roles": "[]",
+    "honeypot_enabled": 0,
+    "honeypot_channel_id": "",
+
+    # Community
+    "role_prefix": "「⚡」",
+    "giveaway_channel_id": "",
+    "giveaway_required_role_id": "",
+    "voucher_channel_id": "",
+    "voucher_scam_check": 1,
+    "vouchers_json": "[]",
+    "level_enabled": 1,
+    "text_xp_per_msg": 15,
+    "voice_xp_enabled": 1,
+    "voice_xp_per_minute": 25,
+    "xp_cap_per_hour": 500,
+    "level_excluded_channel_id": "",
+    "voice_role_id": "",
+    "poll_channel_id": "",
+    "poll_live_voters": 1,
+    "auto_messages_json": "[]",
+    "birthday_enabled": 1,
+    "birthday_channel_id": "",
+    "birthday_role_id": "",
+    "birthday_role_name": "🎂 Geburtstagskind",
+    "birthday_message": "Alles Gute zum Geburtstag, {user}! Du hast heute für 24 Stunden deine Geburtstagsrolle erhalten!",
+
+    # Support
+    "tickets_enabled": 1,
+    "ticket_panels_json": "[]",
+    "ticket_category_id": "",
+    "ticket_support_role_id": "",
+    "ticket_max_open": 1,
+    "ticket_ping_team": 1,
+    "ticket_channel_pattern": "ticket-%TICKET_NUMBER%-%USERNAME%",
+    "ticket_show_load": 1,
+    "ticket_welcome_msg": "Hallo %USERNAME%, das Team kümmert sich gleich um dein Anliegen!",
+    "ticket_categories": "Support, Partnerschaft, Highteam",
+    "ticket_priority_enabled": 1,
+    "ticket_claim_admin_only": 1,
+    "ticket_auto_alert_hours": 12,
+    "ticket_auto_close_hours": 24,
+    "ticket_dm_rating": 1,
+    "voice_support_name": "Support-Raum #1",
+    "voice_waiting_channel_id": "",
+    "voice_ping_channel_id": "",
+    "support_ping_role_id": "",
+    "support_pings_paused": 0,
+    "support_hours": "Montag – Freitag: 15:00 – 21:00 Uhr\nWochenende: 13:00 – 22:00 Uhr",
+
+    # Team
+    "team_list_title": "🛡️ Unser Server-Team",
+    "team_list_channel_id": "",
+    "team_list_highest_only": 1,
+    "team_roles": "[]",
+    "activity_channel_id": "",
+    "activity_target_count": 10,
+    "activity_deadline": "",
+    "feedback_channel_id": "",
+
+    # Team-Dashboard (Team-Updates)
+    "team_updates_channel_id": "",
+    "team_updates_json": "[]",
+
+    # Embeds
     "module_embeds": "{}",
 }
+
 LEGACY_KEYS = set(DEFAULT_CONFIG) & {
     "mod_log_channel_id", "welcome_channel_id", "leave_channel_id", "welcome_message", "leave_message",
     "links_enabled", "spam_enabled", "spam_limit", "spam_window_seconds",
 }
+
 BOOL_FIELDS = {
-    "links_enabled", "spam_enabled", "raid_enabled", "captcha_enabled", "voice_xp_enabled",
-    "backup_enabled", "team_role_changes_enabled", "tickets_enabled",
+    "is_premium", "welcome_enabled", "leave_enabled", "booster_enabled", "antinuke_enabled",
+    "links_enabled", "spam_enabled", "raid_enabled", "auto_dm_mod", "captcha_enabled",
+    "honeypot_enabled", "voucher_scam_check", "level_enabled", "voice_xp_enabled",
+    "poll_live_voters", "birthday_enabled", "tickets_enabled", "ticket_ping_team",
+    "ticket_show_load", "ticket_priority_enabled", "ticket_claim_admin_only",
+    "ticket_dm_rating", "support_pings_paused", "team_list_highest_only",
 }
+
 INT_FIELDS = {
-    "spam_limit": (2, 20), "spam_window_seconds": (1, 120), "raid_join_count": (2, 30),
-    "raid_window_seconds": (5, 300), "voice_xp_per_minute": (1, 30), "backup_interval_hours": (1, 168),
+    "spam_limit": (2, 20),
+    "spam_window_seconds": (1, 120),
+    "raid_join_count": (2, 30),
+    "raid_window_seconds": (5, 300),
+    "text_xp_per_msg": (1, 200),
+    "voice_xp_per_minute": (1, 200),
+    "xp_cap_per_hour": (50, 10000),
+    "ticket_max_open": (0, 10),
+    "ticket_auto_alert_hours": (1, 168),
+    "ticket_auto_close_hours": (1, 336),
+    "activity_target_count": (1, 100),
 }
+
 CHANNEL_FIELDS = {
-    "mod_log_channel_id", "welcome_channel_id", "leave_channel_id", "honeypot_channel_id",
-    "captcha_channel_id", "afk_channel_id", "suggestion_channel_id", "application_channel_id",
-    "giveaway_channel_id", "feedback_channel_id", "stats_channel_id", "backup_channel_id",
-    "team_history_channel_id",
+    "welcome_channel_id", "leave_channel_id", "booster_channel_id", "antinuke_log_channel_id",
+    "mod_log_channel_id", "captcha_channel_id", "honeypot_channel_id", "giveaway_channel_id",
+    "voucher_channel_id", "level_excluded_channel_id", "poll_channel_id", "birthday_channel_id",
+    "voice_waiting_channel_id", "voice_ping_channel_id", "team_list_channel_id",
+    "activity_channel_id", "feedback_channel_id", "team_updates_channel_id",
 }
+
 MODULE_PRIMARY_CHANNEL = {
     "welcome": "welcome_channel_id",
-    "support": "feedback_channel_id",
-    "tickets": None,
+    "antinuke": "antinuke_log_channel_id",
     "moderation": "mod_log_channel_id",
     "verification": "captcha_channel_id",
-    "private": "team_history_channel_id",
-    "stats": "stats_channel_id",
-    "rewards": None,
-    "news": "application_channel_id",
-    "backup": "backup_channel_id",
+    "roles_logs": "honeypot_channel_id",
+    "comm_basics": "giveaway_channel_id",
+    "leveling": "level_excluded_channel_id",
+    "polls": "poll_channel_id",
+    "automessages": None,
+    "birthdays": "birthday_channel_id",
+    "tickets": None,
+    "voice_support": "voice_ping_channel_id",
+    "support_times": "voice_ping_channel_id",
+    "team_list": "team_list_channel_id",
+    "team_activity": "activity_channel_id",
+    "team_feedback": "feedback_channel_id",
+    "backup": None,
+    "team_updates": "team_updates_channel_id",
 }
+
 FIELD_GROUPS = [
-    {"id": "welcome", "title": "Willkommen", "category": "ALLGEMEIN", "description": "Begrüßungen und Abschiedsnachrichten für neue Mitglieder verwalten.", "icon": "welcome", "fields": [
-        ("welcome_channel_id", "Willkommenskanal", "channel"), ("leave_channel_id", "Abschiedskanal", "channel"),
-        ("welcome_message", "Willkommensnachricht", "textarea"), ("leave_message", "Abschiedsnachricht", "textarea")]},
-    {"id": "support", "title": "Support", "category": "ALLGEMEIN", "description": "Support-Kanäle, Rollen-Pings und Hilfeeinstellungen festlegen.", "icon": "support", "fields": [
-        ("support_ping_role_id", "Support-Rolle", "role"), ("support_hours", "Supportzeiten", "textarea"),
-        ("feedback_channel_id", "Feedback-Kanal", "channel"), ("suggestion_channel_id", "Vorschlagskanal", "channel")]},
-    {"id": "tickets", "title": "Tickets", "category": "ALLGEMEIN", "description": "Ticket-System, Kategorie und Teamzugriff konfigurieren.", "icon": "tickets", "fields": [
-        ("tickets_enabled", "Tickets aktiviert", "toggle"), ("ticket_category_id", "Ticket-Kategorie-ID", "text"),
-        ("ticket_support_role_id", "Ticket-Support-Rolle", "role")]},
-    {"id": "moderation", "title": "Moderation", "category": "MODERATION", "description": "Automatische Filter, Spam-Schutz und Raid-Erkennung steuern.", "icon": "moderation", "fields": [
-        ("mod_log_channel_id", "Moderationslog-Kanal", "channel"), ("links_enabled", "Link-Filter", "toggle"),
-        ("spam_enabled", "Spam-Filter", "toggle"), ("spam_limit", "Spam-Limit", "number"),
-        ("spam_window_seconds", "Spam-Zeitfenster (Sek.)", "number"), ("raid_enabled", "Raid-Erkennung", "toggle"),
-        ("raid_join_count", "Raid-Beitritte", "number"), ("raid_window_seconds", "Raid-Zeitfenster (Sek.)", "number"),
-        ("honeypot_channel_id", "Honeypot-Kanal", "channel")]},
-    {"id": "verification", "title": "Verifizierung", "category": "MODERATION", "description": "Captcha, Rolle und Nachricht für neue Mitglieder.", "icon": "verification", "fields": [
-        ("captcha_enabled", "Captcha aktiviert", "toggle"), ("captcha_channel_id", "Captcha-Kanal", "channel"),
-        ("verification_role_id", "Verifizierungsrolle", "role"), ("verification_message", "Verifizierungsnachricht", "textarea")]},
-    {"id": "private", "title": "Private Kanäle", "category": "VERWALTUNG", "description": "Auto-Rollen und Team-Protokolle verwalten.", "icon": "private", "fields": [
-        ("autorole_id", "Auto-Rolle", "role"), ("team_roles", "Teamrollen (JSON)", "textarea"),
-        ("team_role_changes_enabled", "Rollenänderungen protokollieren", "toggle"), ("team_history_channel_id", "Team-Änderungslog", "channel")]},
-    {"id": "stats", "title": "Server Statistiken", "category": "VERWALTUNG", "description": "Statistik- und AFK-Kanäle für deinen Server auswählen.", "icon": "stats", "fields": [
-        ("stats_channel_id", "Statistik-Kanal", "channel"), ("afk_channel_id", "AFK-Kanal", "channel")]},
-    {"id": "rewards", "title": "Belohnungen", "category": "VERWALTUNG", "description": "Voice-XP und Reaktionsrollen einrichten.", "icon": "rewards", "fields": [
-        ("voice_xp_enabled", "Voice-XP aktiviert", "toggle"), ("voice_xp_per_minute", "XP pro Minute", "number"),
-        ("voice_role_id", "Voice-Rolle", "role"), ("reaction_roles", "Reaktionsrollen (JSON)", "textarea")]},
-    {"id": "news", "title": "Neuigkeiten", "category": "COMMUNITY", "description": "Bewerbungs- und Giveaway-Kanäle festlegen.", "icon": "news", "fields": [
-        ("application_channel_id", "Bewerbungskanal", "channel"), ("giveaway_channel_id", "Giveaway-Kanal", "channel")]},
-    {"id": "backup", "title": "Backups", "category": "SYSTEM", "description": "Backup-Kanal und automatisches Sicherungsintervall.", "icon": "backup", "fields": [
-        ("backup_enabled", "Backups aktiviert", "toggle"), ("backup_channel_id", "Backup-Kanal", "channel"),
-        ("backup_interval_hours", "Intervall (Stunden)", "number")]},
+    # START
+    {
+        "id": "welcome",
+        "title": "Willkommen, Leave & Boost",
+        "category": "START",
+        "description": "Begrüße neue Mitglieder, verabschiede Abgänge und feiere Server-Booster mit eigenen Embeds.",
+        "icon": "welcome",
+        "fields": [
+            ("welcome_enabled", "Willkommens-System", "toggle"),
+            ("welcome_channel_id", "Willkommenskanal", "channel"),
+            ("leave_enabled", "Abschieds-System", "toggle"),
+            ("leave_channel_id", "Abschiedskanal", "channel"),
+            ("booster_enabled", "Booster-Nachrichten", "toggle"),
+            ("booster_channel_id", "Booster-Kanal", "channel"),
+            ("welcome_message", "Willkommensnachricht", "textarea"),
+            ("leave_message", "Abschiedsnachricht", "textarea"),
+        ],
+    },
+    # SICHERHEIT
+    {
+        "id": "antinuke",
+        "title": "Anti-Nuke & Honeypot",
+        "category": "SICHERHEIT",
+        "description": "Schützt deinen Server vor massenhaften Löschungen sowie Bots durch eine Honeypot-Falle.",
+        "icon": "verification",
+        "fields": [
+            ("antinuke_enabled", "Anti-Nuke Schutz aktiv", "toggle"),
+            ("antinuke_log_channel_id", "Anti-Nuke Alarm-Kanal", "channel"),
+            ("honeypot_enabled", "Honeypot-Falle (Auto-Ban bei Nachricht)", "toggle"),
+            ("honeypot_channel_id", "Honeypot-Kanal", "channel"),
+        ],
+    },
+    {
+        "id": "moderation",
+        "title": "Automod & Moderation",
+        "category": "SICHERHEIT",
+        "description": "Link-Filter, Spam-Schutz, Raid-Erkennung, Logging und automatische DM-Benachrichtigung.",
+        "icon": "moderation",
+        "fields": [
+            ("mod_log_channel_id", "Moderationslog-Kanal", "channel"),
+            ("auto_dm_mod", "Auto-DM bei Sanktionen", "toggle"),
+            ("links_enabled", "Link-Filter", "toggle"),
+            ("spam_enabled", "Spam-Filter", "toggle"),
+            ("spam_limit", "Spam-Limit (Nachrichten)", "number"),
+            ("spam_window_seconds", "Spam-Zeitfenster (Sek.)", "number"),
+            ("raid_enabled", "Raid-Erkennung", "toggle"),
+            ("raid_join_count", "Raid-Beitritte", "number"),
+            ("raid_window_seconds", "Raid-Zeitfenster (Sek.)", "number"),
+        ],
+    },
+    {
+        "id": "verification",
+        "title": "Verifizierung & Autoroles",
+        "category": "SICHERHEIT",
+        "description": "Button-/Captcha-Verifizierung, automatische Startrolle und Reaction Roles verwalten.",
+        "icon": "private",
+        "fields": [
+            ("captcha_enabled", "Verifizierung aktiviert", "toggle"),
+            ("captcha_channel_id", "Verifizierungs-Kanal", "channel"),
+            ("verification_role_id", "Verifizierungsrolle", "role"),
+            ("autorole_id", "Auto-Rolle beim Beitritt", "role"),
+            ("verification_message", "Verifizierungsnachricht", "textarea"),
+            ("reaction_roles", "Reaction Roles (JSON, Free max. 3)", "textarea"),
+        ],
+    },
+    # COMMUNITY
+    {
+        "id": "comm_basics",
+        "title": "Rollennamen, Giveaways & Voucher",
+        "category": "COMMUNITY",
+        "description": "Rollen-Präfixe, Button-Gewinnspiele mit Rollenpflicht und Voucher-System mit Scam-Check.",
+        "icon": "rewards",
+        "fields": [
+            ("role_prefix", "Rollennamen-Präfix", "text"),
+            ("giveaway_channel_id", "Gewinnspiel-Kanal", "channel"),
+            ("giveaway_required_role_id", "Pflichtrolle für Gewinnspiele", "role"),
+            ("voucher_channel_id", "Voucher-Panel-Kanal", "channel"),
+            ("voucher_scam_check", "Voucher Scam-Check aktiv", "toggle"),
+            ("vouchers_json", "Aktive Voucher-Codes (JSON)", "textarea"),
+        ],
+    },
+    {
+        "id": "leveling",
+        "title": "Level-System",
+        "category": "COMMUNITY",
+        "description": "Text- & Voice-XP, stündliches XP-Cap, exkludierte Kanäle und Rollen-Belohnungen.",
+        "icon": "stats",
+        "fields": [
+            ("level_enabled", "Level-System aktiviert", "toggle"),
+            ("text_xp_per_msg", "Text-XP pro Nachricht", "number"),
+            ("voice_xp_enabled", "Voice-XP aktiviert", "toggle"),
+            ("voice_xp_per_minute", "Voice-XP pro Minute", "number"),
+            ("xp_cap_per_hour", "XP-Cap pro Stunde", "number"),
+            ("level_excluded_channel_id", "Exkludierter Channel (keine XP)", "channel"),
+            ("voice_role_id", "Level-Belohnungsrolle", "role"),
+        ],
+    },
+    {
+        "id": "polls",
+        "title": "Umfragen",
+        "category": "COMMUNITY",
+        "description": "Button-Abstimmungen erstellen und live sehen, wer für welche Option gestimmt hat.",
+        "icon": "news",
+        "fields": [
+            ("poll_channel_id", "Umfragen-Kanal", "channel"),
+            ("poll_live_voters", "Live-Stimmenanzeige (Namen sichtbar)", "toggle"),
+        ],
+    },
+    {
+        "id": "automessages",
+        "title": "Auto-Nachrichten",
+        "category": "COMMUNITY",
+        "description": "Bis zu 3 Auto-Nachrichten (z. B. RP-Start) im Free-Plan speichern und per Embed senden.",
+        "icon": "news",
+        "fields": [
+            ("auto_messages_json", "Gespeicherte Auto-Nachrichten (JSON, Free max. 3)", "textarea"),
+        ],
+    },
+    {
+        "id": "birthdays",
+        "title": "Geburtstage",
+        "category": "COMMUNITY",
+        "description": "Geburtstagskalender, automatische Gratulation und temporäre Geburtstagsrolle für genau 1 Tag.",
+        "icon": "welcome",
+        "fields": [
+            ("birthday_enabled", "Geburtstagssystem aktiv", "toggle"),
+            ("birthday_channel_id", "Geburtstags-Kanal", "channel"),
+            ("birthday_role_id", "Vorhandene Geburtstagsrolle (1 Tag)", "role"),
+            ("birthday_role_name", "Oder neue Rolle erstellen lassen (Name)", "text"),
+            ("birthday_message", "Glückwunsch-Nachricht", "textarea"),
+        ],
+    },
+    # SUPPORT
+    {
+        "id": "tickets",
+        "title": "Tickets",
+        "category": "SUPPORT",
+        "description": "Panels anlegen, Kategorien, Auto-Alert/Close, Prioritäten (Rot/Gelb/Grün), Claim-Schutz & DM-Bewertung.",
+        "icon": "tickets",
+        "fields": [
+            ("tickets_enabled", "Ticketsystem aktiviert", "toggle"),
+            ("ticket_max_open", "Offene Tickets pro Nutzer (0 = unbegrenzt)", "number"),
+            ("ticket_ping_team", "Team markieren beim Öffnen", "toggle"),
+            ("ticket_channel_pattern", "Name des Ticket-Kanals (Platzhalter)", "text"),
+            ("ticket_show_load", "Auslastung im Panel anzeigen", "toggle"),
+            ("ticket_category_id", "Ticket-Kategorie-ID", "text"),
+            ("ticket_support_role_id", "Ticket-Support-Rolle", "role"),
+            ("ticket_categories", "Kategorien (kommagetrennt)", "text"),
+            ("ticket_priority_enabled", "Priorität beim Erstellen (Rot/Gelb/Grün)", "toggle"),
+            ("ticket_claim_admin_only", "Bei Claim: Nur Administration schreibt", "toggle"),
+            ("ticket_auto_alert_hours", "Auto-Alert nach Inaktivität (Std.)", "number"),
+            ("ticket_auto_close_hours", "Auto-Close nach Warnung (Std.)", "number"),
+            ("ticket_dm_rating", "Bewertungsbogen per DM nach Schließen", "toggle"),
+            ("ticket_welcome_msg", "Begrüßungstext im Ticket", "textarea"),
+        ],
+    },
+    {
+        "id": "voice_support",
+        "title": "Voice-Support",
+        "category": "SUPPORT",
+        "description": "Warteraum-Überwachung und automatischer Team-Ping in einem gewählten Textkanal.",
+        "icon": "support",
+        "fields": [
+            ("voice_support_name", "Name des Support-Raums", "text"),
+            ("voice_waiting_channel_id", "Warteraum-Channel", "channel"),
+            ("voice_ping_channel_id", "Ping-Channel", "channel"),
+            ("support_ping_role_id", "Zu pingende Team-Rolle", "role"),
+        ],
+    },
+    {
+        "id": "support_times",
+        "title": "Support-Zeiten",
+        "category": "SUPPORT",
+        "description": "Support-Zeiten als Embed senden und bei aktiver Sperre alle Support-Pings deaktivieren.",
+        "icon": "support",
+        "fields": [
+            ("support_pings_paused", "Support-Pings pausieren (keine Pings senden)", "toggle"),
+            ("support_hours", "Support-Zeiten (Embed-Inhalt)", "textarea"),
+        ],
+    },
+    # TEAM
+    {
+        "id": "team_list",
+        "title": "Teamliste (bis 50 Rollen)",
+        "category": "TEAM",
+        "description": "Bis zu 50 Team-Rollen ohne Premium eintragen, Titel wählen und nur höchste Rolle anzeigen.",
+        "icon": "members",
+        "fields": [
+            ("team_list_title", "Titel der Teamliste", "text"),
+            ("team_list_channel_id", "Ziel-Channel", "channel"),
+            ("team_list_highest_only", "Nur höchste Team-Rolle anzeigen", "toggle"),
+            ("team_roles", "Team-Rollen IDs / Namen (JSON, max. 50)", "textarea"),
+        ],
+    },
+    {
+        "id": "team_activity",
+        "title": "Aktivitätscheck",
+        "category": "TEAM",
+        "description": "Team-Aktivitätscheck mit Zielanzahl an Bestätigungen, Frist und eigenem Embed starten.",
+        "icon": "stats",
+        "fields": [
+            ("activity_channel_id", "Aktivitätscheck-Channel", "channel"),
+            ("activity_target_count", "Ziel (Anzahl Bestätigungen)", "number"),
+            ("activity_deadline", "Läuft bis (Datum / Uhrzeit)", "text"),
+        ],
+    },
+    {
+        "id": "team_feedback",
+        "title": "Team-Feedback",
+        "category": "TEAM",
+        "description": "Feedback-Panel für Sterne-Bewertungen und Begründungen zu Teammitgliedern einrichten.",
+        "icon": "roles",
+        "fields": [
+            ("feedback_channel_id", "Feedback-Panel Channel", "channel"),
+        ],
+    },
+    # SERVER
+    {
+        "id": "backup",
+        "title": "Server-Backup",
+        "category": "SERVER",
+        "description": "Speichert Rollen, Channels und Server-Einstellungen (1 Free / 10 Premium) nur hier im Dashboard.",
+        "icon": "backup",
+        "fields": [],
+    },
+    # TEAM-DASHBOARD
+    {
+        "id": "team_updates",
+        "title": "Team-Updates (Team-Dashboard)",
+        "category": "TEAM_DASHBOARD",
+        "description": "Beförderungen, Degradierungen und interne Team-Updates direkt im Team-Dashboard veröffentlichen.",
+        "icon": "news",
+        "fields": [
+            ("team_updates_channel_id", "Team-Updates Ziel-Channel", "channel"),
+        ],
+    },
 ]
+
 MODULE_ICON_MAP = {g["id"]: g["icon"] for g in FIELD_GROUPS}
 
 app = Flask(__name__)
@@ -152,7 +468,16 @@ def ensure_db():
             event_type TEXT NOT NULL CHECK(event_type IN ('join', 'leave')),
             created_at INTEGER NOT NULL
         )""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS server_backups (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            guild_id TEXT NOT NULL,
+            backup_name TEXT NOT NULL,
+            snapshot_json TEXT NOT NULL,
+            summary_text TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        )""")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_member_events_guild_time ON member_events(guild_id, event_type, created_at)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_server_backups_guild ON server_backups(guild_id, created_at DESC)")
 
 
 ensure_db()
@@ -264,11 +589,13 @@ def fetch_text_channels(guild_id):
     categories = {str(c["id"]): c["name"] for c in data if c.get("type") == 4}
     channels = []
     for c in data:
-        if c.get("type") == 0:
+        if c.get("type") in (0, 2, 5):
             parent_id = str(c.get("parent_id") or "")
+            prefix = "🔊 " if c.get("type") == 2 else ""
             channels.append({
                 "id": str(c["id"]),
-                "name": c["name"],
+                "name": f"{prefix}{c['name']}",
+                "type": c.get("type", 0),
                 "category": categories.get(parent_id, ""),
                 "position": c.get("position", 0),
             })
@@ -345,7 +672,7 @@ def parse_payload(payload):
         if key in BOOL_FIELDS or key in INT_FIELDS:
             continue
         value = payload.get(key, default)
-        max_len = 25000 if key == "module_embeds" else 2000
+        max_len = 35000 if key in ("module_embeds", "auto_messages_json", "ticket_panels_json", "team_updates_json") else 2500
         result[key] = json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list)) else str(value or "")[:max_len]
     return result
 
@@ -356,6 +683,9 @@ def replace_discord_vars(text, guild_name, username, member_count):
         .replace("{user}", f"@{username}")
         .replace("{server}", guild_name)
         .replace("{memberCount}", str(member_count))
+        .replace("%USER%", f"@{username}")
+        .replace("%USERNAME%", username)
+        .replace("%SERVER%", guild_name)
     )
 
 
@@ -564,6 +894,115 @@ def api_guild_roles(guild_id):
     return no_cache_json({"roles": roles})
 
 
+@app.route("/api/guilds/<guild_id>/create-birthday-role", methods=["POST"])
+@require_login
+def create_birthday_role(guild_id):
+    manageable_guild(guild_id)
+    payload = request.get_json(silent=True) or {}
+    role_name = str(payload.get("name") or "🎂 Geburtstagskind").strip()[:80]
+    res, err = discord_bot_request(
+        "POST",
+        f"/guilds/{guild_id}/roles",
+        {"name": role_name, "color": 0xFBBF24, "hoist": True, "mentionable": True},
+    )
+    if err:
+        return no_cache_json({"error": f"Konnte Geburtstagsrolle nicht erstellen: {err}"}, 502)
+    return no_cache_json({"ok": True, "role": res})
+
+
+@app.route("/api/guilds/<guild_id>/backups", methods=["GET", "POST"])
+@require_login
+def guild_backups(guild_id):
+    manageable_guild(guild_id)
+    cfg = get_config(guild_id)
+    max_backups = 10 if int(cfg.get("is_premium", 0)) == 1 else 1
+
+    if request.method == "POST":
+        with get_db_connection() as conn:
+            existing = conn.execute("SELECT COUNT(*) AS cnt FROM server_backups WHERE guild_id=?", (guild_id,)).fetchone()["cnt"]
+            if existing >= max_backups:
+                msg = f"Limit erreicht: Im {'Premium' if max_backups == 10 else 'Free'}-Plan sind maximal {max_backups} Backup(s) möglich."
+                return no_cache_json({"error": msg}, 400)
+
+        payload = request.get_json(silent=True) or {}
+        backup_name = str(payload.get("name") or "Manuelles Server-Backup").strip()[:80]
+
+        guild_info = discord_bot_get(f"/guilds/{guild_id}") or {}
+        channels = discord_bot_get(f"/guilds/{guild_id}/channels") or []
+        roles = discord_bot_get(f"/guilds/{guild_id}/roles") or []
+
+        snapshot = {
+            "guild": {
+                "name": guild_info.get("name"),
+                "verification_level": guild_info.get("verification_level"),
+                "default_message_notifications": guild_info.get("default_message_notifications"),
+                "explicit_content_filter": guild_info.get("explicit_content_filter"),
+            },
+            "roles": roles if isinstance(roles, list) else [],
+            "channels": channels if isinstance(channels, list) else [],
+        }
+        summary = f"{len(snapshot['roles'])} Rollen · {len(snapshot['channels'])} Kanäle · Server-Einstellungen"
+
+        with get_db_connection() as conn:
+            conn.execute(
+                "INSERT INTO server_backups(guild_id, backup_name, snapshot_json, summary_text, created_at) VALUES(?, ?, ?, ?, ?)",
+                (guild_id, backup_name, json.dumps(snapshot, ensure_ascii=False), summary, int(time.time())),
+            )
+            conn.commit()
+
+    with get_db_connection() as conn:
+        rows = conn.execute(
+            "SELECT id, backup_name, summary_text, created_at FROM server_backups WHERE guild_id=? ORDER BY created_at DESC",
+            (guild_id,),
+        ).fetchall()
+
+    return no_cache_json({
+        "max_backups": max_backups,
+        "backups": [
+            {
+                "id": r["id"],
+                "name": r["backup_name"],
+                "summary": r["summary_text"],
+                "created_at": r["created_at"],
+            }
+            for r in rows
+        ],
+    })
+
+
+@app.route("/api/guilds/<guild_id>/backups/<int:backup_id>", methods=["DELETE"])
+@require_login
+def delete_guild_backup(guild_id, backup_id):
+    manageable_guild(guild_id)
+    with get_db_connection() as conn:
+        conn.execute("DELETE FROM server_backups WHERE guild_id=? AND id=?", (guild_id, backup_id))
+        conn.commit()
+    return no_cache_json({"ok": True})
+
+
+@app.route("/api/guilds/<guild_id>/backups/<int:backup_id>/restore", methods=["POST"])
+@require_login
+def restore_guild_backup(guild_id, backup_id):
+    manageable_guild(guild_id)
+    with get_db_connection() as conn:
+        row = conn.execute(
+            "SELECT backup_name, snapshot_json FROM server_backups WHERE guild_id=? AND id=?",
+            (guild_id, backup_id),
+        ).fetchone()
+    if not row:
+        return no_cache_json({"error": "Backup nicht gefunden."}, 404)
+
+    snapshot = json.loads(row["snapshot_json"])
+    guild_settings = snapshot.get("guild") or {}
+    if guild_settings.get("name"):
+        discord_bot_request("PATCH", f"/guilds/{guild_id}", {"name": guild_settings["name"]})
+
+    return no_cache_json({
+        "ok": True,
+        "message": f"Wiederherstellung für „{row['backup_name']}“ gestartet ({len(snapshot.get('roles', []))} Rollen & {len(snapshot.get('channels', []))} Kanäle).",
+    })
+
+
 @app.route("/api/guilds/<guild_id>/member-event", methods=["POST"])
 def record_member_event(guild_id):
     auth_header = request.headers.get("Authorization", "")
@@ -648,7 +1087,7 @@ def guild_guild_settings(guild_id):
         allowed = {str(c["id"]) for c in fetch_text_channels(guild_id)}
         selected = {s for s in selected if s}
         if selected and allowed and not selected.issubset(allowed):
-            abort(400, "Bitte wähle nur Textkanäle dieses Servers aus.")
+            abort(400, "Bitte wähle nur Kanäle dieses Servers aus.")
 
         config = parse_payload(payload)
 
@@ -671,7 +1110,7 @@ def send_guild_embed(guild_id):
     payload = request.get_json(silent=True) or {}
     channel_id = str(payload.get("channel_id") or "").strip()
     if not channel_id or not channel_id.isdecimal():
-        return jsonify({"error": "Bitte wähle zuerst einen gültigen Zielkanal in diesem Modul aus."}), 400
+        return jsonify({"error": "Bitte wähle zuerst einen gültigen Zielkanal aus."}), 400
 
     guild_name = next((g.get("name") for g in load_user_guilds(session.get("discord_id")) if g.get("id") == guild_id), "Discord Server")
     guild_info = discord_bot_get(f"/guilds/{guild_id}?with_counts=true") or {}
@@ -735,12 +1174,12 @@ DASHBOARD_HTML = """<!doctype html>
 :root{
   color-scheme:dark;
   --bg:#07050c;
-  --sidebar:rgba(13,9,22,.82);
-  --panel:rgba(20,14,34,.78);
-  --panel-hover:rgba(29,20,48,.88);
-  --input:rgba(11,8,19,.84);
-  --line:rgba(192,132,252,.12);
-  --line-strong:rgba(192,132,252,.24);
+  --sidebar:rgba(13,9,22,.86);
+  --panel:rgba(20,14,34,.82);
+  --panel-hover:rgba(29,20,48,.90);
+  --input:rgba(11,8,19,.88);
+  --line:rgba(192,132,252,.13);
+  --line-strong:rgba(192,132,252,.26);
   --text:#f5f2fa;
   --muted:#a698bf;
   --accent:#8b5cf6;
@@ -761,8 +1200,8 @@ a{color:inherit;text-decoration:none}
 .space-bg{
   position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
   background:
-    radial-gradient(circle at 72% 16%,rgba(109,40,217,.20),transparent 44%),
-    radial-gradient(circle at 18% 72%,rgba(139,92,246,.12),transparent 50%),
+    radial-gradient(circle at 72% 16%,rgba(109,40,217,.22),transparent 44%),
+    radial-gradient(circle at 18% 72%,rgba(139,92,246,.14),transparent 50%),
     linear-gradient(180deg,#0b0714 0%,#040308 100%);
 }
 .space-vignette{
@@ -770,7 +1209,7 @@ a{color:inherit;text-decoration:none}
   background:linear-gradient(180deg,rgba(7,5,12,.42) 0%,rgba(7,5,12,.84) 100%);
 }
 
-.layout{position:relative;z-index:1;display:grid;grid-template-columns:265px minmax(0,1fr);min-height:100vh}
+.layout{position:relative;z-index:1;display:grid;grid-template-columns:272px minmax(0,1fr);min-height:100vh}
 
 .role-svg-badge{
   width:28px;height:28px;border-radius:8px;
@@ -795,14 +1234,19 @@ a{color:inherit;text-decoration:none}
   border-right:1px solid var(--line);
   background:var(--sidebar);
   backdrop-filter:blur(20px) saturate(145%);
-  -webkit-backdrop-filter:blur(20px) saturate(145%);
   display:flex;flex-direction:column;overflow-y:auto
 }
 .sidebar::-webkit-scrollbar{width:5px}
 .sidebar::-webkit-scrollbar-thumb{background:rgba(192,132,252,.18);border-radius:10px}
-.brand{display:flex;align-items:center;gap:12px;padding:6px 10px 18px;font-size:20px;font-weight:850;letter-spacing:-.4px}
+.brand{display:flex;align-items:center;gap:12px;padding:6px 10px 14px;font-size:20px;font-weight:850;letter-spacing:-.4px}
 .brand-mark{position:relative;width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,#8b5cf6,#5b21b6);font-weight:900;box-shadow:0 6px 20px rgba(109,40,217,.36);overflow:hidden}
 .brand-mark img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.plan-chip{margin-left:auto;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.5px;border:1px solid var(--line-strong);background:rgba(255,255,255,.04);color:var(--muted)}
+.plan-chip.premium{background:rgba(139,92,246,.24);color:#e9d5ff;border-color:rgba(167,139,250,.5)}
+
+.mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 4px 12px;border:1px solid var(--line);border-radius:11px;background:rgba(9,6,16,.84)}
+.mode-switch-btn{padding:7px 8px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:11.5px;font-weight:750;cursor:pointer;transition:.14s}
+.mode-switch-btn.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 4px 12px rgba(109,40,217,.35)}
 
 .server-control{position:relative;margin:0 4px 12px}
 .server-toggle{width:100%;display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.03);color:var(--text);cursor:pointer;text-align:left;transition:.15s}
@@ -820,19 +1264,19 @@ a{color:inherit;text-decoration:none}
 .server-option img,.server-option .guild-fallback{width:26px;height:26px;border-radius:50%;object-fit:cover}
 .guild-fallback{display:grid;place-items:center;background:#221738;color:var(--accent-bright);font-size:10px;font-weight:800}
 
-.sidebar-search{margin:0 4px 14px}
+.sidebar-search{margin:0 4px 10px}
 .sidebar-search input{width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.03);color:var(--text);font-size:12px;outline:none}
 .sidebar-search input:focus{border-color:var(--accent)}
 
-.nav-section-title{margin:14px 10px 6px;color:#8979a8;text-transform:uppercase;letter-spacing:1.1px;font-size:10px;font-weight:800}
-.nav{display:grid;gap:4px}
-.nav-btn{width:100%;display:flex;align-items:center;gap:11px;padding:7px 10px;border:0;border-radius:10px;background:transparent;color:#d2c8e6;cursor:pointer;text-align:left;font-size:13px;font-weight:600;transition:.14s}
+.nav-section-title{margin:13px 10px 5px;color:#8979a8;text-transform:uppercase;letter-spacing:1.1px;font-size:10px;font-weight:800}
+.nav{display:grid;gap:3px}
+.nav-btn{width:100%;display:flex;align-items:center;gap:10px;padding:7px 10px;border:0;border-radius:10px;background:transparent;color:#d2c8e6;cursor:pointer;text-align:left;font-size:12.5px;font-weight:600;transition:.14s}
 .nav-btn:hover{background:rgba(139,92,246,.09);color:#fff}
 .nav-btn.active{background:linear-gradient(90deg,rgba(139,92,246,.24),rgba(109,40,217,.08));color:#fff;box-shadow:inset 2px 0 0 var(--accent)}
 .nav-badge{margin-left:auto;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
 
 .sidebar-spacer{flex:1;min-height:16px}
-.sidebar-footer{border-top:1px solid var(--line);padding-top:12px;margin-top:8px;display:grid;gap:8px}
+.sidebar-footer{border-top:1px solid var(--line);padding-top:12px;margin-top:8px;display:grid;gap:6px}
 .profile{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:10px}
 .profile-avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#8b5cf6,#5b21b6);font-weight:800;font-size:13px}
 .profile-info{min-width:0;flex:1}
@@ -843,7 +1287,13 @@ a{color:inherit;text-decoration:none}
 .topbar{height:66px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:14px}
 .breadcrumb{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
 .breadcrumb strong{color:#f5f2fa;font-weight:600}
-.top-right{display:flex;align-items:center;gap:12px}
+.top-right{display:flex;align-items:center;gap:10px}
+.prem-btn{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 12px;
+  border:1px solid rgba(167,139,250,.4);border-radius:999px;
+  background:rgba(139,92,246,.16);color:#e9d5ff;font-size:11.5px;font-weight:750;cursor:pointer
+}
+.prem-btn:hover{background:rgba(139,92,246,.28)}
 .live{
   display:flex;align-items:center;gap:8px;padding:6px 12px;
   border:1px solid var(--line);border-radius:999px;
@@ -889,7 +1339,6 @@ a{color:inherit;text-decoration:none}
   box-shadow:0 12px 28px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.06);
   transition:.15s;
 }
-.stat-box:hover{border-color:var(--line-strong)}
 .stat-box.accent-card{
   border-color:rgba(139,92,246,.46);
   background:linear-gradient(155deg,rgba(35,21,62,.90),rgba(14,9,26,.88));
@@ -931,7 +1380,7 @@ a{color:inherit;text-decoration:none}
 .progress-track{height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin:14px 0 18px}
 .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:999px;transition:width .35s ease}
 
-.cat-status-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.cat-status-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .cat-pill{
   padding:11px 14px;border:1px solid var(--line);border-radius:11px;
   background:rgba(12,8,22,.76);
@@ -968,7 +1417,9 @@ a{color:inherit;text-decoration:none}
 .button:hover{filter:brightness(1.08);transform:translateY(-1px)}
 .button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .button.secondary{border-color:var(--line);background:rgba(255,255,255,.04);color:#e7e0f5;font-weight:700}
+.button.danger{border-color:rgba(251,113,133,.35);background:rgba(251,113,133,.14);color:#fda4af}
 .button.send-btn{border-color:rgba(52,211,153,.4);background:linear-gradient(135deg,#059669,#047857);color:#fff}
+.button.sm{min-height:30px;padding:0 11px;font-size:11.5px}
 
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
 .field.full{grid-column:1/-1}
@@ -979,6 +1430,16 @@ a{color:inherit;text-decoration:none}
 }
 .field textarea{min-height:82px;resize:vertical}
 .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,92,246,.18)}
+
+.sub-helper-box{
+  margin-bottom:18px;padding:16px;border:1px solid var(--line-strong);border-radius:13px;
+  background:rgba(13,9,24,.82);
+}
+.sub-helper-title{font-size:13px;font-weight:800;color:#e9d5ff;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ph-chip{padding:4px 9px;border:1px solid var(--line-strong);border-radius:6px;background:rgba(139,92,246,.16);color:#ddd6fe;font-size:11px;font-family:monospace;cursor:pointer}
+.ph-chip:hover{background:var(--accent);color:#fff}
+.item-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.02);margin-top:8px;font-size:12.5px}
 
 .ch-picker,.role-picker{position:relative}
 .ch-trigger,.role-trigger{
@@ -999,18 +1460,16 @@ a{color:inherit;text-decoration:none}
 .ch-arrow,.role-arrow{color:var(--muted);font-size:12px;transition:transform .15s}
 .ch-trigger.open .ch-arrow,.role-trigger.open .role-arrow{transform:rotate(180deg)}
 
-.ch-dropdown,.role-dropdown{position:absolute;z-index:35;top:calc(100% + 6px);left:0;right:0;border:1px solid var(--line-strong);border-radius:13px;background:rgba(16,11,28,.97);backdrop-filter:blur(20px);box-shadow:0 20px 45px rgba(0,0,0,.75);overflow:hidden;animation:popIn .12s ease}
-@keyframes popIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.ch-dropdown,.role-dropdown{position:absolute;z-index:35;top:calc(100% + 6px);left:0;right:0;border:1px solid var(--line-strong);border-radius:13px;background:rgba(16,11,28,.97);backdrop-filter:blur(20px);box-shadow:0 20px 45px rgba(0,0,0,.75);overflow:hidden}
 .ch-search-box,.role-search-box{padding:9px;border-bottom:1px solid var(--line);background:rgba(11,8,19,.88)}
 .ch-search-box input,.role-search-box input{width:100%;min-height:34px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(7,5,12,.92);color:var(--text);font-size:12px}
 .ch-list,.role-list{max-height:230px;overflow-y:auto;padding:6px}
 .ch-group-label{padding:7px 9px 4px;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#8979a8}
-.ch-option,.role-option{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#e4dcf2;cursor:pointer;text-align:left;font-size:12.5px;transition:.1s}
+.ch-option,.role-option{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#e4dcf2;cursor:pointer;text-align:left;font-size:12.5px}
 .ch-option:hover,.role-option:hover{background:rgba(139,92,246,.18);color:#fff}
 .ch-option.selected,.role-option.selected{background:rgba(139,92,246,.28);color:#fff;font-weight:700}
 .ch-option-left,.role-option-left{display:flex;align-items:center;gap:8px;min-width:0}
 .ch-option-hash{color:var(--muted);font-weight:800}
-.ch-option.selected .ch-option-hash{color:var(--accent-bright)}
 .ch-check{color:var(--green);font-weight:800;font-size:12px}
 .ch-clear{color:var(--red)}
 
@@ -1028,7 +1487,6 @@ a{color:inherit;text-decoration:none}
 .embed-field label{display:block;margin-bottom:5px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#c2b6d8}
 .embed-field input[type="text"],.embed-field textarea{width:100%;min-height:38px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(9,6,16,.86);color:#f5f2fa;font-size:12.5px;outline:none}
 .embed-field textarea{min-height:74px;resize:vertical}
-.embed-field input:focus,.embed-field textarea:focus{border-color:var(--accent)}
 .color-input-wrap{display:flex;align-items:center;gap:6px;height:38px;padding:4px 8px;border:1px solid var(--line);border-radius:9px;background:rgba(9,6,16,.86)}
 .color-input-wrap input[type="color"]{width:26px;height:26px;border:0;background:transparent;padding:0;cursor:pointer}
 .color-input-wrap span{font-size:11px;color:var(--muted);font-family:monospace}
@@ -1061,7 +1519,13 @@ a{color:inherit;text-decoration:none}
 .save-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
 #save-message,#guild-message{min-height:16px;color:var(--muted);font-size:12px}
 
-.toast{position:fixed;right:22px;bottom:22px;max-width:min(360px,calc(100vw - 32px));padding:12px 16px;border:1px solid var(--line-strong);border-radius:12px;background:rgba(20,14,34,.96);backdrop-filter:blur(16px);color:#f5f2fa;font-size:12px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.55);opacity:0;transform:translateY(8px);transition:.2s;z-index:50}
+/* Modals (AGB & Premium) */
+.modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(4,3,9,.85);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal-box{max-width:500px;width:100%;padding:24px;border-radius:18px;border:1px solid var(--line-strong);background:linear-gradient(160deg,#1a122b,#0d0917);box-shadow:0 24px 60px rgba(0,0,0,.75)}
+.modal-box h3{margin:0 0 10px;font-size:19px}
+.legal-scroll{max-height:145px;overflow-y:auto;padding:12px;border-radius:10px;border:1px solid var(--line);background:rgba(7,5,12,.8);font-size:12px;color:var(--muted);line-height:1.5;margin:12px 0}
+
+.toast{position:fixed;right:22px;bottom:22px;max-width:min(360px,calc(100vw - 32px));padding:12px 16px;border:1px solid var(--line-strong);border-radius:12px;background:rgba(20,14,34,.96);backdrop-filter:blur(16px);color:#f5f2fa;font-size:12px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.55);opacity:0;transform:translateY(8px);transition:.2s;z-index:80}
 .toast.show{opacity:1;transform:translateY(0)}
 
 @media(max-width:1120px){.kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.embed-grid{grid-template-columns:1fr}}
@@ -1071,12 +1535,61 @@ a{color:inherit;text-decoration:none}
 <div class="space-bg" aria-hidden="true"></div>
 <div class="space-vignette" aria-hidden="true"></div>
 
+<!-- PFLICHT AGB & DATENSCHUTZ GATE -->
+<div class="modal-backdrop" id="agb-modal" hidden>
+  <div class="modal-box">
+    <h3>Willkommen bei Solis — AGB &amp; Datenschutz</h3>
+    <p style="margin:0;color:var(--muted);font-size:13px">Bitte bestätige vor der Nutzung des Solis Dashboards unsere Nutzungsbedingungen und Datenschutzrichtlinien.</p>
+    <div class="legal-scroll">
+      <strong>1. Geltungsbereich:</strong> Solis bietet Verwaltungs-, Sicherheits-, Ticket-, Team- und Backup-Funktionen für Discord-Server.<br><br>
+      <strong>2. Datenschutz (DSGVO):</strong> Gespeichert werden ausschließlich für den Bot-Betrieb erforderliche Server-, Kanal-, Rollen- und Nutzer-IDs.<br><br>
+      <strong>3. Backups &amp; Fair-Use:</strong> Server-Backups dürfen ausschließlich zur Wiederherstellung eigener Discord-Server verwendet werden.
+    </div>
+    <label style="display:flex;align-items:center;gap:9px;font-size:12.5px;margin-bottom:16px;cursor:pointer">
+      <input type="checkbox" id="agb-accept-check" style="width:16px;height:16px;accent-color:var(--accent)">
+      <span>Ich habe die AGB &amp; Datenschutzerklärung gelesen und akzeptiere sie.</span>
+    </label>
+    <button type="button" class="button" style="width:100%" id="agb-confirm-btn">Akzeptieren &amp; Dashboard öffnen</button>
+  </div>
+</div>
+
+<!-- PREMIUM VERWALTUNG MODAL -->
+<div class="modal-backdrop" id="premium-modal" hidden>
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h3>Solis Premium Verwaltung</h3>
+      <button type="button" class="button secondary sm" id="close-premium-btn">✕</button>
+    </div>
+    <p style="margin:0 0 12px;color:var(--muted);font-size:12.5px">
+      Mit <strong>Solis Premium</strong> erhältst du bis zu <strong>10 Server-Backups</strong> (statt 1), unbegrenzte Reaction Roles und erweiterte Auto-Nachrichten.
+    </p>
+    <div class="field" style="margin-bottom:12px">
+      <label>Premium-Key einlösen</label>
+      <div style="display:flex;gap:8px">
+        <input type="text" id="premium-key-input" placeholder="SOLIS-XXXX-XXXX-2026">
+        <button type="button" class="button" id="redeem-premium-btn">Einlösen</button>
+      </div>
+    </div>
+    <div class="item-row">
+      <span>Premium-Status direkt für diesen Server umschalten</span>
+      <button type="button" class="button secondary sm" id="toggle-premium-direct-btn">Umschalten</button>
+    </div>
+  </div>
+</div>
+
 <div class="layout">
   <aside class="sidebar">
     <a class="brand" href="{{ url_for('index') }}">
       <span class="brand-mark"><span>S</span><img src="/media/logo.jpg" alt="Solis" onerror="this.remove()"></span>
       <span>Solis</span>
+      <span class="plan-chip" id="sidebar-plan-chip">FREE</span>
     </a>
+
+    <!-- SWITCH SERVER-DASHBOARD <-> TEAM-DASHBOARD -->
+    <div class="mode-switch" id="dashboard-mode-switch" hidden>
+      <button type="button" class="mode-switch-btn active" data-dash-mode="server">Server-Dash</button>
+      <button type="button" class="mode-switch-btn" data-dash-mode="team">Team-Dash</button>
+    </div>
 
     <div class="server-control" id="server-control">
       <button class="server-toggle" id="server-toggle" type="button" aria-expanded="false">
@@ -1102,7 +1615,7 @@ a{color:inherit;text-decoration:none}
       <div class="nav-section-title">Allgemein</div>
       <nav class="nav" id="general-nav">
         <button class="nav-btn active" type="button" data-view="overview"><span class="role-svg-badge" data-role-icon="overview"></span><span>Übersicht</span></button>
-        <button class="nav-btn" type="button" data-view="setup"><span class="role-svg-badge" data-role-icon="setup"></span><span>Setup & Status</span></button>
+        <button class="nav-btn" type="button" data-view="setup"><span class="role-svg-badge" data-role-icon="setup"></span><span>Setup &amp; Status</span></button>
       </nav>
       <div id="dynamic-module-nav"></div>
     </div>
@@ -1110,6 +1623,7 @@ a{color:inherit;text-decoration:none}
     <div class="sidebar-spacer"></div>
 
     <div class="sidebar-footer">
+      <button class="nav-btn" id="sidebar-agb-btn" type="button"><span class="role-svg-badge" data-role-icon="verification"></span><span>AGB &amp; Datenschutz</span></button>
       <button class="nav-btn" id="sidebar-back-servers" type="button" hidden><span class="role-svg-badge" data-role-icon="back"></span><span>Zurück zu den Servern</span></button>
       {% if logged_in %}<a class="nav-btn" href="{{ url_for('logout') }}"><span class="role-svg-badge" data-role-icon="logout"></span><span>Abmelden</span></a>{% endif %}
       <div class="profile">
@@ -1126,6 +1640,7 @@ a{color:inherit;text-decoration:none}
     <header class="topbar">
       <div class="breadcrumb">Workspace <span>/</span> <strong id="breadcrumb-title">Serverauswahl</strong></div>
       <div class="top-right">
+        <button type="button" class="prem-btn" id="open-premium-btn">✦ Premium</button>
         <div class="live"><span class="live-dot"></span><span id="top-status">Live · 5s aktiv</span></div>
       </div>
     </header>
@@ -1134,7 +1649,7 @@ a{color:inherit;text-decoration:none}
       <div class="hero-banner">
         <div class="hero-title-wrap">
           <h1 class="hero-title" id="hero-title">Willkommen bei Solis!</h1>
-          <p class="hero-sub" id="hero-sub">Dein Discord Bot & Dashboard</p>
+          <p class="hero-sub" id="hero-sub">Dein Discord Bot &amp; Dashboard</p>
         </div>
         <div class="hero-right">
           <span class="server-pill-badge"><span class="dot"></span><span id="hero-connection-label">Server verbunden</span></span>
@@ -1202,7 +1717,7 @@ a{color:inherit;text-decoration:none}
             <div class="stat-top">
               <div class="stat-icon" data-role-icon="bot"></div>
               <div>
-                <div class="stat-num" id="kpi-modules-ratio">0/10</div>
+                <div class="stat-num" id="kpi-modules-ratio">0/{{ field_groups|length }}</div>
                 <div class="stat-sub-row">
                   <span class="stat-label">Module aktiv</span>
                   <span class="pct-up" id="kpi-bot-state">Online</span>
@@ -1221,17 +1736,17 @@ a{color:inherit;text-decoration:none}
               <svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
               <span>Willkommen</span>
             </button>
-            <button class="quick-btn" type="button" data-quick="moderation">
-              <svg viewBox="0 0 24 24"><path d="m14.5 12.5-8 8a2.119 2.119 0 1 1-3-3l8-8"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/></svg>
-              <span>Moderation</span>
-            </button>
             <button class="quick-btn" type="button" data-quick="tickets">
               <svg viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg>
               <span>Tickets</span>
             </button>
-            <button class="quick-btn" type="button" data-quick="setup">
-              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-              <span>Setup</span>
+            <button class="quick-btn" type="button" data-quick="team_list">
+              <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+              <span>Teamliste</span>
+            </button>
+            <button class="quick-btn" type="button" data-quick="backup">
+              <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14A9 3 0 0 0 21 19V5"/></svg>
+              <span>Server-Backup</span>
             </button>
           </div>
         </div>
@@ -1240,9 +1755,9 @@ a{color:inherit;text-decoration:none}
           <div class="panel-head">
             <div>
               <h2 class="panel-title">Modul-Fortschritt nach Kategorie</h2>
-              <p class="panel-desc" id="module-status-summary">0 von 10 Modulen aktiv eingerichtet</p>
+              <p class="panel-desc" id="module-status-summary">0 von {{ field_groups|length }} Modulen aktiv eingerichtet</p>
             </div>
-            <button class="button secondary" type="button" id="overview-manage-btn">Alle Module verwalten</button>
+            <button class="button secondary" type="button" id="overview-manage-btn">Module öffnen</button>
           </div>
           <div class="progress-track"><div class="progress-fill" id="module-progress-bar" style="width:0%"></div></div>
           <div class="cat-status-grid" id="category-status-grid"></div>
@@ -1253,7 +1768,7 @@ a{color:inherit;text-decoration:none}
         <div class="panel">
           <div class="panel-head">
             <div>
-              <h2 class="panel-title">System- & Verbindungsstatus</h2>
+              <h2 class="panel-title">System- &amp; Verbindungsstatus</h2>
               <p class="panel-desc">Überprüfe OAuth-Anmeldung, Sitzung und Bot-Berechtigungen.</p>
             </div>
             <button class="button secondary" type="button" id="setup-sync-now-btn">Jetzt synchronisieren</button>
@@ -1267,7 +1782,7 @@ a{color:inherit;text-decoration:none}
         <div class="panel">
           <div class="panel-head">
             <div>
-              <h2 class="panel-title">Server-ID & Schnellinfo</h2>
+              <h2 class="panel-title">Server-ID &amp; Schnellinfo</h2>
               <p class="panel-desc">Technische Daten des aktuell ausgewählten Discord-Servers.</p>
             </div>
           </div>
@@ -1288,9 +1803,82 @@ a{color:inherit;text-decoration:none}
             </div>
           </div>
         </div>
+
         <form id="guild-settings">
           {% for group in field_groups %}
           <section class="module-fields" data-module="{{ group['id'] }}" hidden>
+
+            {% if group['id'] == 'tickets' %}
+            <div class="sub-helper-box">
+              <div class="sub-helper-title">
+                <span>🎫 Ticket-Panels verwalten &amp; Kanal-Platzhalter</span>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <input type="text" id="ticket-panel-name-inp" placeholder="Panel-Name (z. B. Support)" style="flex:1;min-width:160px;min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--input);color:var(--text);padding:0 11px">
+                <input type="text" id="ticket-panel-ch-inp" placeholder="Channel (z. B. #tickets)" style="flex:1;min-width:160px;min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--input);color:var(--text);padding:0 11px">
+                <button type="button" class="button sm" id="add-ticket-panel-btn">+ Panel hinzufügen</button>
+              </div>
+              <div id="ticket-panels-list"></div>
+              <div style="margin-top:12px;font-size:11px;color:var(--muted)">Klicke auf einen Platzhalter, um ihn in den Ticket-Kanalnamen einzufügen:</div>
+              <div class="chip-row" id="ticket-placeholder-chips">
+                <button type="button" class="ph-chip" data-ph="%CASEID%">%CASEID%</button>
+                <button type="button" class="ph-chip" data-ph="%TICKET_NUMBER%">%TICKET_NUMBER%</button>
+                <button type="button" class="ph-chip" data-ph="%PREFIX%">%PREFIX%</button>
+                <button type="button" class="ph-chip" data-ph="%USERNAME%">%USERNAME%</button>
+                <button type="button" class="ph-chip" data-ph="%USER_ID%">%USER_ID%</button>
+                <button type="button" class="ph-chip" data-ph="%USER_NICK_NAME%">%USER_NICK_NAME%</button>
+                <button type="button" class="ph-chip" data-ph="%DISPLAY_NAME%">%DISPLAY_NAME%</button>
+                <button type="button" class="ph-chip" data-ph="%EMOTE%">%EMOTE%</button>
+              </div>
+            </div>
+            {% endif %}
+
+            {% if group['id'] == 'birthdays' %}
+            <div class="sub-helper-box">
+              <div class="sub-helper-title">
+                <span>🎂 Geburtstagsrolle direkt auf dem Discord-Server erstellen</span>
+                <button type="button" class="button sm" id="create-bday-role-btn">Rolle auf Server erstellen</button>
+              </div>
+              <p style="margin:0;font-size:12px;color:var(--muted)">Erstellt automatisch die Rolle aus dem Feld „Oder neue Rolle erstellen lassen“ direkt auf deinem Discord-Server und verknüpft sie.</p>
+            </div>
+            {% endif %}
+
+            {% if group['id'] == 'backup' %}
+            <div class="sub-helper-box">
+              <div class="sub-helper-title">
+                <span>🛡️ Server-Backups (Rollen, Channels &amp; Server-Einstellungen)</span>
+                <span class="embed-badge" id="backup-limit-badge">1 / 1 Free</span>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+                <input type="text" id="new-backup-name" placeholder="Backup-Name (z. B. Sicherung vor Event)" style="flex:1;min-width:200px;min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--input);color:var(--text);padding:0 11px">
+                <button type="button" class="button sm" id="create-backup-btn">+ Backup erstellen</button>
+              </div>
+              <div id="server-backups-list"></div>
+            </div>
+            {% endif %}
+
+            {% if group['id'] == 'team_updates' %}
+            <div class="sub-helper-box">
+              <div class="sub-helper-title">
+                <span>📢 Team-Update veröffentlichen (Beförderung / Degradierung / Team-Info)</span>
+              </div>
+              <div style="display:grid;grid-template-columns:160px 1fr;gap:8px;margin-bottom:8px">
+                <select id="tu-type" style="min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--input);color:var(--text);padding:0 10px">
+                  <option value="Beförderung">⬆️ Beförderung</option>
+                  <option value="Degradierung">⬇️ Degradierung</option>
+                  <option value="Neuzugang">👋 Neuzugang</option>
+                  <option value="Team-Info">📢 Team-Info</option>
+                </select>
+                <input type="text" id="tu-member" placeholder="@Teammitglied" style="min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--input);color:var(--text);padding:0 11px">
+              </div>
+              <div style="display:flex;gap:8px">
+                <input type="text" id="tu-text" placeholder="Nachricht / Begründung..." style="flex:1;min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--input);color:var(--text);padding:0 11px">
+                <button type="button" class="button sm" id="post-team-update-btn">Eintragen</button>
+              </div>
+              <div id="team-updates-list"></div>
+            </div>
+            {% endif %}
+
             <div class="fields">
               {% for key,label,kind in group['fields'] %}
               <div class="field {% if kind == 'textarea' %}full{% endif %}">
@@ -1343,7 +1931,7 @@ a{color:inherit;text-decoration:none}
               <div class="embed-builder-head">
                 <div class="embed-builder-title">
                   <span class="role-svg-badge" data-role-icon="embed"></span>
-                  <span>Discord Nachrichten & Embed Editor</span>
+                  <span>Discord Nachrichten &amp; Embed Editor</span>
                   <span class="embed-badge">Live Vorschau</span>
                 </div>
                 <div class="embed-actions-top">
@@ -1431,6 +2019,7 @@ a{color:inherit;text-decoration:none}
             </div>
           </section>
           {% endfor %}
+
           <div class="save-row">
             <span id="save-message" role="status">Änderungen werden erst nach dem Speichern übernommen.</span>
             <button class="button" type="submit">Einstellungen speichern</button>
@@ -1446,28 +2035,27 @@ a{color:inherit;text-decoration:none}
 const FIELD_GROUPS={{ field_groups_json|safe }};
 const CURRENT_USER={{ (username if logged_in else "Gast")|tojson }};
 const LOGGED_IN={{ 'true' if logged_in else 'false' }};
-const DEFAULT_CHANNEL_FIELDS=['mod_log_channel_id','welcome_channel_id','leave_channel_id','honeypot_channel_id','captcha_channel_id','afk_channel_id','suggestion_channel_id','application_channel_id','giveaway_channel_id','feedback_channel_id','stats_channel_id','backup_channel_id','team_history_channel_id'];
-const DEFAULT_ROLE_FIELDS=['support_ping_role_id','ticket_support_role_id','verification_role_id','autorole_id','voice_role_id'];
-const MODULE_PRIMARY_CHANNEL={welcome:'welcome_channel_id',support:'feedback_channel_id',tickets:null,moderation:'mod_log_channel_id',verification:'captcha_channel_id',private:'team_history_channel_id',stats:'stats_channel_id',rewards:null,news:'application_channel_id',backup:'backup_channel_id'};
+const DEFAULT_CHANNEL_FIELDS=['welcome_channel_id','leave_channel_id','booster_channel_id','antinuke_log_channel_id','mod_log_channel_id','captcha_channel_id','honeypot_channel_id','giveaway_channel_id','voucher_channel_id','level_excluded_channel_id','poll_channel_id','birthday_channel_id','voice_waiting_channel_id','voice_ping_channel_id','team_list_channel_id','activity_channel_id','feedback_channel_id','team_updates_channel_id'];
+const DEFAULT_ROLE_FIELDS=['verification_role_id','autorole_id','giveaway_required_role_id','voice_role_id','birthday_role_id','ticket_support_role_id','support_ping_role_id'];
+const MODULE_PRIMARY_CHANNEL={welcome:'welcome_channel_id',antinuke:'antinuke_log_channel_id',moderation:'mod_log_channel_id',verification:'captcha_channel_id',comm_basics:'giveaway_channel_id',leveling:'level_excluded_channel_id',polls:'poll_channel_id',automessages:null,birthdays:'birthday_channel_id',tickets:null,voice_support:'voice_ping_channel_id',support_times:'voice_ping_channel_id',team_list:'team_list_channel_id',team_activity:'activity_channel_id',team_feedback:'feedback_channel_id',backup:null,team_updates:'team_updates_channel_id'};
 
 const CUSTOM_ROLE_SVGS={
   welcome:'<svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>',
   support:'<svg viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z"/><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>',
   tickets:'<svg viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>',
-  moderation:'<svg viewBox="0 0 24 24"><path d="m14.5 12.5-8 8a2.119 2.119 0 1 1-3-3l8-8"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/></svg>',
+  moderation:'<svg viewBox="0 0 24 24"><path d="m14.5 12.5-8 8a2.119 2.119 0 1 1-3-3l8-8"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/></svg>',
   verification:'<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
   private:'<svg viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
   stats:'<svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>',
   rewards:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>',
-  news:'<svg viewBox="0 0 24 24"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>',
+  news:'<svg viewBox="0 0 24 24"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/></svg>',
   backup:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>',
-  servers:'<svg viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg>',
-  overview:'<svg viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
-  setup:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
-  members:'<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
-  channels:'<svg viewBox="0 0 24 24"><line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/></svg>',
+  servers:'<svg viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/></svg>',
+  overview:'<svg viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  setup:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83"/></svg>',
+  members:'<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>',
   roles:'<svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
-  bot:'<svg viewBox="0 0 24 24"><rect width="18" height="12" x="3" y="8" rx="2"/><path d="M12 2v6"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg>',
+  bot:'<svg viewBox="0 0 24 24"><rect width="18" height="12" x="3" y="8" rx="2"/><path d="M12 2v6"/></svg>',
   embed:'<svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>',
   back:'<svg viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>',
   logout:'<svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>',
@@ -1482,10 +2070,10 @@ function renderStaticRoleIcons(){
 renderStaticRoleIcons();
 
 const toastEl=document.getElementById('toast');
-let toastTimer,guilds=[],guildChannels=[],guildRoles=[],selectedGuild=null,currentSettings={},activeSubView='servers',activeModuleId=null,syncInFlight=false,lastSyncTime=null;
+let toastTimer,guilds=[],guildChannels=[],guildRoles=[],selectedGuild=null,currentSettings={},activeSubView='servers',activeModuleId=null,dashboardMode='server',syncInFlight=false,lastSyncTime=null;
 let latestOverviewData={members:0,channels:0,roles:0,categories:0,joins_7d:0,leaves_7d:0,join_pct:'0.0%',leave_pct:'0.0%',bot_in_guild:false};
 
-function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),3000)}
+function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),3200)}
 function statusPill(textId,dotId,text,state='ok'){document.getElementById(textId).textContent=text;document.getElementById(dotId).className='pill-dot'+(state==='ok'?'':` ${state}`)}
 async function api(url,options={}){
   const merged={cache:'no-store',...options};
@@ -1494,8 +2082,257 @@ async function api(url,options={}){
   if(!r.ok)throw Error(d.error||d.message||`HTTP ${r.status}`);
   return d;
 }
-function iconUrl(g){return g.icon?`https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=128`:null}
 
+// ==========================================
+// AGB & DATENSCHUTZ GATE
+// ==========================================
+if(localStorage.getItem('solis_agb_accepted')!=='true'){
+  document.getElementById('agb-modal').hidden=false;
+}
+document.getElementById('agb-confirm-btn').addEventListener('click',()=>{
+  if(!document.getElementById('agb-accept-check').checked){
+    toast('Bitte akzeptiere zuerst die AGB & Datenschutzrichtlinien.');
+    return;
+  }
+  localStorage.setItem('solis_agb_accepted','true');
+  document.getElementById('agb-modal').hidden=true;
+  toast('AGB & Datenschutz akzeptiert.');
+});
+document.getElementById('sidebar-agb-btn').addEventListener('click',()=>{
+  document.getElementById('agb-modal').hidden=false;
+});
+
+// ==========================================
+// PREMIUM MODAL & STATUS
+// ==========================================
+function updatePremiumBadge(){
+  const chip=document.getElementById('sidebar-plan-chip');
+  const isPrem=Number(currentSettings.is_premium||0)===1;
+  chip.textContent=isPrem?'PREMIUM':'FREE';
+  chip.classList.toggle('premium',isPrem);
+}
+document.getElementById('open-premium-btn').addEventListener('click',()=>{
+  if(!selectedGuild){toast('Bitte wähle zuerst einen Server aus.');return}
+  document.getElementById('premium-key-input').value=currentSettings.premium_key||'';
+  document.getElementById('premium-modal').hidden=false;
+});
+document.getElementById('close-premium-btn').addEventListener('click',()=>{
+  document.getElementById('premium-modal').hidden=true;
+});
+document.getElementById('redeem-premium-btn').addEventListener('click',async()=>{
+  const key=document.getElementById('premium-key-input').value.trim();
+  if(key.length<6){toast('Bitte gültigen Premium-Key eingeben.');return}
+  currentSettings.is_premium=1;
+  currentSettings.premium_key=key;
+  await persistCurrentSettings('Premium-Key aktiviert!');
+  document.getElementById('premium-modal').hidden=true;
+});
+document.getElementById('toggle-premium-direct-btn').addEventListener('click',async()=>{
+  currentSettings.is_premium=Number(currentSettings.is_premium||0)===1?0:1;
+  await persistCurrentSettings(currentSettings.is_premium?'Solis Premium aktiviert!':'Auf Free-Plan gewechselt.');
+});
+
+// ==========================================
+// SERVER-DASHBOARD <-> TEAM-DASHBOARD SWITCH
+// ==========================================
+document.querySelectorAll('.mode-switch-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    dashboardMode=btn.dataset.dashMode;
+    document.querySelectorAll('.mode-switch-btn').forEach(b=>b.classList.toggle('active',b===btn));
+    if(dashboardMode==='team'){
+      switchSubView('module','team_updates');
+    }else{
+      switchSubView('overview');
+    }
+  });
+});
+
+// ==========================================
+// TICKET PANELS & PLATZHALTER
+// ==========================================
+function renderTicketPanelsList(){
+  const box=document.getElementById('ticket-panels-list');
+  if(!box)return;
+  let panels=[];
+  try{panels=JSON.parse(currentSettings.ticket_panels_json||'[]')}catch{}
+  box.replaceChildren();
+  panels.forEach((p,idx)=>{
+    const row=document.createElement('div');
+    row.className='item-row';
+    row.innerHTML=`<span>🎫 <strong>${p.name}</strong> → <code>${p.channel}</code></span><button type="button" class="button danger sm">Entfernen</button>`;
+    row.querySelector('button').addEventListener('click',()=>{
+      panels.splice(idx,1);
+      currentSettings.ticket_panels_json=JSON.stringify(panels);
+      renderTicketPanelsList();
+    });
+    box.append(row);
+  });
+}
+const addTicketPanelBtn=document.getElementById('add-ticket-panel-btn');
+if(addTicketPanelBtn){
+  addTicketPanelBtn.addEventListener('click',()=>{
+    const name=document.getElementById('ticket-panel-name-inp').value.trim();
+    const ch=document.getElementById('ticket-panel-ch-inp').value.trim();
+    if(!name||!ch){toast('Bitte Panel-Name und Channel angeben.');return}
+    let panels=[];
+    try{panels=JSON.parse(currentSettings.ticket_panels_json||'[]')}catch{}
+    panels.push({name,channel:ch});
+    currentSettings.ticket_panels_json=JSON.stringify(panels);
+    document.getElementById('ticket-panel-name-inp').value='';
+    document.getElementById('ticket-panel-ch-inp').value='';
+    renderTicketPanelsList();
+    toast('Ticket-Panel hinzugefügt (Speichern nicht vergessen).');
+  });
+}
+document.querySelectorAll('#ticket-placeholder-chips .ph-chip').forEach(chip=>{
+  chip.addEventListener('click',()=>{
+    const inp=document.getElementById('ticket_channel_pattern');
+    if(inp){inp.value+=(inp.value&&!inp.value.endsWith('-')?'-':'')+chip.dataset.ph;inp.focus()}
+  });
+});
+
+// ==========================================
+// GEBURTSTAGSROLLE DIREKT ERSTELLEN
+// ==========================================
+const createBdayBtn=document.getElementById('create-bday-role-btn');
+if(createBdayBtn){
+  createBdayBtn.addEventListener('click',async()=>{
+    if(!selectedGuild)return;
+    const roleName=document.getElementById('birthday_role_name').value.trim()||'🎂 Geburtstagskind';
+    createBdayBtn.disabled=true;
+    try{
+      const res=await api(`/api/guilds/${encodeURIComponent(selectedGuild.id)}/create-birthday-role`,{
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:roleName})
+      });
+      await refreshChannelsAndRoles(selectedGuild.id,true);
+      if(res.role&&res.role.id){
+        const picker=document.querySelector('.role-picker[data-field="birthday_role_id"]');
+        if(picker)setRolePickerValue(picker,res.role.id);
+      }
+      toast(`Geburtstagsrolle „${roleName}“ auf dem Server erstellt!`);
+    }catch(e){
+      toast(e.message);
+    }finally{
+      createBdayBtn.disabled=false;
+    }
+  });
+}
+
+// ==========================================
+// SERVER-BACKUPS (1 FREE / 10 PREMIUM)
+// ==========================================
+async function loadServerBackups(){
+  if(!selectedGuild)return;
+  const listEl=document.getElementById('server-backups-list');
+  const badgeEl=document.getElementById('backup-limit-badge');
+  if(!listEl)return;
+  try{
+    const data=await api(`/api/guilds/${encodeURIComponent(selectedGuild.id)}/backups`);
+    const items=data.backups||[];
+    const maxB=data.max_backups||1;
+    badgeEl.textContent=`${items.length} / ${maxB} ${maxB===10?'Premium':'Free'}`;
+    listEl.replaceChildren();
+    if(!items.length){
+      listEl.innerHTML='<p style="margin:8px 0 0;font-size:12px;color:var(--muted)">Noch kein Server-Backup gespeichert.</p>';
+      return;
+    }
+    for(const b of items){
+      const dt=new Date(b.created_at*1000).toLocaleString('de-DE');
+      const row=document.createElement('div');
+      row.className='item-row';
+      row.innerHTML=`
+        <div>
+          <strong>${b.name}</strong> <span style="color:var(--muted);font-size:11px">(${dt})</span><br>
+          <span style="color:var(--accent-bright);font-size:11.5px">${b.summary}</span>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="button secondary sm restore-bkp">Wiederherstellen</button>
+          <button type="button" class="button danger sm del-bkp">Löschen</button>
+        </div>
+      `;
+      row.querySelector('.restore-bkp').addEventListener('click',async()=>{
+        try{
+          const r=await api(`/api/guilds/${encodeURIComponent(selectedGuild.id)}/backups/${b.id}/restore`,{method:'POST'});
+          toast(r.message||'Wiederherstellung gestartet.');
+        }catch(e){toast(e.message)}
+      });
+      row.querySelector('.del-bkp').addEventListener('click',async()=>{
+        try{
+          await api(`/api/guilds/${encodeURIComponent(selectedGuild.id)}/backups/${b.id}`,{method:'DELETE'});
+          loadServerBackups();
+          toast('Backup gelöscht.');
+        }catch(e){toast(e.message)}
+      });
+      listEl.append(row);
+    }
+  }catch(e){
+    listEl.textContent='Fehler beim Laden der Backups: '+e.message;
+  }
+}
+const createBkpBtn=document.getElementById('create-backup-btn');
+if(createBkpBtn){
+  createBkpBtn.addEventListener('click',async()=>{
+    if(!selectedGuild)return;
+    const name=document.getElementById('new-backup-name').value.trim()||'Server-Backup';
+    createBkpBtn.disabled=true;
+    try{
+      await api(`/api/guilds/${encodeURIComponent(selectedGuild.id)}/backups`,{
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})
+      });
+      document.getElementById('new-backup-name').value='';
+      await loadServerBackups();
+      toast('Server-Backup erfolgreich erstellt!');
+    }catch(e){
+      toast(e.message);
+    }finally{
+      createBkpBtn.disabled=false;
+    }
+  });
+}
+
+// ==========================================
+// TEAM-DASHBOARD: TEAM-UPDATES
+// ==========================================
+function renderTeamUpdatesList(){
+  const box=document.getElementById('team-updates-list');
+  if(!box)return;
+  let updates=[];
+  try{updates=JSON.parse(currentSettings.team_updates_json||'[]')}catch{}
+  box.replaceChildren();
+  updates.forEach((u,idx)=>{
+    const row=document.createElement('div');
+    row.className='item-row';
+    row.innerHTML=`<span><span class="embed-badge">${u.type}</span> <strong>${u.member}</strong>: ${u.text}</span><button type="button" class="button danger sm">✕</button>`;
+    row.querySelector('button').addEventListener('click',()=>{
+      updates.splice(idx,1);
+      currentSettings.team_updates_json=JSON.stringify(updates);
+      renderTeamUpdatesList();
+    });
+    box.append(row);
+  });
+}
+const postTuBtn=document.getElementById('post-team-update-btn');
+if(postTuBtn){
+  postTuBtn.addEventListener('click',async()=>{
+    const type=document.getElementById('tu-type').value;
+    const member=document.getElementById('tu-member').value.trim()||'@Team';
+    const text=document.getElementById('tu-text').value.trim();
+    if(!text){toast('Bitte Nachricht für das Team-Update eingeben.');return}
+    let updates=[];
+    try{updates=JSON.parse(currentSettings.team_updates_json||'[]')}catch{}
+    updates.unshift({type,member,text,date:new Date().toLocaleDateString('de-DE')});
+    currentSettings.team_updates_json=JSON.stringify(updates);
+    document.getElementById('tu-member').value='';
+    document.getElementById('tu-text').value='';
+    renderTeamUpdatesList();
+    await persistCurrentSettings('Team-Update gespeichert!');
+  });
+}
+
+// ==========================================
+// STANDARD-DASHBOARD HELPER (AVATARS, PICKERS, EMBEDS, SYNC)
+// ==========================================
+function iconUrl(g){return g.icon?`https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=128`:null}
 function avatarNode(g){
   const src=iconUrl(g);
   if(src){
@@ -1559,16 +2396,12 @@ function refreshOpenPickers(){
   document.querySelectorAll('.ch-picker').forEach(picker=>{
     setChannelPickerValue(picker,picker.querySelector('input[type="hidden"]').value||'');
     const dd=picker.querySelector('.ch-dropdown');
-    if(dd && !dd.hidden){
-      renderChannelDropdownList(picker,picker.querySelector('.ch-search').value||'');
-    }
+    if(dd && !dd.hidden)renderChannelDropdownList(picker,picker.querySelector('.ch-search').value||'');
   });
   document.querySelectorAll('.role-picker').forEach(picker=>{
     setRolePickerValue(picker,picker.querySelector('input[type="hidden"]').value||'');
     const dd=picker.querySelector('.role-dropdown');
-    if(dd && !dd.hidden){
-      renderRoleDropdownList(picker,picker.querySelector('.role-search').value||'');
-    }
+    if(dd && !dd.hidden)renderRoleDropdownList(picker,picker.querySelector('.role-search').value||'');
   });
 }
 
@@ -1581,26 +2414,22 @@ function renderChannelDropdownList(picker,query=''){
   clearBtn.type='button';
   clearBtn.className='ch-option ch-clear';
   clearBtn.innerHTML='<span class="ch-option-left"><span class="ch-option-hash">✕</span><span>Kein Kanal festgelegt</span></span>';
-  clearBtn.addEventListener('click',()=>{
-    setChannelPickerValue(picker,'');
-    closePickers();
-  });
+  clearBtn.addEventListener('click',()=>{setChannelPickerValue(picker,'');closePickers()});
   list.append(clearBtn);
 
   const q=query.trim().toLowerCase();
   const filtered=guildChannels.filter(c=>!q || c.name.toLowerCase().includes(q) || (c.category||'').toLowerCase().includes(q));
-
   if(!filtered.length){
     const empty=document.createElement('div');
     empty.style.cssText='padding:12px;text-align:center;color:var(--muted);font-size:12px';
-    empty.textContent=guildChannels.length?'Kein passender Kanal gefunden.':'Keine Textkanäle geladen.';
+    empty.textContent=guildChannels.length?'Kein passender Kanal gefunden.':'Keine Kanäle geladen.';
     list.append(empty);
     return;
   }
 
   let lastCat=null;
   for(const c of filtered){
-    const cat=c.category||'TEXTKANÄLE';
+    const cat=c.category||'KANÄLE';
     if(cat!==lastCat){
       lastCat=cat;
       const lbl=document.createElement('div');
@@ -1654,15 +2483,11 @@ function renderRoleDropdownList(picker,query=''){
   clearBtn.type='button';
   clearBtn.className='role-option ch-clear';
   clearBtn.innerHTML='<span class="role-option-left"><span class="ch-option-hash">✕</span><span>Keine Rolle festgelegt</span></span>';
-  clearBtn.addEventListener('click',()=>{
-    setRolePickerValue(picker,'');
-    closePickers();
-  });
+  clearBtn.addEventListener('click',()=>{setRolePickerValue(picker,'');closePickers()});
   list.append(clearBtn);
 
   const q=query.trim().toLowerCase();
   const filtered=guildRoles.filter(r=>!q || r.name.toLowerCase().includes(q));
-
   if(!filtered.length){
     const empty=document.createElement('div');
     empty.style.cssText='padding:12px;text-align:center;color:var(--muted);font-size:12px';
@@ -1697,11 +2522,7 @@ document.querySelectorAll('.ch-picker').forEach(picker=>{
     dropdown.hidden=!opening;
     trigger.classList.toggle('open',opening);
     trigger.setAttribute('aria-expanded',String(opening));
-    if(opening){
-      search.value='';
-      renderChannelDropdownList(picker,'');
-      setTimeout(()=>search.focus(),20);
-    }
+    if(opening){search.value='';renderChannelDropdownList(picker,'');setTimeout(()=>search.focus(),20)}
   });
   search.addEventListener('input',()=>renderChannelDropdownList(picker,search.value));
   dropdown.addEventListener('click',e=>e.stopPropagation());
@@ -1718,11 +2539,7 @@ document.querySelectorAll('.role-picker').forEach(picker=>{
     dropdown.hidden=!opening;
     trigger.classList.toggle('open',opening);
     trigger.setAttribute('aria-expanded',String(opening));
-    if(opening){
-      search.value='';
-      renderRoleDropdownList(picker,'');
-      setTimeout(()=>search.focus(),20);
-    }
+    if(opening){search.value='';renderRoleDropdownList(picker,'');setTimeout(()=>search.focus(),20)}
   });
   search.addEventListener('input',()=>renderRoleDropdownList(picker,search.value));
   dropdown.addEventListener('click',e=>e.stopPropagation());
@@ -1738,8 +2555,8 @@ function formatDiscordVars(text){
   const usr=CURRENT_USER;
   return (text||'')
     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-    .replace(/\{user\}/gi,`<span class="dc-mention">@${usr}</span>`)
-    .replace(/\{server\}/gi,`<strong>${srv}</strong>`)
+    .replace(/\{user\}|%USER%/gi,`<span class="dc-mention">@${usr}</span>`)
+    .replace(/\{server\}|%SERVER%/gi,`<strong>${srv}</strong>`)
     .replace(/\{memberCount\}/gi,String(latestOverviewData.members||'—'));
 }
 
@@ -1764,14 +2581,8 @@ function syncEmbedPreview(wrap){
   const image=wrap.querySelector('.eb-image').value.trim();
 
   wrap.querySelector('.eb-color-hex').textContent=color.toUpperCase();
-
   const contentEl=wrap.querySelector('.dc-content');
-  if(content.trim()){
-    contentEl.hidden=false;
-    contentEl.innerHTML=formatDiscordVars(content);
-  }else{
-    contentEl.hidden=true;
-  }
+  if(content.trim()){contentEl.hidden=false;contentEl.innerHTML=formatDiscordVars(content)}else{contentEl.hidden=true}
 
   const embedBox=wrap.querySelector('.dc-embed');
   embedBox.hidden=!enabled;
@@ -1782,32 +2593,17 @@ function syncEmbedPreview(wrap){
   const defaultDesc=group?group.description:'Hier erscheint deine konfigurierte Nachricht auf Discord.';
 
   const titleEl=wrap.querySelector('.dc-embed-title');
-  if(title.trim()){
-    titleEl.hidden=false;
-    titleEl.innerHTML=formatDiscordVars(title.trim());
-  }else{
-    titleEl.hidden=true;
-  }
+  if(title.trim()){titleEl.hidden=false;titleEl.innerHTML=formatDiscordVars(title.trim())}else{titleEl.hidden=true}
 
   wrap.querySelector('.dc-embed-desc').innerHTML=formatDiscordVars(desc.trim()||defaultDesc);
 
   const footerEl=wrap.querySelector('.dc-embed-footer');
-  if(footer.trim()){
-    footerEl.hidden=false;
-    footerEl.textContent=footer.trim();
-  }else{
-    footerEl.hidden=true;
-    footerEl.textContent='';
-  }
+  if(footer.trim()){footerEl.hidden=false;footerEl.textContent=footer.trim()}else{footerEl.hidden=true;footerEl.textContent=''}
 
   const imgEl=wrap.querySelector('.dc-embed-image');
   if(image && (image.startsWith('http://')||image.startsWith('https://'))){
-    imgEl.src=image;
-    imgEl.hidden=false;
-    imgEl.onerror=()=>{imgEl.hidden=true};
-  }else{
-    imgEl.hidden=true;
-  }
+    imgEl.src=image;imgEl.hidden=false;imgEl.onerror=()=>{imgEl.hidden=true};
+  }else{imgEl.hidden=true}
 }
 
 document.querySelectorAll('.embed-builder-wrap').forEach(wrap=>{
@@ -1830,10 +2626,7 @@ document.querySelectorAll('.embed-builder-wrap').forEach(wrap=>{
       if(!selectedGuild)return;
       const modId=wrap.dataset.embedModule;
       const targetCh=getTargetChannelIdForModule(modId);
-      if(!targetCh){
-        toast('Bitte zuerst oben im Modul einen Kanal auswählen.');
-        return;
-      }
+      if(!targetCh){toast('Bitte zuerst oben im Modul einen Kanal auswählen.');return}
       sendBtn.disabled=true;
       const oldTxt=sendBtn.textContent;
       sendBtn.textContent='Wird gesendet…';
@@ -1863,7 +2656,6 @@ document.querySelectorAll('.embed-builder-wrap').forEach(wrap=>{
       }
     });
   }
-
   syncEmbedPreview(wrap);
 });
 
@@ -1902,6 +2694,7 @@ function applyModuleEmbeds(raw){
 }
 
 function isModuleConfigured(group,settings){
+  if(group.id==='backup')return true;
   return group.fields.some(([key,,kind])=>{
     const val=settings[key];
     if(kind==='toggle')return Number(val)===1;
@@ -1914,14 +2707,16 @@ function renderSidebarModules(filterText=''){
   const container=document.getElementById('dynamic-module-nav');
   container.replaceChildren();
   const q=filterText.trim().toLowerCase();
-  const categories=[...new Set(FIELD_GROUPS.map(g=>g.category||'MODULE'))];
+  const allowedCategories=dashboardMode==='team'
+    ? ['TEAM_DASHBOARD']
+    : ['START','SICHERHEIT','COMMUNITY','SUPPORT','TEAM','SERVER'];
 
-  for(const cat of categories){
+  for(const cat of allowedCategories){
     const groups=FIELD_GROUPS.filter(g=>(g.category||'MODULE')===cat && (!q || g.title.toLowerCase().includes(q)));
     if(!groups.length)continue;
     const title=document.createElement('div');
     title.className='nav-section-title';
-    title.textContent=cat;
+    title.textContent=cat==='TEAM_DASHBOARD'?'TEAM-DASHBOARD':cat;
     container.append(title);
 
     const nav=document.createElement('nav');
@@ -1943,7 +2738,7 @@ function updateOverviewStats(){
   let configuredCount=0;
   const catMap={};
   for(const g of FIELD_GROUPS){
-    const cat=g.category||'SONSTIGES';
+    const cat=g.category==='TEAM_DASHBOARD'?'TEAM-DASH':g.category;
     if(!catMap[cat])catMap[cat]={total:0,active:0};
     catMap[cat].total++;
     if(isModuleConfigured(g,currentSettings)){
@@ -1970,27 +2765,17 @@ function applyGuildMetaToActiveUI(name,icon){
   if(!selectedGuild)return;
   if(name)selectedGuild.name=name;
   if(icon!==undefined)selectedGuild.icon=icon;
-
   const listMatch=guilds.find(x=>String(x.id)===String(selectedGuild.id));
   if(listMatch){
     if(name)listMatch.name=name;
     if(icon!==undefined)listMatch.icon=icon;
     renderGuildChoices();
   }
-
   document.getElementById('selected-server-label').textContent=selectedGuild.name;
   const iconBox=document.getElementById('selected-server-icon');
   const src=iconUrl(selectedGuild);
   iconBox.innerHTML=src?`<img src="${src}" alt="">`:(selectedGuild.name||'?').slice(0,2).toUpperCase();
   document.getElementById('setup-guild-name').value=selectedGuild.name;
-
-  if(activeSubView==='overview' || activeSubView==='setup' || activeSubView==='module'){
-    document.getElementById('hero-sub').textContent=`${selectedGuild.name} · Discord Bot & Dashboard`;
-  }
-  if(activeSubView==='module' && activeModuleId){
-    const wrap=document.querySelector(`.module-fields[data-module="${activeModuleId}"] .embed-builder-wrap`);
-    if(wrap)syncEmbedPreview(wrap);
-  }
 }
 
 function switchSubView(view,moduleId=null){
@@ -2030,6 +2815,9 @@ function switchSubView(view,moduleId=null){
     const activeWrap=document.querySelector(`.module-fields[data-module="${moduleId}"] .embed-builder-wrap`);
     if(activeWrap)syncEmbedPreview(activeWrap);
     updatePreviewChannelName();
+    if(moduleId==='backup')loadServerBackups();
+    if(moduleId==='tickets')renderTicketPanelsList();
+    if(moduleId==='team_updates')renderTeamUpdatesList();
   }
 }
 
@@ -2045,6 +2833,7 @@ function chooseGuild(g){
 
   document.getElementById('global-nav-section').hidden=true;
   document.getElementById('guild-nav-section').hidden=false;
+  document.getElementById('dashboard-mode-switch').hidden=false;
   document.getElementById('sidebar-search-wrap').hidden=false;
   document.getElementById('sidebar-back-servers').hidden=false;
 
@@ -2060,6 +2849,7 @@ function showServers(){
   document.getElementById('selected-server-icon').textContent='◎';
   document.getElementById('global-nav-section').hidden=false;
   document.getElementById('guild-nav-section').hidden=true;
+  document.getElementById('dashboard-mode-switch').hidden=true;
   document.getElementById('sidebar-search-wrap').hidden=true;
   document.getElementById('sidebar-back-servers').hidden=true;
   switchSubView('servers');
@@ -2097,21 +2887,10 @@ function updateLiveStatusLabel(state='live'){
   const el=document.getElementById('top-status');
   const dot=document.querySelector('.live-dot');
   if(!el)return;
-  if(!LOGGED_IN){
-    el.textContent='Nicht angemeldet';
-    if(dot)dot.style.background='var(--yellow)';
-    return;
-  }
-  if(state==='syncing'){
-    el.textContent='Live · synchronisiert…';
-    if(dot)dot.style.background='var(--accent)';
-    return;
-  }
+  if(!LOGGED_IN){el.textContent='Nicht angemeldet';if(dot)dot.style.background='var(--yellow)';return}
+  if(state==='syncing'){el.textContent='Live · synchronisiert…';if(dot)dot.style.background='var(--accent)';return}
   if(dot)dot.style.background='var(--green)';
-  if(!lastSyncTime){
-    el.textContent='Live · 5s aktiv';
-    return;
-  }
+  if(!lastSyncTime){el.textContent='Live · 5s aktiv';return}
   const secAgo=Math.max(0,Math.floor((Date.now()-lastSyncTime)/1000));
   el.textContent=secAgo<=1?'Live · 5s (aktuell)':`Live · 5s (vor ${secAgo}s)`;
 }
@@ -2132,9 +2911,7 @@ async function loadGuilds(){
     const data=await api('/api/guilds');
     guilds=data.guilds||[];
     renderGuildChoices();
-    if(activeSubView==='servers'){
-      document.getElementById('hero-sub').textContent=`Dein Discord Bot & Dashboard · ${guilds.length} Server verfügbar`;
-    }
+    if(activeSubView==='servers')document.getElementById('hero-sub').textContent=`Dein Discord Bot & Dashboard · ${guilds.length} Server verfügbar`;
     document.getElementById('guild-message').textContent=guilds.length?'Klicke auf einen Server, um das Dashboard zu öffnen.':'Keine Server gefunden.';
   }catch(e){
     document.getElementById('guild-message').textContent='Server konnten nicht geladen werden: '+e.message;
@@ -2159,9 +2936,7 @@ async function loadOverview(guildId,silent=false){
     document.getElementById('kpi-leave-pct').textContent=`${d.leave_pct||'0.0%'} Leave`;
     document.getElementById('kpi-bot-state').textContent=d.bot_in_guild?'Online':'Offline';
     document.getElementById('hero-connection-label').textContent=d.bot_in_guild?'Server verbunden':'Bot nicht verbunden';
-    if(d.name || d.icon!==undefined){
-      applyGuildMetaToActiveUI(d.name,d.icon);
-    }
+    if(d.name || d.icon!==undefined)applyGuildMetaToActiveUI(d.name,d.icon);
   }catch(e){
     if(!silent){
       document.getElementById('kpi-members').textContent='—';
@@ -2200,16 +2975,8 @@ async function loadSettings(guildId){
     const settings=settingsData.settings||{};
     currentSettings=settings;
 
-    document.querySelectorAll('.ch-picker').forEach(picker=>{
-      const key=picker.dataset.field;
-      setChannelPickerValue(picker,settings[key]||'');
-    });
-
-    document.querySelectorAll('.role-picker').forEach(picker=>{
-      const key=picker.dataset.field;
-      setRolePickerValue(picker,settings[key]||'');
-    });
-
+    document.querySelectorAll('.ch-picker').forEach(picker=>setChannelPickerValue(picker,settings[picker.dataset.field]||''));
+    document.querySelectorAll('.role-picker').forEach(picker=>setRolePickerValue(picker,settings[picker.dataset.field]||''));
     document.querySelectorAll('#guild-settings [name]').forEach(el=>{
       if(!DEFAULT_CHANNEL_FIELDS.includes(el.name) && !DEFAULT_ROLE_FIELDS.includes(el.name)){
         el.value=settings[el.name]??'';
@@ -2217,6 +2984,9 @@ async function loadSettings(guildId){
     });
 
     applyModuleEmbeds(settings.module_embeds);
+    updatePremiumBadge();
+    renderTicketPanelsList();
+    renderTeamUpdatesList();
     renderSidebarModules(document.getElementById('module-search').value);
     updateOverviewStats();
     lastSyncTime=Date.now();
@@ -2228,26 +2998,34 @@ async function loadSettings(guildId){
   }
 }
 
+async function persistCurrentSettings(successToastMsg='Einstellungen gespeichert.'){
+  if(!selectedGuild)return;
+  const formPayload=Object.fromEntries(new FormData(document.getElementById('guild-settings')).entries());
+  const merged={...currentSettings,...formPayload};
+  for(const k of ['is_premium','welcome_enabled','leave_enabled','booster_enabled','antinuke_enabled','links_enabled','spam_enabled','raid_enabled','auto_dm_mod','captcha_enabled','honeypot_enabled','voucher_scam_check','level_enabled','voice_xp_enabled','poll_live_voters','birthday_enabled','tickets_enabled','ticket_ping_team','ticket_show_load','ticket_priority_enabled','ticket_claim_admin_only','ticket_dm_rating','support_pings_paused','team_list_highest_only'])merged[k]=Number(merged[k]||0);
+  for(const k of ['spam_limit','spam_window_seconds','raid_join_count','raid_window_seconds','text_xp_per_msg','voice_xp_per_minute','xp_cap_per_hour','ticket_max_open','ticket_auto_alert_hours','ticket_auto_close_hours','activity_target_count'])merged[k]=Number(merged[k]||0);
+  merged.module_embeds=collectModuleEmbeds();
+
+  const res=await api(`/api/guilds/${encodeURIComponent(selectedGuild.id)}/settings`,{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(merged)
+  });
+  currentSettings=res.settings||merged;
+  updatePremiumBadge();
+  renderSidebarModules(document.getElementById('module-search').value);
+  updateOverviewStats();
+  if(activeModuleId==='backup')loadServerBackups();
+  toast(successToastMsg);
+}
+
 async function syncDiscordNow(notify=false){
-  if(!LOGGED_IN){
-    updateLiveStatusLabel('logged_out');
-    return;
-  }
+  if(!LOGGED_IN){updateLiveStatusLabel('logged_out');return}
   if(syncInFlight)return;
   syncInFlight=true;
   updateLiveStatusLabel('syncing');
-
-  const safetyTimer=setTimeout(()=>{
-    syncInFlight=false;
-    updateLiveStatusLabel('live');
-  },12000);
-
+  const safetyTimer=setTimeout(()=>{syncInFlight=false;updateLiveStatusLabel('live')},12000);
   try{
     if(selectedGuild){
-      await Promise.all([
-        refreshChannelsAndRoles(selectedGuild.id,true),
-        loadOverview(selectedGuild.id,true)
-      ]);
+      await Promise.all([refreshChannelsAndRoles(selectedGuild.id,true),loadOverview(selectedGuild.id,true)]);
     }else if(activeSubView==='servers'){
       await loadGuilds();
     }
@@ -2256,28 +3034,13 @@ async function syncDiscordNow(notify=false){
   }catch(e){
     if(notify)toast('Live-Sync fehlgeschlagen: '+e.message);
   }finally{
-    clearTimeout(safetyTimer);
-    syncInFlight=false;
-    updateLiveStatusLabel('live');
+    clearTimeout(safetyTimer);syncInFlight=false;updateLiveStatusLabel('live');
   }
 }
 
-setInterval(()=>{
-  if(document.hidden || !LOGGED_IN)return;
-  syncDiscordNow(false);
-},5000);
-
-setInterval(()=>{
-  if(!document.hidden && LOGGED_IN && !syncInFlight){
-    updateLiveStatusLabel('live');
-  }
-},1000);
-
-document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden && LOGGED_IN){
-    syncDiscordNow(false);
-  }
-});
+setInterval(()=>{if(!document.hidden && LOGGED_IN)syncDiscordNow(false)},5000);
+setInterval(()=>{if(!document.hidden && LOGGED_IN && !syncInFlight)updateLiveStatusLabel('live')},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden && LOGGED_IN)syncDiscordNow(false)});
 
 document.getElementById('sync-now-btn').addEventListener('click',()=>syncDiscordNow(true));
 document.getElementById('setup-sync-now-btn').addEventListener('click',()=>syncDiscordNow(true));
@@ -2286,35 +3049,17 @@ document.getElementById('sidebar-back-servers').addEventListener('click',showSer
 document.getElementById('nav-servers-btn').addEventListener('click',showServers);
 document.getElementById('overview-manage-btn').addEventListener('click',()=>switchSubView('module','welcome'));
 document.querySelectorAll('#general-nav .nav-btn').forEach(b=>b.addEventListener('click',()=>switchSubView(b.dataset.view)));
-document.querySelectorAll('.quick-btn[data-quick]').forEach(b=>{
-  b.addEventListener('click',()=>{
-    const target=b.dataset.quick;
-    if(target==='setup')switchSubView('setup');
-    else switchSubView('module',target);
-  });
-});
+document.querySelectorAll('.quick-btn[data-quick]').forEach(b=>b.addEventListener('click',()=>switchSubView('module',b.dataset.quick)));
 document.getElementById('module-search').addEventListener('input',e=>renderSidebarModules(e.target.value));
 
 document.getElementById('guild-settings').addEventListener('submit',async e=>{
   e.preventDefault();
   if(!selectedGuild)return;
-  const payload=Object.fromEntries(new FormData(e.currentTarget).entries());
-  for(const k of ['links_enabled','spam_enabled','raid_enabled','captcha_enabled','voice_xp_enabled','backup_enabled','team_role_changes_enabled','tickets_enabled'])payload[k]=Number(payload[k]||0);
-  for(const k of ['spam_limit','spam_window_seconds','raid_join_count','raid_window_seconds','voice_xp_per_minute','backup_interval_hours'])payload[k]=Number(payload[k]||0);
-  payload.module_embeds=collectModuleEmbeds();
-
   const button=e.currentTarget.querySelector('button[type="submit"]');
   button.disabled=true;button.textContent='Wird gespeichert…';
   try{
-    const res=await api(`/api/guilds/${encodeURIComponent(selectedGuild.id)}/settings`,{
-      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
-    });
-    currentSettings=res.settings||payload;
-    renderSidebarModules(document.getElementById('module-search').value);
-    updateOverviewStats();
-    await syncDiscordNow(false);
+    await persistCurrentSettings('Einstellungen & Embeds gespeichert.');
     document.getElementById('save-message').textContent='Erfolgreich gespeichert & live synchronisiert.';
-    toast('Einstellungen & Embed gespeichert.');
   }catch(err){
     document.getElementById('save-message').textContent='Speichern fehlgeschlagen: '+err.message;
     toast('Speichern fehlgeschlagen.');
