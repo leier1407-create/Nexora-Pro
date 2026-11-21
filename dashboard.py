@@ -39,11 +39,9 @@ DEMO_GUILDS = [
 ]
 
 DEFAULT_CONFIG = {
-    # Allgemein & Premium
     "is_premium": 0,
     "premium_key": "",
 
-    # Start - Eigenständige Module: Willkommen, Leave, Boost
     "welcome_enabled": 1,
     "welcome_channel_id": "",
     "welcome_message": "Willkommen {user} auf {server}!",
@@ -56,7 +54,6 @@ DEFAULT_CONFIG = {
     "booster_channel_id": "",
     "booster_message": "Danke an {user} für den Server-Boost auf {server}!",
 
-    # Sicherheit
     "antinuke_enabled": 1,
     "antinuke_log_channel_id": "",
     "links_enabled": 0,
@@ -77,7 +74,6 @@ DEFAULT_CONFIG = {
     "honeypot_enabled": 0,
     "honeypot_channel_id": "",
 
-    # Community - Eigenständige Module: Rollennamen, Giveaways, Voucher
     "role_prefix": "「⚡」",
     "role_name_enabled": 1,
 
@@ -106,7 +102,6 @@ DEFAULT_CONFIG = {
     "birthday_role_name": "🎂 Geburtstagskind",
     "birthday_message": "Alles Gute zum Geburtstag, {user}! Du hast heute für 24 Stunden deine Geburtstagsrolle erhalten!",
 
-    # Support
     "tickets_enabled": 1,
     "ticket_panels_json": "[]",
     "ticket_category_id": "",
@@ -129,7 +124,6 @@ DEFAULT_CONFIG = {
     "support_pings_paused": 0,
     "support_hours": "Montag – Freitag: 15:00 – 21:00 Uhr\nWochenende: 13:00 – 22:00 Uhr",
 
-    # Team
     "team_list_title": "🛡️ Unser Server-Team",
     "team_list_channel_id": "",
     "team_list_highest_only": 1,
@@ -139,11 +133,9 @@ DEFAULT_CONFIG = {
     "activity_deadline": "",
     "feedback_channel_id": "",
 
-    # Team-Dashboard (Team-Updates)
     "team_updates_channel_id": "",
     "team_updates_json": "[]",
 
-    # Embeds
     "module_embeds": "{}",
 }
 
@@ -209,13 +201,12 @@ MODULE_PRIMARY_CHANNEL = {
 }
 
 FIELD_GROUPS = [
-    # START - Eigene Module: Willkommen, Leave, Boost
     {
         "id": "welcome",
         "title": "Willkommen",
         "category": "START",
         "description": "Begrüße neue Mitglieder automatisch mit einem eigenen Text und Embed.",
-        "icon": "welcome",
+        "icon": "check",
         "fields": [
             ("welcome_enabled", "Willkommens-System", "toggle"),
             ("welcome_channel_id", "Willkommenskanal", "channel"),
@@ -227,7 +218,7 @@ FIELD_GROUPS = [
         "title": "Leave",
         "category": "START",
         "description": "Verabschiede Mitglieder, die den Server verlassen, in einem eigenen Kanal.",
-        "icon": "welcome",
+        "icon": "arrow_left",
         "fields": [
             ("leave_enabled", "Abschieds-System (Leave)", "toggle"),
             ("leave_channel_id", "Abschiedskanal", "channel"),
@@ -239,21 +230,19 @@ FIELD_GROUPS = [
         "title": "Boost",
         "category": "START",
         "description": "Feiere Server-Booster und neue Boost-Level mit eigener Nachricht und Embed.",
-        "icon": "rewards",
+        "icon": "flame",
         "fields": [
             ("booster_enabled", "Booster-Nachrichten", "toggle"),
             ("booster_channel_id", "Booster-Kanal", "channel"),
             ("booster_message", "Booster-Nachricht", "textarea"),
         ],
     },
-
-    # SICHERHEIT
     {
         "id": "antinuke",
         "title": "Anti-Nuke & Honeypot",
         "category": "SICHERHEIT",
         "description": "Schützt deinen Server vor massenhaften Löschungen sowie Bots durch eine Honeypot-Falle.",
-        "icon": "verification",
+        "icon": "shield",
         "fields": [
             ("antinuke_enabled", "Anti-Nuke Schutz aktiv", "toggle"),
             ("antinuke_log_channel_id", "Anti-Nuke Alarm-Kanal", "channel"),
@@ -266,7 +255,7 @@ FIELD_GROUPS = [
         "title": "Automod & Moderation",
         "category": "SICHERHEIT",
         "description": "Link-Filter, Spam-Schutz, Raid-Erkennung, Logging und automatische DM-Benachrichtigung.",
-        "icon": "moderation",
+        "icon": "ban",
         "fields": [
             ("mod_log_channel_id", "Moderationslog-Kanal", "channel"),
             ("auto_dm_mod", "Auto-DM bei Sanktionen", "toggle"),
@@ -284,7 +273,7 @@ FIELD_GROUPS = [
         "title": "Verifizierung & Autoroles",
         "category": "SICHERHEIT",
         "description": "Button-/Captcha-Verifizierung, automatische Startrolle und Reaction Roles verwalten.",
-        "icon": "private",
+        "icon": "lock",
         "fields": [
             ("captcha_enabled", "Verifizierung aktiviert", "toggle"),
             ("captcha_channel_id", "Verifizierungs-Kanal", "channel"),
@@ -294,14 +283,12 @@ FIELD_GROUPS = [
             ("reaction_roles", "Reaction Roles (JSON, Free max. 3)", "textarea"),
         ],
     },
-
-    # COMMUNITY - Eigene Module: Rollennamen, Giveaways, Voucher
     {
         "id": "role_names",
         "title": "Rollennamen",
         "category": "COMMUNITY",
         "description": "Lege ein einheitliches Präfix oder Format für custom / dynamische Rollennamen fest.",
-        "icon": "roles",
+        "icon": "edit",
         "fields": [
             ("role_name_enabled", "Rollennamen-Modul aktiv", "toggle"),
             ("role_prefix", "Rollennamen-Präfix", "text"),
@@ -312,7 +299,7 @@ FIELD_GROUPS = [
         "title": "Giveaways",
         "category": "COMMUNITY",
         "description": "Starte Gewinnspiele im Zielkanal und lege optional eine Pflichtrolle für Teilnahmen fest.",
-        "icon": "rewards",
+        "icon": "gift",
         "fields": [
             ("giveaway_enabled", "Giveaway-System aktiv", "toggle"),
             ("giveaway_channel_id", "Gewinnspiel-Kanal", "channel"),
@@ -324,7 +311,7 @@ FIELD_GROUPS = [
         "title": "Voucher",
         "category": "COMMUNITY",
         "description": "Verwalte Voucher-Codes mit aktivem Scam-Check und eigenem Voucher-Panel-Kanal.",
-        "icon": "tickets",
+        "icon": "dollar",
         "fields": [
             ("voucher_enabled", "Voucher-System aktiv", "toggle"),
             ("voucher_channel_id", "Voucher-Panel-Kanal", "channel"),
@@ -337,7 +324,7 @@ FIELD_GROUPS = [
         "title": "Level-System",
         "category": "COMMUNITY",
         "description": "Text- & Voice-XP, stündliches XP-Cap, exkludierte Kanäle und Rollen-Belohnungen.",
-        "icon": "stats",
+        "icon": "trophy",
         "fields": [
             ("level_enabled", "Level-System aktiviert", "toggle"),
             ("text_xp_per_msg", "Text-XP pro Nachricht", "number"),
@@ -353,7 +340,7 @@ FIELD_GROUPS = [
         "title": "Umfragen",
         "category": "COMMUNITY",
         "description": "Button-Abstimmungen erstellen und live sehen, wer für welche Option gestimmt hat.",
-        "icon": "news",
+        "icon": "chat",
         "fields": [
             ("poll_channel_id", "Umfragen-Kanal", "channel"),
             ("poll_live_voters", "Live-Stimmenanzeige (Namen sichtbar)", "toggle"),
@@ -364,7 +351,7 @@ FIELD_GROUPS = [
         "title": "Auto-Nachrichten",
         "category": "COMMUNITY",
         "description": "Bis zu 3 Auto-Nachrichten (z. B. RP-Start) im Free-Plan speichern und per Embed senden.",
-        "icon": "news",
+        "icon": "timer",
         "fields": [
             ("auto_messages_json", "Gespeicherte Auto-Nachrichten (JSON, Free max. 3)", "textarea"),
         ],
@@ -374,7 +361,7 @@ FIELD_GROUPS = [
         "title": "Geburtstage",
         "category": "COMMUNITY",
         "description": "Geburtstagskalender, automatische Gratulation und temporäre Geburtstagsrolle für genau 1 Tag.",
-        "icon": "welcome",
+        "icon": "heart",
         "fields": [
             ("birthday_enabled", "Geburtstagssystem aktiv", "toggle"),
             ("birthday_channel_id", "Geburtstags-Kanal", "channel"),
@@ -383,14 +370,12 @@ FIELD_GROUPS = [
             ("birthday_message", "Glückwunsch-Nachricht", "textarea"),
         ],
     },
-
-    # SUPPORT
     {
         "id": "tickets",
         "title": "Tickets",
         "category": "SUPPORT",
         "description": "Panels anlegen, Kategorien, Auto-Alert/Close, Prioritäten (Rot/Gelb/Grün), Claim-Schutz & DM-Bewertung.",
-        "icon": "tickets",
+        "icon": "pin",
         "fields": [
             ("tickets_enabled", "Ticketsystem aktiviert", "toggle"),
             ("ticket_max_open", "Offene Tickets pro Nutzer (0 = unbegrenzt)", "number"),
@@ -413,7 +398,7 @@ FIELD_GROUPS = [
         "title": "Voice-Support",
         "category": "SUPPORT",
         "description": "Warteraum-Überwachung und automatischer Team-Ping in einem gewählten Textkanal.",
-        "icon": "support",
+        "icon": "search",
         "fields": [
             ("voice_support_name", "Name des Support-Raums", "text"),
             ("voice_waiting_channel_id", "Warteraum-Channel", "channel"),
@@ -426,20 +411,18 @@ FIELD_GROUPS = [
         "title": "Support-Zeiten",
         "category": "SUPPORT",
         "description": "Support-Zeiten als Embed senden und bei aktiver Sperre alle Support-Pings deaktivieren.",
-        "icon": "support",
+        "icon": "info",
         "fields": [
             ("support_pings_paused", "Support-Pings pausieren (keine Pings senden)", "toggle"),
             ("support_hours", "Support-Zeiten (Embed-Inhalt)", "textarea"),
         ],
     },
-
-    # TEAM
     {
         "id": "team_list",
         "title": "Teamliste (bis 50 Rollen)",
         "category": "TEAM",
         "description": "Bis zu 50 Team-Rollen ohne Premium eintragen, Titel wählen und nur höchste Rolle anzeigen.",
-        "icon": "members",
+        "icon": "user",
         "fields": [
             ("team_list_title", "Titel der Teamliste", "text"),
             ("team_list_channel_id", "Ziel-Channel", "channel"),
@@ -452,7 +435,7 @@ FIELD_GROUPS = [
         "title": "Aktivitätscheck",
         "category": "TEAM",
         "description": "Team-Aktivitätscheck mit Zielanzahl an Bestätigungen, Frist und eigenem Embed starten.",
-        "icon": "stats",
+        "icon": "target",
         "fields": [
             ("activity_channel_id", "Aktivitätscheck-Channel", "channel"),
             ("activity_target_count", "Ziel (Anzahl Bestätigungen)", "number"),
@@ -464,29 +447,25 @@ FIELD_GROUPS = [
         "title": "Team-Feedback",
         "category": "TEAM",
         "description": "Feedback-Panel für Sterne-Bewertungen und Begründungen zu Teammitgliedern einrichten.",
-        "icon": "roles",
+        "icon": "star",
         "fields": [
             ("feedback_channel_id", "Feedback-Panel Channel", "channel"),
         ],
     },
-
-    # SERVER
     {
         "id": "backup",
         "title": "Server-Backup",
         "category": "SERVER",
         "description": "Speichert Rollen, Channels und Server-Einstellungen (1 Free / 10 Premium) nur hier im Dashboard.",
-        "icon": "backup",
+        "icon": "refresh",
         "fields": [],
     },
-
-    # TEAM-DASHBOARD
     {
         "id": "team_updates",
         "title": "Team-Updates (Team-Dashboard)",
         "category": "TEAM_DASHBOARD",
         "description": "Beförderungen, Degradierungen und interne Team-Updates direkt im Team-Dashboard veröffentlichen.",
-        "icon": "news",
+        "icon": "handshake",
         "fields": [
             ("team_updates_channel_id", "Team-Updates Ziel-Channel", "channel"),
         ],
@@ -596,17 +575,6 @@ def sync_guild_meta_in_user_guilds(discord_id, guild_id, guild_info):
             break
     if changed:
         save_user_guilds(discord_id, guilds)
-
-
-def require_login(view):
-    @wraps(view)
-    def wrapped(*args, **kwargs):
-        if not session.get("discord_id"):
-            if request.path.startswith("/api/"):
-                return no_cache_json({"error": "not_authenticated", "login_url": url_for("login")}, 401)
-            return redirect(url_for("login"))
-        return view(*args, **kwargs)
-    return wrapped
 
 
 def manageable_guild(guild_id):
@@ -769,28 +737,8 @@ def build_icon_png(icon_name):
         return None
     img = Image.new("RGBA", (64, 64), (17, 11, 30, 255))
     draw = ImageDraw.Draw(img)
-    draw.rounded_rectangle([4, 4, 60, 60], radius=16, fill=(124, 58, 237, 255), outline=(196, 181, 253, 255), width=2)
-    fg = (255, 255, 255, 255)
-    if icon_name == "verification":
-        draw.polygon([(32, 14), (48, 20), (48, 34), (32, 50), (16, 34), (16, 20)], fill=(139, 92, 246, 255), outline=fg)
-        draw.line([(25, 32), (30, 37), (40, 27)], fill=fg, width=4)
-    elif icon_name == "moderation":
-        draw.line([(20, 44), (44, 20)], fill=fg, width=5)
-        draw.line([(26, 18), (46, 38)], fill=(221, 214, 254, 255), width=4)
-    elif icon_name == "tickets":
-        draw.rounded_rectangle([14, 20, 50, 44], radius=6, outline=fg, width=3)
-        draw.line([(32, 22), (32, 42)], fill=fg, width=2)
-    elif icon_name == "support":
-        draw.arc([16, 16, 48, 46], start=180, end=360, fill=fg, width=4)
-        draw.rounded_rectangle([13, 30, 21, 44], radius=3, fill=fg)
-        draw.rounded_rectangle([43, 30, 51, 44], radius=3, fill=fg)
-    elif icon_name == "stats":
-        draw.rectangle([18, 34, 24, 46], fill=fg)
-        draw.rectangle([29, 24, 35, 46], fill=fg)
-        draw.rectangle([40, 18, 46, 46], fill=fg)
-    else:
-        draw.ellipse([20, 20, 44, 44], outline=fg, width=4)
-        draw.ellipse([28, 28, 36, 36], fill=(221, 214, 254, 255))
+    draw.rounded_rectangle([4, 4, 60, 60], radius=16, fill=(24, 18, 36, 255), outline=(167, 139, 250, 255), width=2)
+    draw.ellipse([20, 20, 44, 44], outline=(255, 255, 255, 255), width=4)
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()
@@ -1241,12 +1189,11 @@ DASHBOARD_HTML = """<!doctype html>
 :root{
   color-scheme:dark;
   --bg:#07050c;
-  --sidebar:rgba(13,9,22,.86);
-  --panel:rgba(20,14,34,.82);
-  --panel-hover:rgba(29,20,48,.90);
-  --input:rgba(11,8,19,.88);
-  --line:rgba(192,132,252,.13);
-  --line-strong:rgba(192,132,252,.26);
+  --sidebar:rgba(13,9,22,.88);
+  --panel:rgba(20,14,34,.84);
+  --input:rgba(11,8,19,.90);
+  --line:rgba(192,132,252,.14);
+  --line-strong:rgba(192,132,252,.28);
   --text:#f5f2fa;
   --muted:#a698bf;
   --accent:#8b5cf6;
@@ -1278,23 +1225,36 @@ a{color:inherit;text-decoration:none}
 
 .layout{position:relative;z-index:1;display:grid;grid-template-columns:272px minmax(0,1fr);min-height:100vh}
 
+/* BEVEL / GLASS TILE ICON STYLE AUS BILD */
 .role-svg-badge{
   width:28px;height:28px;border-radius:8px;
   display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
-  background:linear-gradient(145deg,rgba(139,92,246,.24),rgba(109,40,217,.16));
-  border:1px solid rgba(167,139,250,.34);
-  color:#ddd6fe;
-  box-shadow:0 3px 10px rgba(109,40,217,.20),inset 0 1px 0 rgba(255,255,255,.14);
+  background:linear-gradient(145deg,#252230 0%,#121018 100%);
+  border:1px solid rgba(255,255,255,.14);
+  color:var(--tile-color,#a78bfa);
+  box-shadow:0 4px 10px rgba(0,0,0,.55),inset 0 1px 1px rgba(255,255,255,.18);
   transition:.15s;
 }
-.role-svg-badge svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.role-svg-badge.lg{width:34px;height:34px;border-radius:10px}
-.role-svg-badge.lg svg{width:18px;height:18px}
-.nav-btn:hover .role-svg-badge,.nav-btn.active .role-svg-badge{
-  background:linear-gradient(145deg,rgba(139,92,246,.36),rgba(109,40,217,.26));
-  border-color:rgba(196,181,253,.58);
-  color:#ffffff;
+.role-svg-badge svg{
+  width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;
+  filter:drop-shadow(0 0 5px color-mix(in srgb, var(--tile-color,#a78bfa) 55%, transparent));
 }
+.role-svg-badge.lg{width:36px;height:36px;border-radius:10px}
+.role-svg-badge.lg svg{width:19px;height:19px}
+.nav-btn:hover .role-svg-badge,.nav-btn.active .role-svg-badge{
+  border-color:color-mix(in srgb, var(--tile-color,#a78bfa) 65%, #ffffff);
+  transform:scale(1.04);
+}
+
+/* Farbvarianten wie im Screenshot */
+.tile-green{--tile-color:#4ade80;border-color:rgba(74,222,128,.35)}
+.tile-red{--tile-color:#f87171;border-color:rgba(248,113,113,.35)}
+.tile-blue{--tile-color:#60a5fa;border-color:rgba(96,165,250,.35)}
+.tile-purple{--tile-color:#c084fc;border-color:rgba(192,132,252,.38)}
+.tile-gold{--tile-color:#facc15;border-color:rgba(250,204,21,.35)}
+.tile-cyan{--tile-color:#38bdf8;border-color:rgba(56,189,248,.35)}
+.tile-pink{--tile-color:#f472b6;border-color:rgba(244,114,182,.35)}
+.tile-orange{--tile-color:#fb923c;border-color:rgba(251,146,60,.35)}
 
 .sidebar{
   position:sticky;top:0;height:100vh;padding:18px 14px;
@@ -1329,7 +1289,6 @@ a{color:inherit;text-decoration:none}
 .server-option{width:100%;display:flex;align-items:center;gap:9px;padding:8px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left;cursor:pointer;font-size:12px}
 .server-option:hover{background:var(--accent-soft)}
 .server-option img,.server-option .guild-fallback{width:26px;height:26px;border-radius:50%;object-fit:cover}
-.guild-fallback{display:grid;place-items:center;background:#221738;color:var(--accent-bright);font-size:10px;font-weight:800}
 
 .sidebar-search{margin:0 4px 10px}
 .sidebar-search input{width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.03);color:var(--text);font-size:12px;outline:none}
@@ -1414,7 +1373,8 @@ a{color:inherit;text-decoration:none}
 .stat-icon{
   width:42px;height:42px;border-radius:12px;
   display:grid;place-items:center;flex-shrink:0;
-  background:rgba(139,92,246,.16);border:1px solid rgba(167,139,250,.28);color:var(--accent-bright);
+  background:linear-gradient(145deg,#252230 0%,#121018 100%);
+  border:1px solid rgba(255,255,255,.15);color:var(--accent-bright);
 }
 .stat-icon svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2}
 .stat-num{font-size:24px;font-weight:850;line-height:1.1;letter-spacing:-.5px;color:#fff}
@@ -1576,7 +1536,7 @@ a{color:inherit;text-decoration:none}
 .dc-embed{display:flex;max-width:460px;background:#171321;border-radius:12px;border:1px solid rgba(192,132,252,.22);padding:14px 16px;gap:12px}
 .dc-embed-inner{min-width:0;flex:1}
 .dc-embed-author{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:700;color:#ffffff;margin-bottom:8px}
-.dc-embed-author-icon{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:rgba(139,92,246,.22);color:var(--accent-bright)}
+.dc-embed-author-icon{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;background:linear-gradient(145deg,#252230,#121018);border:1px solid rgba(255,255,255,.16);color:var(--accent-bright)}
 .dc-embed-author-icon svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.2}
 .dc-embed-title{font-size:14.5px;font-weight:700;color:#f2f3f5;margin-bottom:6px;word-break:break-word}
 .dc-embed-desc{font-size:13.5px;line-height:1.42;color:#dbdee1;white-space:pre-wrap;word-break:break-word}
@@ -1670,15 +1630,15 @@ a{color:inherit;text-decoration:none}
     <div id="global-nav-section">
       <div class="nav-section-title">Navigation</div>
       <nav class="nav">
-        <button class="nav-btn active" type="button" id="nav-servers-btn"><span class="role-svg-badge" data-role-icon="servers"></span><span>Server wählen</span></button>
+        <button class="nav-btn active" type="button" id="nav-servers-btn"><span class="role-svg-badge tile-blue" data-role-icon="servers"></span><span>Server wählen</span></button>
       </nav>
     </div>
 
     <div id="guild-nav-section" hidden>
       <div class="nav-section-title">Allgemein</div>
       <nav class="nav" id="general-nav">
-        <button class="nav-btn active" type="button" data-view="overview"><span class="role-svg-badge" data-role-icon="overview"></span><span>Übersicht</span></button>
-        <button class="nav-btn" type="button" data-view="setup"><span class="role-svg-badge" data-role-icon="setup"></span><span>Setup &amp; Status</span></button>
+        <button class="nav-btn active" type="button" data-view="overview"><span class="role-svg-badge tile-purple" data-role-icon="overview"></span><span>Übersicht</span></button>
+        <button class="nav-btn" type="button" data-view="setup"><span class="role-svg-badge tile-cyan" data-role-icon="setup"></span><span>Setup &amp; Status</span></button>
       </nav>
       <div id="dynamic-module-nav"></div>
     </div>
@@ -1686,9 +1646,9 @@ a{color:inherit;text-decoration:none}
     <div class="sidebar-spacer"></div>
 
     <div class="sidebar-footer">
-      <button class="nav-btn" id="sidebar-agb-btn" type="button"><span class="role-svg-badge" data-role-icon="verification"></span><span>AGB &amp; Datenschutz</span></button>
-      <button class="nav-btn" id="sidebar-back-servers" type="button" hidden><span class="role-svg-badge" data-role-icon="back"></span><span>Zurück zu den Servern</span></button>
-      {% if logged_in %}<a class="nav-btn" href="{{ url_for('logout') }}"><span class="role-svg-badge" data-role-icon="logout"></span><span>Abmelden</span></a>{% endif %}
+      <button class="nav-btn" id="sidebar-agb-btn" type="button"><span class="role-svg-badge tile-green" data-role-icon="shield"></span><span>AGB &amp; Datenschutz</span></button>
+      <button class="nav-btn" id="sidebar-back-servers" type="button" hidden><span class="role-svg-badge tile-blue" data-role-icon="arrow_left"></span><span>Zurück zu den Servern</span></button>
+      {% if logged_in %}<a class="nav-btn" href="{{ url_for('logout') }}"><span class="role-svg-badge tile-red" data-role-icon="cross"></span><span>Abmelden</span></a>{% endif %}
       <div class="profile">
         <div class="profile-avatar">{% if logged_in %}{{ username[:1]|upper }}{% else %}S{% endif %}</div>
         <div class="profile-info">
@@ -1739,7 +1699,7 @@ a{color:inherit;text-decoration:none}
         <div class="kpi-strip">
           <div class="stat-box">
             <div class="stat-top">
-              <div class="stat-icon" data-role-icon="servers"></div>
+              <div class="stat-icon tile-cyan" data-role-icon="hashtag"></div>
               <div>
                 <div class="stat-num" id="kpi-channels">—</div>
                 <div class="stat-sub-row">
@@ -1752,7 +1712,7 @@ a{color:inherit;text-decoration:none}
 
           <div class="stat-box">
             <div class="stat-top">
-              <div class="stat-icon" data-role-icon="members"></div>
+              <div class="stat-icon tile-gold" data-role-icon="user"></div>
               <div>
                 <div class="stat-num" id="kpi-members">—</div>
                 <div class="stat-sub-row">
@@ -1765,7 +1725,7 @@ a{color:inherit;text-decoration:none}
 
           <div class="stat-box">
             <div class="stat-top">
-              <div class="stat-icon" data-role-icon="roles"></div>
+              <div class="stat-icon tile-purple" data-role-icon="star"></div>
               <div>
                 <div class="stat-num" id="kpi-roles">—</div>
                 <div class="stat-sub-row">
@@ -1778,7 +1738,7 @@ a{color:inherit;text-decoration:none}
 
           <div class="stat-box accent-card">
             <div class="stat-top">
-              <div class="stat-icon" data-role-icon="bot"></div>
+              <div class="stat-icon tile-green" data-role-icon="check"></div>
               <div>
                 <div class="stat-num" id="kpi-modules-ratio">0/{{ field_groups|length }}</div>
                 <div class="stat-sub-row">
@@ -1792,23 +1752,23 @@ a{color:inherit;text-decoration:none}
 
         <div class="panel">
           <div class="panel-head">
-            <h2 class="panel-title"><span class="role-svg-badge" data-role-icon="setup"></span><span>Schnellzugriff</span></h2>
+            <h2 class="panel-title"><span class="role-svg-badge tile-gold" data-role-icon="target"></span><span>Schnellzugriff</span></h2>
           </div>
           <div class="quick-grid">
             <button class="quick-btn" type="button" data-quick="welcome">
-              <svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+              <span class="role-svg-badge tile-green" data-role-icon="check"></span>
               <span>Willkommen</span>
             </button>
             <button class="quick-btn" type="button" data-quick="leave">
-              <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+              <span class="role-svg-badge tile-blue" data-role-icon="arrow_left"></span>
               <span>Leave</span>
             </button>
             <button class="quick-btn" type="button" data-quick="boost">
-              <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+              <span class="role-svg-badge tile-orange" data-role-icon="flame"></span>
               <span>Boost</span>
             </button>
             <button class="quick-btn" type="button" data-quick="backup">
-              <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14A9 3 0 0 0 21 19V5"/></svg>
+              <span class="role-svg-badge tile-cyan" data-role-icon="refresh"></span>
               <span>Server-Backup</span>
             </button>
           </div>
@@ -1874,7 +1834,7 @@ a{color:inherit;text-decoration:none}
             {% if group['id'] == 'tickets' %}
             <div class="sub-helper-box">
               <div class="sub-helper-title">
-                <span>🎫 Ticket-Panels verwalten &amp; Kanal-Platzhalter</span>
+                <span>Ticket-Panels verwalten &amp; Kanal-Platzhalter</span>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
                 <input type="text" id="ticket-panel-name-inp" placeholder="Panel-Name (z. B. Support)" style="flex:1;min-width:160px;min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--input);color:var(--text);padding:0 11px">
@@ -1899,7 +1859,7 @@ a{color:inherit;text-decoration:none}
             {% if group['id'] == 'birthdays' %}
             <div class="sub-helper-box">
               <div class="sub-helper-title">
-                <span>🎂 Geburtstagsrolle direkt auf dem Discord-Server erstellen</span>
+                <span>Geburtstagsrolle direkt auf dem Discord-Server erstellen</span>
                 <button type="button" class="button sm" id="create-bday-role-btn">Rolle auf Server erstellen</button>
               </div>
               <p style="margin:0;font-size:12px;color:var(--muted)">Erstellt automatisch die Rolle aus dem Feld „Oder neue Rolle erstellen lassen“ direkt auf deinem Discord-Server und verknüpft sie.</p>
@@ -1909,7 +1869,7 @@ a{color:inherit;text-decoration:none}
             {% if group['id'] == 'backup' %}
             <div class="sub-helper-box">
               <div class="sub-helper-title">
-                <span>🛡️ Server-Backups (Rollen, Channels &amp; Server-Einstellungen)</span>
+                <span>Server-Backups (Rollen, Channels &amp; Server-Einstellungen)</span>
                 <span class="embed-badge" id="backup-limit-badge">1 / 1 Free</span>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
@@ -1923,14 +1883,14 @@ a{color:inherit;text-decoration:none}
             {% if group['id'] == 'team_updates' %}
             <div class="sub-helper-box">
               <div class="sub-helper-title">
-                <span>📢 Team-Update veröffentlichen (Beförderung / Degradierung / Team-Info)</span>
+                <span>Team-Update veröffentlichen (Beförderung / Degradierung / Team-Info)</span>
               </div>
               <div style="display:grid;grid-template-columns:160px 1fr;gap:8px;margin-bottom:8px">
                 <select id="tu-type" style="min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--input);color:var(--text);padding:0 10px">
-                  <option value="Beförderung">⬆️ Beförderung</option>
-                  <option value="Degradierung">⬇️ Degradierung</option>
-                  <option value="Neuzugang">👋 Neuzugang</option>
-                  <option value="Team-Info">📢 Team-Info</option>
+                  <option value="Beförderung">Beförderung</option>
+                  <option value="Degradierung">Degradierung</option>
+                  <option value="Neuzugang">Neuzugang</option>
+                  <option value="Team-Info">Team-Info</option>
                 </select>
                 <input type="text" id="tu-member" placeholder="@Teammitglied" style="min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--input);color:var(--text);padding:0 11px">
               </div>
@@ -1993,7 +1953,7 @@ a{color:inherit;text-decoration:none}
             <div class="embed-builder-wrap" data-embed-module="{{ group['id'] }}" data-module-title="{{ group['title'] }}">
               <div class="embed-builder-head">
                 <div class="embed-builder-title">
-                  <span class="role-svg-badge" data-role-icon="embed"></span>
+                  <span class="role-svg-badge tile-gold" data-role-icon="code"></span>
                   <span>Discord Nachrichten &amp; Embed Editor</span>
                   <span class="embed-badge">Live Vorschau</span>
                 </div>
@@ -2102,32 +2062,77 @@ const DEFAULT_CHANNEL_FIELDS=['welcome_channel_id','leave_channel_id','booster_c
 const DEFAULT_ROLE_FIELDS=['verification_role_id','autorole_id','giveaway_required_role_id','voice_role_id','birthday_role_id','ticket_support_role_id','support_ping_role_id'];
 const MODULE_PRIMARY_CHANNEL={welcome:'welcome_channel_id',leave:'leave_channel_id',boost:'booster_channel_id',antinuke:'antinuke_log_channel_id',moderation:'mod_log_channel_id',verification:'captcha_channel_id',role_names:null,giveaways:'giveaway_channel_id',vouchers:'voucher_channel_id',leveling:'level_excluded_channel_id',polls:'poll_channel_id',automessages:null,birthdays:'birthday_channel_id',tickets:null,voice_support:'voice_ping_channel_id',support_times:'voice_ping_channel_id',team_list:'team_list_channel_id',team_activity:'activity_channel_id',team_feedback:'feedback_channel_id',backup:null,team_updates:'team_updates_channel_id'};
 
-const CUSTOM_ROLE_SVGS={
-  welcome:'<svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>',
-  support:'<svg viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z"/><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>',
-  tickets:'<svg viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>',
-  moderation:'<svg viewBox="0 0 24 24"><path d="m14.5 12.5-8 8a2.119 2.119 0 1 1-3-3l8-8"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/></svg>',
-  verification:'<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
-  private:'<svg viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
-  stats:'<svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>',
-  rewards:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>',
-  news:'<svg viewBox="0 0 24 24"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/></svg>',
-  backup:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>',
-  servers:'<svg viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/></svg>',
-  overview:'<svg viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
-  setup:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83"/></svg>',
-  members:'<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>',
-  roles:'<svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
-  bot:'<svg viewBox="0 0 24 24"><rect width="18" height="12" x="3" y="8" rx="2"/><path d="M12 2v6"/></svg>',
-  embed:'<svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>',
-  back:'<svg viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>',
-  logout:'<svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>',
+const TILE_COLOR_CLASSES={
+  check:'tile-green',
+  arrow_left:'tile-blue',
+  flame:'tile-orange',
+  shield:'tile-green',
+  ban:'tile-red',
+  lock:'tile-red',
+  edit:'tile-green',
+  gift:'tile-purple',
+  dollar:'tile-green',
+  trophy:'tile-gold',
+  chat:'tile-pink',
+  timer:'tile-pink',
+  heart:'tile-red',
+  pin:'tile-red',
+  search:'tile-red',
+  info:'tile-blue',
+  user:'tile-gold',
+  target:'tile-red',
+  star:'tile-gold',
+  refresh:'tile-green',
+  handshake:'tile-blue',
+  servers:'tile-blue',
+  overview:'tile-purple',
+  setup:'tile-cyan',
+  hashtag:'tile-cyan',
+  code:'tile-gold',
+  cross:'tile-red',
 };
+
+const CUSTOM_ROLE_SVGS={
+  check:'<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
+  arrow_left:'<svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>',
+  flame:'<svg viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
+  shield:'<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
+  ban:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m6.5 17.5 11-11"/></svg>',
+  lock:'<svg viewBox="0 0 24 24"><rect width="16" height="11" x="4" y="11" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  edit:'<svg viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+  gift:'<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>',
+  dollar:'<svg viewBox="0 0 24 24"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
+  trophy:'<svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
+  chat:'<svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+  timer:'<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M10 2h4"/></svg>',
+  heart:'<svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>',
+  pin:'<svg viewBox="0 0 24 24"><path d="m15 4 5 5-1.5 1.5-1.5-.5-4 4 .5 1.5-1.5 1.5-5-5 1.5-1.5 1.5.5 4-4-.5-1.5Z"/><path d="m7 17-4 4"/></svg>',
+  search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>',
+  info:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01"/><path d="M11 12h1v4h1"/></svg>',
+  user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>',
+  target:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 1v3"/><path d="M12 20v3"/><path d="M1 12h3"/><path d="M20 12h3"/></svg>',
+  star:'<svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+  refresh:'<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>',
+  handshake:'<svg viewBox="0 0 24 24"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg>',
+  servers:'<svg viewBox="0 0 24 24"><rect width="18" height="7" x="3" y="3" rx="2"/><rect width="18" height="7" x="3" y="14" rx="2"/></svg>',
+  overview:'<svg viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>',
+  setup:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  hashtag:'<svg viewBox="0 0 24 24"><line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/></svg>',
+  code:'<svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+  cross:'<svg viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+};
+
+function applyTileStyle(el,iconKey){
+  if(!el)return;
+  Object.values(TILE_COLOR_CLASSES).forEach(cls=>el.classList.remove(cls));
+  if(TILE_COLOR_CLASSES[iconKey])el.classList.add(TILE_COLOR_CLASSES[iconKey]);
+  if(CUSTOM_ROLE_SVGS[iconKey])el.innerHTML=CUSTOM_ROLE_SVGS[iconKey];
+}
 
 function renderStaticRoleIcons(){
   document.querySelectorAll('[data-role-icon], [data-embed-role-icon]').forEach(el=>{
     const key=el.dataset.roleIcon || el.dataset.embedRoleIcon;
-    if(CUSTOM_ROLE_SVGS[key])el.innerHTML=CUSTOM_ROLE_SVGS[key];
+    applyTileStyle(el,key);
   });
 }
 renderStaticRoleIcons();
@@ -2210,7 +2215,7 @@ function renderTicketPanelsList(){
   panels.forEach((p,idx)=>{
     const row=document.createElement('div');
     row.className='item-row';
-    row.innerHTML=`<span>🎫 <strong>${p.name}</strong> → <code>${p.channel}</code></span><button type="button" class="button danger sm">Entfernen</button>`;
+    row.innerHTML=`<span><strong>${p.name}</strong> → <code>${p.channel}</code></span><button type="button" class="button danger sm">Entfernen</button>`;
     row.querySelector('button').addEventListener('click',()=>{
       panels.splice(idx,1);
       currentSettings.ticket_panels_json=JSON.stringify(panels);
@@ -2246,7 +2251,7 @@ const createBdayBtn=document.getElementById('create-bday-role-btn');
 if(createBdayBtn){
   createBdayBtn.addEventListener('click',async()=>{
     if(!selectedGuild)return;
-    const roleName=document.getElementById('birthday_role_name').value.trim()||'🎂 Geburtstagskind';
+    const roleName=document.getElementById('birthday_role_name').value.trim()||'Geburtstagskind';
     createBdayBtn.disabled=true;
     try{
       const res=await api(`/api/guilds/${encodeURIComponent(selectedGuild.id)}/create-birthday-role`,{
@@ -2765,7 +2770,8 @@ function renderSidebarModules(filterText=''){
       btn.type='button';
       btn.className='nav-btn'+(activeSubView==='module'&&activeModuleId===g.id?' active':'');
       const svgMarkup=CUSTOM_ROLE_SVGS[g.icon]||CUSTOM_ROLE_SVGS.overview;
-      btn.innerHTML=`<span class="role-svg-badge">${svgMarkup}</span><span>${g.title}</span>${isModuleConfigured(g,currentSettings)?'<span class="nav-badge" title="Aktiv"></span>':''}`;
+      const tileCls=TILE_COLOR_CLASSES[g.icon]||'tile-purple';
+      btn.innerHTML=`<span class="role-svg-badge ${tileCls}">${svgMarkup}</span><span>${g.title}</span>${isModuleConfigured(g,currentSettings)?'<span class="nav-badge" title="Aktiv"></span>':''}`;
       btn.addEventListener('click',()=>switchSubView('module',g.id));
       nav.append(btn);
     }
@@ -2847,7 +2853,7 @@ function switchSubView(view,moduleId=null){
     document.getElementById('hero-title').textContent=group.title;
     document.getElementById('hero-sub').textContent=group.description;
     document.getElementById('breadcrumb-title').textContent=group.title;
-    document.getElementById('module-header-icon').innerHTML=CUSTOM_ROLE_SVGS[group.icon]||CUSTOM_ROLE_SVGS.overview;
+    applyTileStyle(document.getElementById('module-header-icon'),group.icon);
     document.getElementById('module-title').textContent=group.title;
     document.getElementById('module-description').textContent=group.description;
     document.querySelectorAll('.module-fields').forEach(s=>s.hidden=s.dataset.module!==moduleId);
