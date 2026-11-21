@@ -115,6 +115,14 @@ app.config.update(
 )
 
 
+def no_cache_json(payload, status=200):
+    resp = jsonify(payload)
+    resp.status_code = status
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    resp.headers["Pragma"] = "no-cache"
+    return resp
+
+
 def get_db_connection():
     conn = sqlite3.connect(DATABASE_PATH, timeout=15)
     conn.row_factory = sqlite3.Row
@@ -159,12 +167,34 @@ def load_user_guilds(discord_id):
     return []
 
 
+def sync_guild_meta_in_user_guilds(discord_id, guild_id, guild_info):
+    if not discord_id or not isinstance(guild_info, dict):
+        return
+    name = guild_info.get("name")
+    icon = guild_info.get("icon")
+    if not name and icon is None:
+        return
+    guilds = load_user_guilds(discord_id)
+    changed = False
+    for g in guilds:
+        if str(g.get("id")) == str(guild_id):
+            if name and g.get("name") != name:
+                g["name"] = name
+                changed = True
+            if "icon" in guild_info and g.get("icon") != icon:
+                g["icon"] = icon
+                changed = True
+            break
+    if changed:
+        save_user_guilds(discord_id, guilds)
+
+
 def require_login(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
         if not session.get("discord_id"):
             if request.path.startswith("/api/"):
-                return jsonify({"error": "not_authenticated", "login_url": url_for("login")}), 401
+                return no_cache_json({"error": "not_authenticated", "login_url": url_for("login")}, 401)
             return redirect(url_for("login"))
         return view(*args, **kwargs)
     return wrapped
@@ -383,7 +413,7 @@ def health_check():
 
 @app.route("/api/auth-status")
 def auth_status():
-    return jsonify({
+    return no_cache_json({
         "authenticated": bool(session.get("discord_id")),
         "username": session.get("username"),
         "oauth_client_configured": bool(CLIENT_ID and CLIENT_SECRET),
@@ -475,7 +505,7 @@ def list_guilds():
                 r["guild_id"]
                 for r in conn.execute(f"SELECT guild_id FROM guild_config WHERE guild_id IN ({marks})", ids).fetchall()
             }
-    return jsonify({
+    return no_cache_json({
         "guilds": [
             {
                 "id": g["id"],
@@ -497,7 +527,7 @@ def api_guild_channels(guild_id=None):
         guild_id = request.args.get("guild_id", "")
     manageable_guild(guild_id)
     channels = fetch_text_channels(guild_id)
-    return jsonify({"channels": channels})
+    return no_cache_json({"channels": channels})
 
 
 @app.route("/api/guilds/<guild_id>/roles")
@@ -505,7 +535,7 @@ def api_guild_channels(guild_id=None):
 def api_guild_roles(guild_id):
     manageable_guild(guild_id)
     roles = fetch_guild_roles(guild_id)
-    return jsonify({"roles": roles})
+    return no_cache_json({"roles": roles})
 
 
 @app.route("/api/guilds/<guild_id>/overview")
@@ -515,12 +545,18 @@ def guild_overview(guild_id):
     guild_info = discord_bot_get(f"/guilds/{guild_id}?with_counts=true") or {}
     channels_raw = discord_bot_get(f"/guilds/{guild_id}/channels") or []
 
+    if isinstance(guild_info, dict) and guild_info.get("id"):
+        sync_guild_meta_in_user_guilds(session.get("discord_id"), guild_id, guild_info)
+
     member_count = guild_info.get("approximate_member_count") or guild_info.get("member_count") or "—"
-    roles_count = len(guild_info.get("roles", [])) if isinstance(guild_info.get("roles"), list) else "—"
+    roles_list = guild_info.get("roles") if isinstance(guild_info.get("roles"), list) else None
+    roles_count = (max(0, len(roles_list) - 1) if roles_list is not None else "—")
     text_channels = [c for c in channels_raw if isinstance(c, dict) and c.get("type") in (0, 2, 5)]
     categories = [c for c in channels_raw if isinstance(c, dict) and c.get("type") == 4]
 
-    return jsonify({
+    return no_cache_json({
+        "name": guild_info.get("name"),
+        "icon": guild_info.get("icon"),
         "members": member_count,
         "channels": len(text_channels) if channels_raw else "—",
         "categories": len(categories) if channels_raw else 0,
@@ -554,7 +590,7 @@ def guild_guild_settings(guild_id):
             )
             conn.commit()
 
-    return jsonify({"settings": get_config(guild_id)})
+    return no_cache_json({"settings": get_config(guild_id)})
 
 
 @app.route("/api/guilds/<guild_id>/send-embed", methods=["POST"])
@@ -788,6 +824,7 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
   margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:16px
 }
 .highlight-left{display:flex;align-items:center;gap:15px}
+.banner-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 
 .panel{
   padding:20px 22px;border:1px solid var(--line);border-radius:var(--radius);
@@ -797,7 +834,7 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
   box-shadow:0 14px 36px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14);
   margin-bottom:18px
 }
-.panel-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px;flex-wrap:wrap}
 .panel-title-wrap{display:flex;align-items:center;gap:11px}
 .panel-title{margin:0;font-size:16px;font-weight:750}
 .panel-desc{margin:4px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
@@ -1076,11 +1113,14 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
           <div class="highlight-left">
             <span class="role-svg-badge lg" data-role-icon="bot"></span>
             <div>
-              <div style="font-size:12px;color:#c5b8ff;font-weight:700">Bot-Verbindung</div>
+              <div style="font-size:12px;color:#c5b8ff;font-weight:700">Bot-Verbindung · Auto-Sync aktiv</div>
               <div style="font-size:16px;font-weight:800;margin-top:2px" id="bot-status-banner">Solis ist bereit für diesen Server</div>
             </div>
           </div>
-          <button class="button" type="button" id="overview-open-modules-btn">Module konfigurieren →</button>
+          <div class="banner-actions">
+            <button class="button secondary" type="button" id="sync-now-btn">Jetzt synchronisieren</button>
+            <button class="button" type="button" id="overview-open-modules-btn">Module konfigurieren →</button>
+          </div>
         </div>
 
         <div class="panel">
@@ -1103,6 +1143,7 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
               <h2 class="panel-title">System- & Verbindungsstatus</h2>
               <p class="panel-desc">Überprüfe OAuth-Anmeldung, Sitzung und Bot-Berechtigungen.</p>
             </div>
+            <button class="button secondary" type="button" id="setup-sync-now-btn">Jetzt synchronisieren</button>
           </div>
           <div class="status-pills">
             <span class="pill-tag"><i class="pill-dot" id="oauth-bullet"></i><span id="oauth-detail">OAuth Prüfung…</span></span>
@@ -1291,6 +1332,7 @@ h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.8px;font-weight:850}
 <script>
 const FIELD_GROUPS={{ field_groups_json|safe }};
 const CURRENT_USER={{ (username if logged_in else "Gast")|tojson }};
+const LOGGED_IN={{ 'true' if logged_in else 'false' }};
 const DEFAULT_CHANNEL_FIELDS=['mod_log_channel_id','welcome_channel_id','leave_channel_id','honeypot_channel_id','captcha_channel_id','afk_channel_id','suggestion_channel_id','application_channel_id','giveaway_channel_id','feedback_channel_id','stats_channel_id','backup_channel_id','team_history_channel_id'];
 const DEFAULT_ROLE_FIELDS=['support_ping_role_id','ticket_support_role_id','verification_role_id','autorole_id','voice_role_id'];
 const MODULE_PRIMARY_CHANNEL={welcome:'welcome_channel_id',support:'feedback_channel_id',tickets:null,moderation:'mod_log_channel_id',verification:'captcha_channel_id',private:'team_history_channel_id',stats:'stats_channel_id',rewards:null,news:'application_channel_id',backup:'backup_channel_id'};
@@ -1331,11 +1373,17 @@ function renderStaticRoleIcons(){
 renderStaticRoleIcons();
 
 const toastEl=document.getElementById('toast');
-let toastTimer,guilds=[],guildChannels=[],guildRoles=[],selectedGuild=null,currentSettings={},activeSubView='servers',activeModuleId=null;
+let toastTimer,guilds=[],guildChannels=[],guildRoles=[],selectedGuild=null,currentSettings={},activeSubView='servers',activeModuleId=null,syncInFlight=false;
 
 function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),3000)}
 function statusPill(textId,dotId,text,state='ok'){document.getElementById(textId).textContent=text;document.getElementById(dotId).className='pill-dot'+(state==='ok'?'':` ${state}`)}
-async function api(url,options={}){const r=await fetch(url,options);let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||d.message||`HTTP ${r.status}`);return d}
+async function api(url,options={}){
+  const merged={cache:'no-store',...options};
+  const r=await fetch(url,merged);
+  let d={};try{d=await r.json()}catch{}
+  if(!r.ok)throw Error(d.error||d.message||`HTTP ${r.status}`);
+  return d;
+}
 function iconUrl(g){return g.icon?`https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=128`:null}
 
 function avatarNode(g){
@@ -1395,6 +1443,25 @@ function setChannelPickerValue(picker,channelId){
     badgeEl.hidden=true;
   }
   updatePreviewChannelName();
+}
+
+function refreshOpenPickers(){
+  document.querySelectorAll('.ch-picker').forEach(picker=>{
+    setChannelPickerValue(picker,picker.querySelector('input[type="hidden"]').value||'');
+    const dd=picker.querySelector('.ch-dropdown');
+    if(dd && !dd.hidden){
+      const q=picker.querySelector('.ch-search').value||'';
+      renderChannelDropdownList(picker,q);
+    }
+  });
+  document.querySelectorAll('.role-picker').forEach(picker=>{
+    setRolePickerValue(picker,picker.querySelector('input[type="hidden"]').value||'');
+    const dd=picker.querySelector('.role-dropdown');
+    if(dd && !dd.hidden){
+      const q=picker.querySelector('.role-search').value||'';
+      renderRoleDropdownList(picker,q);
+    }
+  });
 }
 
 function renderChannelDropdownList(picker,query=''){
@@ -1790,6 +1857,33 @@ function updateOverviewStats(){
   }
 }
 
+function applyGuildMetaToActiveUI(name,icon){
+  if(!selectedGuild)return;
+  if(name)selectedGuild.name=name;
+  if(icon!==undefined)selectedGuild.icon=icon;
+
+  const listMatch=guilds.find(x=>String(x.id)===String(selectedGuild.id));
+  if(listMatch){
+    if(name)listMatch.name=name;
+    if(icon!==undefined)listMatch.icon=icon;
+    renderGuildChoices();
+  }
+
+  document.getElementById('selected-server-label').textContent=selectedGuild.name;
+  const iconBox=document.getElementById('selected-server-icon');
+  const src=iconUrl(selectedGuild);
+  iconBox.innerHTML=src?`<img src="${src}" alt="">`:(selectedGuild.name||'?').slice(0,2).toUpperCase();
+  document.getElementById('setup-guild-name').value=selectedGuild.name;
+
+  if(activeSubView==='overview' || activeSubView==='setup' || activeSubView==='module'){
+    document.getElementById('page-eyebrow').textContent=selectedGuild.name;
+  }
+  if(activeSubView==='module' && activeModuleId){
+    const wrap=document.querySelector(`.module-fields[data-module="${activeModuleId}"] .embed-builder-wrap`);
+    if(wrap)syncEmbedPreview(wrap);
+  }
+}
+
 function switchSubView(view,moduleId=null){
   activeSubView=view;
   activeModuleId=moduleId;
@@ -1864,6 +1958,7 @@ function showServers(){
   document.getElementById('sidebar-search-wrap').hidden=true;
   document.getElementById('sidebar-back-servers').hidden=true;
   switchSubView('servers');
+  if(LOGGED_IN)loadGuilds();
 }
 
 function renderGuildChoices(){
@@ -1910,28 +2005,55 @@ async function loadGuilds(){
     const data=await api('/api/guilds');
     guilds=data.guilds||[];
     renderGuildChoices();
-    document.getElementById('page-subtitle').textContent=`Du verwaltest ${guilds.length} Server`;
+    if(activeSubView==='servers'){
+      document.getElementById('page-subtitle').textContent=`Du verwaltest ${guilds.length} Server`;
+    }
     document.getElementById('guild-message').textContent=guilds.length?'Klicke auf einen Server, um das Dashboard zu öffnen.':'Keine Server gefunden.';
   }catch(e){
     document.getElementById('guild-message').textContent='Server konnten nicht geladen werden: '+e.message;
   }
 }
 
-async function loadOverview(guildId){
-  document.getElementById('kpi-members').textContent='…';
-  document.getElementById('kpi-channels').textContent='…';
-  document.getElementById('kpi-roles').textContent='…';
+async function loadOverview(guildId,silent=false){
+  if(!silent){
+    document.getElementById('kpi-members').textContent='…';
+    document.getElementById('kpi-channels').textContent='…';
+    document.getElementById('kpi-roles').textContent='…';
+  }
   try{
     const d=await api(`/api/guilds/${encodeURIComponent(guildId)}/overview`);
+    if(!selectedGuild || String(selectedGuild.id)!==String(guildId))return;
     document.getElementById('kpi-members').textContent=d.members;
     document.getElementById('kpi-channels').textContent=d.channels;
     document.getElementById('kpi-cat-badge').textContent=`${d.categories||0} Kategorien`;
     document.getElementById('kpi-roles').textContent=d.roles;
     document.getElementById('bot-status-banner').textContent=d.bot_in_guild?'Solis ist aktiv auf diesem Server verbunden':'Bot ist noch nicht auf diesem Server eingeladen';
+    if(d.name || d.icon!==undefined){
+      applyGuildMetaToActiveUI(d.name,d.icon);
+    }
   }catch(e){
-    document.getElementById('kpi-members').textContent='—';
-    document.getElementById('kpi-channels').textContent='—';
-    document.getElementById('kpi-roles').textContent='—';
+    if(!silent){
+      document.getElementById('kpi-members').textContent='—';
+      document.getElementById('kpi-channels').textContent='—';
+      document.getElementById('kpi-roles').textContent='—';
+    }
+  }
+}
+
+async function refreshChannelsAndRoles(guildId,silent=false){
+  try{
+    const [channelsData,rolesData]=await Promise.all([
+      api(`/api/guilds/${encodeURIComponent(guildId)}/channels`),
+      api(`/api/guilds/${encodeURIComponent(guildId)}/roles`)
+    ]);
+    if(!selectedGuild || String(selectedGuild.id)!==String(guildId))return;
+    guildChannels=channelsData.channels||[];
+    guildRoles=rolesData.roles||[];
+    refreshOpenPickers();
+    statusPill('guild-detail','guild-bullet','Server Bereit','ok');
+  }catch(e){
+    statusPill('guild-detail','guild-bullet','Laden fehlgeschlagen','bad');
+    if(!silent)toast('Kanäle/Rollen konnten nicht geladen werden: '+e.message);
   }
 }
 
@@ -1973,6 +2095,37 @@ async function loadSettings(guildId){
   }
 }
 
+async function syncDiscordNow(notify=false){
+  if(!LOGGED_IN || syncInFlight)return;
+  syncInFlight=true;
+  try{
+    if(selectedGuild){
+      await Promise.all([
+        refreshChannelsAndRoles(selectedGuild.id,true),
+        loadOverview(selectedGuild.id,true)
+      ]);
+    }else if(activeSubView==='servers'){
+      await loadGuilds();
+    }
+    if(notify)toast('Discord-Daten synchronisiert.');
+  }finally{
+    syncInFlight=false;
+  }
+}
+
+setInterval(()=>{
+  if(document.hidden || !LOGGED_IN)return;
+  syncDiscordNow(false);
+},12000);
+
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden && LOGGED_IN){
+    syncDiscordNow(false);
+  }
+});
+
+document.getElementById('sync-now-btn').addEventListener('click',()=>syncDiscordNow(true));
+document.getElementById('setup-sync-now-btn').addEventListener('click',()=>syncDiscordNow(true));
 document.getElementById('server-toggle').addEventListener('click',openServerMenu);
 document.getElementById('sidebar-back-servers').addEventListener('click',showServers);
 document.getElementById('nav-servers-btn').addEventListener('click',showServers);
