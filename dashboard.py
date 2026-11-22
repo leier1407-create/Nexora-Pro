@@ -5,7 +5,6 @@ import secrets
 import sqlite3
 import time
 import traceback
-from functools import wraps
 from urllib.parse import urlencode
 import urllib.request
 
@@ -31,7 +30,7 @@ SECRET_KEY = os.getenv("FLASK_SECRET_KEY")
 DEMO_GUILDS = [
     {
         "id": "120000000000000001",
-        "name": "Solis Test-Server",
+        "name": "Solis All-in-One Server",
         "icon": None,
         "permissions": str(0x8),
         "configured": True,
@@ -42,40 +41,53 @@ DEFAULT_CONFIG = {
     "is_premium": 0,
     "premium_key": "",
 
+    # START
     "welcome_enabled": 1,
     "welcome_channel_id": "",
-    "welcome_message": "Willkommen {user} auf {server}!",
+    "welcome_message": "Willkommen {user} auf {server}! Du bist Mitglied #{memberCount}.",
 
     "leave_enabled": 1,
     "leave_channel_id": "",
-    "leave_message": "{user} hat den Server verlassen.",
+    "leave_message": "{user} hat {server} verlassen.",
 
     "booster_enabled": 1,
     "booster_channel_id": "",
-    "booster_message": "Danke an {user} für den Server-Boost auf {server}!",
+    "booster_message": "Vielen Dank an {user} für den Boost auf {server}!",
 
+    # SICHERHEIT
     "antinuke_enabled": 1,
     "antinuke_log_channel_id": "",
+    "antinuke_max_actions": 3,
+    "honeypot_enabled": 0,
+    "honeypot_channel_id": "",
+
+    "mod_log_channel_id": "",
+    "auto_dm_mod": 1,
     "links_enabled": 0,
+    "badwords_enabled": 0,
+    "badwords_list": "beleidigung1, beleidigung2",
     "spam_enabled": 0,
     "spam_limit": 5,
     "spam_window_seconds": 8,
     "raid_enabled": 0,
     "raid_join_count": 8,
     "raid_window_seconds": 30,
-    "mod_log_channel_id": "",
-    "auto_dm_mod": 1,
+
     "captcha_enabled": 0,
     "captcha_channel_id": "",
     "verification_role_id": "",
-    "verification_message": "Klicke auf den Button unten, um dich zu verifizieren.",
     "autorole_id": "",
+    "verification_message": "Klicke auf den Button unten, um dich zu verifizieren und Zugriff zu erhalten.",
     "reaction_roles": "[]",
-    "honeypot_enabled": 0,
-    "honeypot_channel_id": "",
 
-    "role_prefix": "「⚡」",
+    "audit_logs_enabled": 1,
+    "audit_msg_channel_id": "",
+    "audit_voice_channel_id": "",
+    "audit_server_channel_id": "",
+
+    # COMMUNITY
     "role_name_enabled": 1,
+    "role_prefix": "「✦」",
 
     "giveaway_enabled": 1,
     "giveaway_channel_id": "",
@@ -87,21 +99,37 @@ DEFAULT_CONFIG = {
     "vouchers_json": "[]",
 
     "level_enabled": 1,
+    "level_up_channel_id": "",
     "text_xp_per_msg": 15,
     "voice_xp_enabled": 1,
     "voice_xp_per_minute": 25,
     "xp_cap_per_hour": 500,
     "level_excluded_channel_id": "",
     "voice_role_id": "",
+
     "poll_channel_id": "",
     "poll_live_voters": 1,
+
     "auto_messages_json": "[]",
+
     "birthday_enabled": 1,
     "birthday_channel_id": "",
     "birthday_role_id": "",
     "birthday_role_name": "🎂 Geburtstagskind",
     "birthday_message": "Alles Gute zum Geburtstag, {user}! Du hast heute für 24 Stunden deine Geburtstagsrolle erhalten!",
 
+    "temp_voice_enabled": 0,
+    "temp_voice_creator_id": "",
+    "temp_voice_category_id": "",
+    "temp_voice_name_format": "🔊 {user}'s Talk",
+
+    "social_alerts_enabled": 0,
+    "social_alerts_channel_id": "",
+    "social_tiktok_user": "",
+    "social_twitch_user": "",
+    "social_youtube_user": "",
+
+    # SUPPORT
     "tickets_enabled": 1,
     "ticket_panels_json": "[]",
     "ticket_category_id": "",
@@ -111,30 +139,50 @@ DEFAULT_CONFIG = {
     "ticket_channel_pattern": "ticket-%TICKET_NUMBER%-%USERNAME%",
     "ticket_show_load": 1,
     "ticket_welcome_msg": "Hallo %USERNAME%, das Team kümmert sich gleich um dein Anliegen!",
-    "ticket_categories": "Support, Partnerschaft, Highteam",
+    "ticket_categories": "Support, Partnerschaft, Bewerbung, Highteam",
     "ticket_priority_enabled": 1,
     "ticket_claim_admin_only": 1,
     "ticket_auto_alert_hours": 12,
     "ticket_auto_close_hours": 24,
     "ticket_dm_rating": 1,
+
     "voice_support_name": "Support-Raum #1",
     "voice_waiting_channel_id": "",
     "voice_ping_channel_id": "",
     "support_ping_role_id": "",
+
     "support_pings_paused": 0,
     "support_hours": "Montag – Freitag: 15:00 – 21:00 Uhr\nWochenende: 13:00 – 22:00 Uhr",
 
+    # TEAM
     "team_list_title": "🛡️ Unser Server-Team",
     "team_list_channel_id": "",
     "team_list_highest_only": 1,
     "team_roles": "[]",
+
     "activity_channel_id": "",
     "activity_target_count": 10,
     "activity_deadline": "",
+
     "feedback_channel_id": "",
 
+    # SERVER
+    # (Backups laufen über eigene Tabelle server_backups)
+
+    # TEAM-DASHBOARD
     "team_updates_channel_id": "",
     "team_updates_json": "[]",
+
+    "applications_enabled": 1,
+    "applications_channel_id": "",
+    "applications_review_role_id": "",
+    "applications_questions": "1. Wie alt bist du?\n2. Warum möchtest du ins Team?\n3. Welche Erfahrungen bringst du mit?",
+
+    "absences_channel_id": "",
+    "absences_json": "[]",
+
+    "team_warns_channel_id": "",
+    "team_warns_json": "[]",
 
     "module_embeds": "{}",
 }
@@ -145,35 +193,43 @@ LEGACY_KEYS = set(DEFAULT_CONFIG) & {
 }
 
 BOOL_FIELDS = {
-    "is_premium", "welcome_enabled", "leave_enabled", "booster_enabled", "antinuke_enabled",
-    "links_enabled", "spam_enabled", "raid_enabled", "auto_dm_mod", "captcha_enabled",
-    "honeypot_enabled", "role_name_enabled", "giveaway_enabled", "voucher_enabled",
-    "voucher_scam_check", "level_enabled", "voice_xp_enabled",
-    "poll_live_voters", "birthday_enabled", "tickets_enabled", "ticket_ping_team",
+    "is_premium", "welcome_enabled", "leave_enabled", "booster_enabled",
+    "antinuke_enabled", "honeypot_enabled", "auto_dm_mod", "links_enabled",
+    "badwords_enabled", "spam_enabled", "raid_enabled", "captcha_enabled",
+    "audit_logs_enabled", "role_name_enabled", "giveaway_enabled",
+    "voucher_enabled", "voucher_scam_check", "level_enabled", "voice_xp_enabled",
+    "poll_live_voters", "birthday_enabled", "temp_voice_enabled",
+    "social_alerts_enabled", "tickets_enabled", "ticket_ping_team",
     "ticket_show_load", "ticket_priority_enabled", "ticket_claim_admin_only",
     "ticket_dm_rating", "support_pings_paused", "team_list_highest_only",
+    "applications_enabled",
 }
 
 INT_FIELDS = {
-    "spam_limit": (2, 20),
+    "antinuke_max_actions": (1, 20),
+    "spam_limit": (2, 25),
     "spam_window_seconds": (1, 120),
-    "raid_join_count": (2, 30),
+    "raid_join_count": (2, 40),
     "raid_window_seconds": (5, 300),
-    "text_xp_per_msg": (1, 200),
-    "voice_xp_per_minute": (1, 200),
-    "xp_cap_per_hour": (50, 10000),
-    "ticket_max_open": (0, 10),
+    "text_xp_per_msg": (1, 250),
+    "voice_xp_per_minute": (1, 250),
+    "xp_cap_per_hour": (50, 15000),
+    "ticket_max_open": (0, 15),
     "ticket_auto_alert_hours": (1, 168),
     "ticket_auto_close_hours": (1, 336),
     "activity_target_count": (1, 100),
 }
 
 CHANNEL_FIELDS = {
-    "welcome_channel_id", "leave_channel_id", "booster_channel_id", "antinuke_log_channel_id",
-    "mod_log_channel_id", "captcha_channel_id", "honeypot_channel_id", "giveaway_channel_id",
-    "voucher_channel_id", "level_excluded_channel_id", "poll_channel_id", "birthday_channel_id",
+    "welcome_channel_id", "leave_channel_id", "booster_channel_id",
+    "antinuke_log_channel_id", "honeypot_channel_id", "mod_log_channel_id",
+    "captcha_channel_id", "audit_msg_channel_id", "audit_voice_channel_id",
+    "audit_server_channel_id", "giveaway_channel_id", "voucher_channel_id",
+    "level_up_channel_id", "level_excluded_channel_id", "poll_channel_id",
+    "birthday_channel_id", "temp_voice_creator_id", "social_alerts_channel_id",
     "voice_waiting_channel_id", "voice_ping_channel_id", "team_list_channel_id",
     "activity_channel_id", "feedback_channel_id", "team_updates_channel_id",
+    "applications_channel_id", "absences_channel_id", "team_warns_channel_id",
 }
 
 MODULE_PRIMARY_CHANNEL = {
@@ -183,13 +239,16 @@ MODULE_PRIMARY_CHANNEL = {
     "antinuke": "antinuke_log_channel_id",
     "moderation": "mod_log_channel_id",
     "verification": "captcha_channel_id",
+    "audit_logs": "audit_msg_channel_id",
     "role_names": None,
     "giveaways": "giveaway_channel_id",
     "vouchers": "voucher_channel_id",
-    "leveling": "level_excluded_channel_id",
+    "leveling": "level_up_channel_id",
     "polls": "poll_channel_id",
     "automessages": None,
     "birthdays": "birthday_channel_id",
+    "temp_voice": "temp_voice_creator_id",
+    "social_alerts": "social_alerts_channel_id",
     "tickets": None,
     "voice_support": "voice_ping_channel_id",
     "support_times": "voice_ping_channel_id",
@@ -198,14 +257,18 @@ MODULE_PRIMARY_CHANNEL = {
     "team_feedback": "feedback_channel_id",
     "backup": None,
     "team_updates": "team_updates_channel_id",
+    "team_applications": "applications_channel_id",
+    "team_absences": "absences_channel_id",
+    "team_warns": "team_warns_channel_id",
 }
 
 FIELD_GROUPS = [
+    # START
     {
         "id": "welcome",
         "title": "Willkommen",
         "category": "START",
-        "description": "Begrüße neue Mitglieder automatisch mit einem eigenen Text und Embed.",
+        "description": "Begrüße neue Mitglieder automatisch mit eigenem Text und Embed.",
         "icon": "check",
         "fields": [
             ("welcome_enabled", "Willkommens-System", "toggle"),
@@ -217,7 +280,7 @@ FIELD_GROUPS = [
         "id": "leave",
         "title": "Leave",
         "category": "START",
-        "description": "Verabschiede Mitglieder, die den Server verlassen, in einem eigenen Kanal.",
+        "description": "Verabschiede Mitglieder beim Verlassen des Servers in einem eigenen Kanal.",
         "icon": "arrow_left",
         "fields": [
             ("leave_enabled", "Abschieds-System (Leave)", "toggle"),
@@ -229,7 +292,7 @@ FIELD_GROUPS = [
         "id": "boost",
         "title": "Boost",
         "category": "START",
-        "description": "Feiere Server-Booster und neue Boost-Level mit eigener Nachricht und Embed.",
+        "description": "Feiere Server-Booster mit eigener Nachricht und Belohnungs-Embed.",
         "icon": "flame",
         "fields": [
             ("booster_enabled", "Booster-Nachrichten", "toggle"),
@@ -237,15 +300,18 @@ FIELD_GROUPS = [
             ("booster_message", "Booster-Nachricht", "textarea"),
         ],
     },
+
+    # SICHERHEIT
     {
         "id": "antinuke",
         "title": "Anti-Nuke & Honeypot",
         "category": "SICHERHEIT",
-        "description": "Schützt deinen Server vor massenhaften Löschungen sowie Bots durch eine Honeypot-Falle.",
+        "description": "Schützt vor massenhaften Löschungen sowie Bots durch eine Honeypot-Falle.",
         "icon": "shield",
         "fields": [
             ("antinuke_enabled", "Anti-Nuke Schutz aktiv", "toggle"),
             ("antinuke_log_channel_id", "Anti-Nuke Alarm-Kanal", "channel"),
+            ("antinuke_max_actions", "Max. Löschungen pro Minute", "number"),
             ("honeypot_enabled", "Honeypot-Falle (Auto-Ban bei Nachricht)", "toggle"),
             ("honeypot_channel_id", "Honeypot-Kanal", "channel"),
         ],
@@ -254,12 +320,14 @@ FIELD_GROUPS = [
         "id": "moderation",
         "title": "Automod & Moderation",
         "category": "SICHERHEIT",
-        "description": "Link-Filter, Spam-Schutz, Raid-Erkennung, Logging und automatische DM-Benachrichtigung.",
+        "description": "Link-, Wort-, Spam- und Raid-Schutz mit Logging und Auto-DM.",
         "icon": "ban",
         "fields": [
             ("mod_log_channel_id", "Moderationslog-Kanal", "channel"),
             ("auto_dm_mod", "Auto-DM bei Sanktionen", "toggle"),
             ("links_enabled", "Link-Filter", "toggle"),
+            ("badwords_enabled", "Wortfilter aktiv", "toggle"),
+            ("badwords_list", "Blockierte Wörter (kommagetrennt)", "text"),
             ("spam_enabled", "Spam-Filter", "toggle"),
             ("spam_limit", "Spam-Limit (Nachrichten)", "number"),
             ("spam_window_seconds", "Spam-Zeitfenster (Sek.)", "number"),
@@ -272,7 +340,7 @@ FIELD_GROUPS = [
         "id": "verification",
         "title": "Verifizierung & Autoroles",
         "category": "SICHERHEIT",
-        "description": "Button-/Captcha-Verifizierung, automatische Startrolle und Reaction Roles verwalten.",
+        "description": "Button-/Captcha-Verifizierung, Startrolle und Reaction Roles verwalten.",
         "icon": "lock",
         "fields": [
             ("captcha_enabled", "Verifizierung aktiviert", "toggle"),
@@ -280,14 +348,29 @@ FIELD_GROUPS = [
             ("verification_role_id", "Verifizierungsrolle", "role"),
             ("autorole_id", "Auto-Rolle beim Beitritt", "role"),
             ("verification_message", "Verifizierungsnachricht", "textarea"),
-            ("reaction_roles", "Reaction Roles (JSON, Free max. 3)", "textarea"),
+            ("reaction_roles", "Reaction Roles (JSON)", "textarea"),
         ],
     },
+    {
+        "id": "audit_logs",
+        "title": "Server- & Audit-Logs",
+        "category": "SICHERHEIT",
+        "description": "Protokolliert gelöschte/bearbeitete Nachrichten, Voice-Beitritte und Server-Änderungen.",
+        "icon": "book",
+        "fields": [
+            ("audit_logs_enabled", "Audit-Logs aktiv", "toggle"),
+            ("audit_msg_channel_id", "Nachrichten-Log Kanal", "channel"),
+            ("audit_voice_channel_id", "Voice-Log Kanal", "channel"),
+            ("audit_server_channel_id", "Server- & Rollen-Log Kanal", "channel"),
+        ],
+    },
+
+    # COMMUNITY
     {
         "id": "role_names",
         "title": "Rollennamen",
         "category": "COMMUNITY",
-        "description": "Lege ein einheitliches Präfix oder Format für custom / dynamische Rollennamen fest.",
+        "description": "Einheitliches Präfix für benutzerdefinierte Rollennamen festlegen.",
         "icon": "edit",
         "fields": [
             ("role_name_enabled", "Rollennamen-Modul aktiv", "toggle"),
@@ -298,7 +381,7 @@ FIELD_GROUPS = [
         "id": "giveaways",
         "title": "Giveaways",
         "category": "COMMUNITY",
-        "description": "Starte Gewinnspiele im Zielkanal und lege optional eine Pflichtrolle für Teilnahmen fest.",
+        "description": "Gewinnspiele im Zielkanal starten und optionale Pflichtrolle festlegen.",
         "icon": "gift",
         "fields": [
             ("giveaway_enabled", "Giveaway-System aktiv", "toggle"),
@@ -310,7 +393,7 @@ FIELD_GROUPS = [
         "id": "vouchers",
         "title": "Voucher",
         "category": "COMMUNITY",
-        "description": "Verwalte Voucher-Codes mit aktivem Scam-Check und eigenem Voucher-Panel-Kanal.",
+        "description": "Voucher-Codes mit aktivem Scam-Check und eigenem Voucher-Kanal verwalten.",
         "icon": "dollar",
         "fields": [
             ("voucher_enabled", "Voucher-System aktiv", "toggle"),
@@ -323,10 +406,11 @@ FIELD_GROUPS = [
         "id": "leveling",
         "title": "Level-System",
         "category": "COMMUNITY",
-        "description": "Text- & Voice-XP, stündliches XP-Cap, exkludierte Kanäle und Rollen-Belohnungen.",
+        "description": "Text- & Voice-XP, Level-Up-Channel, XP-Cap und Rollen-Belohnungen.",
         "icon": "trophy",
         "fields": [
             ("level_enabled", "Level-System aktiviert", "toggle"),
+            ("level_up_channel_id", "Level-Up Ankündigungs-Kanal", "channel"),
             ("text_xp_per_msg", "Text-XP pro Nachricht", "number"),
             ("voice_xp_enabled", "Voice-XP aktiviert", "toggle"),
             ("voice_xp_per_minute", "Voice-XP pro Minute", "number"),
@@ -339,7 +423,7 @@ FIELD_GROUPS = [
         "id": "polls",
         "title": "Umfragen",
         "category": "COMMUNITY",
-        "description": "Button-Abstimmungen erstellen und live sehen, wer für welche Option gestimmt hat.",
+        "description": "Button-Abstimmungen erstellen und live sehen, wer abgestimmt hat.",
         "icon": "chat",
         "fields": [
             ("poll_channel_id", "Umfragen-Kanal", "channel"),
@@ -350,17 +434,17 @@ FIELD_GROUPS = [
         "id": "automessages",
         "title": "Auto-Nachrichten",
         "category": "COMMUNITY",
-        "description": "Bis zu 3 Auto-Nachrichten (z. B. RP-Start) im Free-Plan speichern und per Embed senden.",
+        "description": "Wiederkehrende Nachrichten oder Server-Hinweise speichern und senden.",
         "icon": "timer",
         "fields": [
-            ("auto_messages_json", "Gespeicherte Auto-Nachrichten (JSON, Free max. 3)", "textarea"),
+            ("auto_messages_json", "Gespeicherte Auto-Nachrichten (JSON)", "textarea"),
         ],
     },
     {
         "id": "birthdays",
         "title": "Geburtstage",
         "category": "COMMUNITY",
-        "description": "Geburtstagskalender, automatische Gratulation und temporäre Geburtstagsrolle für genau 1 Tag.",
+        "description": "Automatische Gratulation und temporäre Geburtstagsrolle für 24 Stunden.",
         "icon": "heart",
         "fields": [
             ("birthday_enabled", "Geburtstagssystem aktiv", "toggle"),
@@ -371,10 +455,39 @@ FIELD_GROUPS = [
         ],
     },
     {
+        "id": "temp_voice",
+        "title": "Temp-Voice (Join-to-Create)",
+        "category": "COMMUNITY",
+        "description": "Erstellt automatisch private Sprachkanäle, sobald ein Mitglied den Starter-Kanal betritt.",
+        "icon": "twitch",
+        "fields": [
+            ("temp_voice_enabled", "Temp-Voice aktiv", "toggle"),
+            ("temp_voice_creator_id", "Starter-Sprachkanal (Join-to-Create)", "channel"),
+            ("temp_voice_category_id", "Kategorie-ID für neue Talks", "text"),
+            ("temp_voice_name_format", "Kanal-Namensformat", "text"),
+        ],
+    },
+    {
+        "id": "social_alerts",
+        "title": "Social-Alerts",
+        "category": "COMMUNITY",
+        "description": "Automatische Benachrichtigungen bei neuen TikToks, Twitch-Streams oder YouTube-Uploads.",
+        "icon": "tiktok",
+        "fields": [
+            ("social_alerts_enabled", "Social-Alerts aktiv", "toggle"),
+            ("social_alerts_channel_id", "Benachrichtigungs-Kanal", "channel"),
+            ("social_tiktok_user", "TikTok Benutzername", "text"),
+            ("social_twitch_user", "Twitch Kanalname", "text"),
+            ("social_youtube_user", "YouTube Handle (@Name)", "text"),
+        ],
+    },
+
+    # SUPPORT
+    {
         "id": "tickets",
         "title": "Tickets",
         "category": "SUPPORT",
-        "description": "Panels anlegen, Kategorien, Auto-Alert/Close, Prioritäten (Rot/Gelb/Grün), Claim-Schutz & DM-Bewertung.",
+        "description": "Panels, Kategorien, Auto-Alert/Close, Prioritäten, Claim-Schutz & DM-Bewertung.",
         "icon": "pin",
         "fields": [
             ("tickets_enabled", "Ticketsystem aktiviert", "toggle"),
@@ -397,7 +510,7 @@ FIELD_GROUPS = [
         "id": "voice_support",
         "title": "Voice-Support",
         "category": "SUPPORT",
-        "description": "Warteraum-Überwachung und automatischer Team-Ping in einem gewählten Textkanal.",
+        "description": "Warteraum-Überwachung und automatischer Team-Ping im Support-Textkanal.",
         "icon": "search",
         "fields": [
             ("voice_support_name", "Name des Support-Raums", "text"),
@@ -410,18 +523,20 @@ FIELD_GROUPS = [
         "id": "support_times",
         "title": "Support-Zeiten",
         "category": "SUPPORT",
-        "description": "Support-Zeiten als Embed senden und bei aktiver Sperre alle Support-Pings deaktivieren.",
+        "description": "Support-Zeiten als Embed senden und bei aktiver Sperre Support-Pings pausieren.",
         "icon": "info",
         "fields": [
             ("support_pings_paused", "Support-Pings pausieren (keine Pings senden)", "toggle"),
             ("support_hours", "Support-Zeiten (Embed-Inhalt)", "textarea"),
         ],
     },
+
+    # TEAM
     {
         "id": "team_list",
         "title": "Teamliste (bis 50 Rollen)",
         "category": "TEAM",
-        "description": "Bis zu 50 Team-Rollen ohne Premium eintragen, Titel wählen und nur höchste Rolle anzeigen.",
+        "description": "Bis zu 50 Team-Rollen eintragen, Titel wählen und optional nur höchste Rolle anzeigen.",
         "icon": "user",
         "fields": [
             ("team_list_title", "Titel der Teamliste", "text"),
@@ -446,28 +561,65 @@ FIELD_GROUPS = [
         "id": "team_feedback",
         "title": "Team-Feedback",
         "category": "TEAM",
-        "description": "Feedback-Panel für Sterne-Bewertungen und Begründungen zu Teammitgliedern einrichten.",
+        "description": "Feedback-Panel für Sterne-Bewertungen und Begründungen zu Teammitgliedern.",
         "icon": "star",
         "fields": [
             ("feedback_channel_id", "Feedback-Panel Channel", "channel"),
         ],
     },
+
+    # SERVER
     {
         "id": "backup",
         "title": "Server-Backup",
         "category": "SERVER",
-        "description": "Speichert Rollen, Channels und Server-Einstellungen (1 Free / 10 Premium) nur hier im Dashboard.",
+        "description": "Speichert Rollen, Channels und Server-Einstellungen (1 Free / 10 Premium) direkt im Dashboard.",
         "icon": "refresh",
         "fields": [],
     },
+
+    # TEAM-DASHBOARD
     {
         "id": "team_updates",
-        "title": "Team-Updates (Team-Dashboard)",
+        "title": "Team-Updates",
         "category": "TEAM_DASHBOARD",
-        "description": "Beförderungen, Degradierungen und interne Team-Updates direkt im Team-Dashboard veröffentlichen.",
+        "description": "Beförderungen, Degradierungen und interne Team-Updates veröffentlichen.",
         "icon": "handshake",
         "fields": [
             ("team_updates_channel_id", "Team-Updates Ziel-Channel", "channel"),
+        ],
+    },
+    {
+        "id": "team_applications",
+        "title": "Team-Bewerbungen",
+        "category": "TEAM_DASHBOARD",
+        "description": "Bewerbungsphasen steuern, Fragen definieren und Bewerbungen im Team prüfen.",
+        "icon": "palette",
+        "fields": [
+            ("applications_enabled", "Bewerbungsphase geöffnet", "toggle"),
+            ("applications_channel_id", "Bewerbungs-Log Channel", "channel"),
+            ("applications_review_role_id", "Prüfer-Rolle (Teamleitung)", "role"),
+            ("applications_questions", "Bewerbungsfragen", "textarea"),
+        ],
+    },
+    {
+        "id": "team_absences",
+        "title": "Abwesenheiten",
+        "category": "TEAM_DASHBOARD",
+        "description": "Urlaub, Prüfungsphasen oder Abmeldungen von Teammitgliedern übersichtlich verwalten.",
+        "icon": "timer",
+        "fields": [
+            ("absences_channel_id", "Abwesenheits-Log Channel", "channel"),
+        ],
+    },
+    {
+        "id": "team_warns",
+        "title": "Team-Verwarnungen & Beschwerden",
+        "category": "TEAM_DASHBOARD",
+        "description": "Interne Team-Verwarnungen, Strikes und vertrauliche Beschwerden dokumentieren.",
+        "icon": "warning",
+        "fields": [
+            ("team_warns_channel_id", "Team-Verwarnungen Log Channel", "channel"),
         ],
     },
 ]
@@ -618,7 +770,6 @@ def discord_bot_request(method, endpoint, payload=None):
 def discord_bot_get(endpoint):
     data, err = discord_bot_request("GET", endpoint)
     if err:
-        print(f"Discord API Fehler ({endpoint}): {err}")
         return None
     return data
 
@@ -655,7 +806,7 @@ def fetch_guild_roles(guild_id):
         if r.get("managed"):
             continue
         color_int = int(r.get("color") or 0)
-        color_hex = f"#{color_int:06x}" if color_int > 0 else "#a78bfa"
+        color_hex = f"#{color_int:06x}" if color_int > 0 else "#f59e0b"
         roles.append({
             "id": str(r["id"]),
             "name": r.get("name", "Rolle"),
@@ -709,11 +860,12 @@ def parse_payload(payload):
         result[key] = value
     for key, (low, high) in INT_FIELDS.items():
         result[key] = bounded_int(payload.get(key, result[key]), key, low, high)
+    json_keys = {"module_embeds", "auto_messages_json", "ticket_panels_json", "team_updates_json", "absences_json", "team_warns_json"}
     for key, default in DEFAULT_CONFIG.items():
         if key in BOOL_FIELDS or key in INT_FIELDS:
             continue
         value = payload.get(key, default)
-        max_len = 35000 if key in ("module_embeds", "auto_messages_json", "ticket_panels_json", "team_updates_json") else 2500
+        max_len = 40000 if key in json_keys else 3000
         result[key] = json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list)) else str(value or "")[:max_len]
     return result
 
@@ -735,9 +887,9 @@ def build_icon_png(icon_name):
         from PIL import Image, ImageDraw
     except ImportError:
         return None
-    img = Image.new("RGBA", (64, 64), (17, 11, 30, 255))
+    img = Image.new("RGBA", (64, 64), (17, 17, 22, 255))
     draw = ImageDraw.Draw(img)
-    draw.rounded_rectangle([4, 4, 60, 60], radius=16, fill=(24, 18, 36, 255), outline=(167, 139, 250, 255), width=2)
+    draw.rounded_rectangle([4, 4, 60, 60], radius=16, fill=(28, 26, 34, 255), outline=(245, 158, 11, 255), width=2)
     draw.ellipse([20, 20, 44, 44], outline=(255, 255, 255, 255), width=4)
     buf = io.BytesIO()
     img.save(buf, format="PNG")
@@ -768,7 +920,7 @@ def serve_root_media(asset_name):
 
 @app.errorhandler(Exception)
 def handle_exception(e):
-    return f"<pre style='background:#080510;color:#c4b5fd;padding:20px;font-family:monospace'>{traceback.format_exc()}</pre>", 500
+    return f"<pre style='background:#0a0b0e;color:#fbbf24;padding:20px;font-family:monospace'>{traceback.format_exc()}</pre>", 500
 
 
 @app.route("/")
@@ -922,7 +1074,7 @@ def create_birthday_role(guild_id):
     res, err = discord_bot_request(
         "POST",
         f"/guilds/{guild_id}/roles",
-        {"name": role_name, "color": 0xFBBF24, "hoist": True, "mentionable": True},
+        {"name": role_name, "color": 0xF59E0B, "hoist": True, "mentionable": True},
     )
     if err:
         return no_cache_json({"error": f"Konnte Geburtstagsrolle nicht erstellen: {err}"}, 502)
@@ -1142,11 +1294,11 @@ def send_guild_embed(guild_id):
     desc = replace_discord_vars(str(payload.get("description") or ""), guild_name, username, member_count).strip()
     footer = replace_discord_vars(str(payload.get("footer") or ""), guild_name, username, member_count).strip()
     image = str(payload.get("image") or "").strip()
-    color_hex = str(payload.get("color") or "#8b5cf6").lstrip("#")
+    color_hex = str(payload.get("color") or "#f59e0b").lstrip("#")
     try:
         color_int = int(color_hex[:6], 16)
     except ValueError:
-        color_int = 0x8B5CF6
+        color_int = 0xF59E0B
 
     base_url = request.url_root.rstrip("/")
     icon_url = f"{base_url}/api/embed-icon/{icon_key}.png" if base_url.startswith("https://") else ""
@@ -1184,25 +1336,25 @@ def send_guild_embed(guild_id):
 
 
 DASHBOARD_HTML = """<!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07050c"><title>Solis | Dashboard</title>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090a0f"><title>Solis | All-in-One Dashboard</title>
 <style>
 :root{
   color-scheme:dark;
-  --bg:#07050c;
-  --sidebar:rgba(13,9,22,.88);
-  --panel:rgba(20,14,34,.84);
-  --input:rgba(11,8,19,.90);
-  --line:rgba(192,132,252,.14);
-  --line-strong:rgba(192,132,252,.28);
-  --text:#f5f2fa;
-  --muted:#a698bf;
-  --accent:#8b5cf6;
-  --accent2:#6d28d9;
-  --accent-bright:#a78bfa;
-  --accent-soft:rgba(139,92,246,.18);
-  --green:#34d399;
-  --yellow:#fbbf24;
-  --red:#fb7185;
+  --bg:#090a0f;
+  --sidebar:rgba(15,17,24,.92);
+  --panel:rgba(21,24,33,.88);
+  --input:rgba(12,14,20,.94);
+  --line:rgba(245,158,11,.15);
+  --line-strong:rgba(245,158,11,.34);
+  --text:#f4f4f6;
+  --muted:#9ca3af;
+  --accent:#f59e0b;
+  --accent2:#d97706;
+  --accent-bright:#fbbf24;
+  --accent-soft:rgba(245,158,11,.16);
+  --green:#10b981;
+  --yellow:#facc15;
+  --red:#f43f5e;
   --radius:16px;
 }
 *{box-sizing:border-box}
@@ -1214,47 +1366,46 @@ a{color:inherit;text-decoration:none}
 .space-bg{
   position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
   background:
-    radial-gradient(circle at 72% 16%,rgba(109,40,217,.22),transparent 44%),
-    radial-gradient(circle at 18% 72%,rgba(139,92,246,.14),transparent 50%),
-    linear-gradient(180deg,#0b0714 0%,#040308 100%);
+    radial-gradient(circle at 78% 14%,rgba(245,158,11,.15),transparent 42%),
+    radial-gradient(circle at 14% 78%,rgba(56,189,248,.09),transparent 48%),
+    linear-gradient(180deg,#0e1017 0%,#07080c 100%);
 }
 .space-vignette{
   position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:linear-gradient(180deg,rgba(7,5,12,.42) 0%,rgba(7,5,12,.84) 100%);
+  background:linear-gradient(180deg,rgba(9,10,15,.35) 0%,rgba(9,10,15,.82) 100%);
 }
 
-.layout{position:relative;z-index:1;display:grid;grid-template-columns:272px minmax(0,1fr);min-height:100vh}
+.layout{position:relative;z-index:1;display:grid;grid-template-columns:278px minmax(0,1fr);min-height:100vh}
 
-/* BEVEL / GLASS TILE ICON STYLE AUS BILD */
+/* BEVEL / GLASS TILE ICONS */
 .role-svg-badge{
   width:28px;height:28px;border-radius:8px;
   display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
-  background:linear-gradient(145deg,#252230 0%,#121018 100%);
+  background:linear-gradient(145deg,#262834 0%,#13151c 100%);
   border:1px solid rgba(255,255,255,.14);
-  color:var(--tile-color,#a78bfa);
+  color:var(--tile-color,#fbbf24);
   box-shadow:0 4px 10px rgba(0,0,0,.55),inset 0 1px 1px rgba(255,255,255,.18);
   transition:.15s;
 }
 .role-svg-badge svg{
   width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;
-  filter:drop-shadow(0 0 5px color-mix(in srgb, var(--tile-color,#a78bfa) 55%, transparent));
+  filter:drop-shadow(0 0 5px color-mix(in srgb, var(--tile-color,#fbbf24) 55%, transparent));
 }
-.role-svg-badge.lg{width:36px;height:36px;border-radius:10px}
-.role-svg-badge.lg svg{width:19px;height:19px}
+.role-svg-badge.lg{width:38px;height:38px;border-radius:10px}
+.role-svg-badge.lg svg{width:20px;height:20px}
 .nav-btn:hover .role-svg-badge,.nav-btn.active .role-svg-badge{
-  border-color:color-mix(in srgb, var(--tile-color,#a78bfa) 65%, #ffffff);
+  border-color:color-mix(in srgb, var(--tile-color,#fbbf24) 68%, #ffffff);
   transform:scale(1.04);
 }
 
-/* Farbvarianten wie im Screenshot */
 .tile-green{--tile-color:#4ade80;border-color:rgba(74,222,128,.35)}
 .tile-red{--tile-color:#f87171;border-color:rgba(248,113,113,.35)}
 .tile-blue{--tile-color:#60a5fa;border-color:rgba(96,165,250,.35)}
 .tile-purple{--tile-color:#c084fc;border-color:rgba(192,132,252,.38)}
-.tile-gold{--tile-color:#facc15;border-color:rgba(250,204,21,.35)}
+.tile-gold{--tile-color:#facc15;border-color:rgba(250,204,21,.38)}
 .tile-cyan{--tile-color:#38bdf8;border-color:rgba(56,189,248,.35)}
 .tile-pink{--tile-color:#f472b6;border-color:rgba(244,114,182,.35)}
-.tile-orange{--tile-color:#fb923c;border-color:rgba(251,146,60,.35)}
+.tile-orange{--tile-color:#fb923c;border-color:rgba(251,146,60,.38)}
 
 .sidebar{
   position:sticky;top:0;height:100vh;padding:18px 14px;
@@ -1264,20 +1415,20 @@ a{color:inherit;text-decoration:none}
   display:flex;flex-direction:column;overflow-y:auto
 }
 .sidebar::-webkit-scrollbar{width:5px}
-.sidebar::-webkit-scrollbar-thumb{background:rgba(192,132,252,.18);border-radius:10px}
+.sidebar::-webkit-scrollbar-thumb{background:rgba(245,158,11,.22);border-radius:10px}
 .brand{display:flex;align-items:center;gap:12px;padding:6px 10px 14px;font-size:20px;font-weight:850;letter-spacing:-.4px}
-.brand-mark{position:relative;width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,#8b5cf6,#5b21b6);font-weight:900;box-shadow:0 6px 20px rgba(109,40,217,.36);overflow:hidden}
+.brand-mark{position:relative;width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,#f59e0b,#b45309);color:#111;font-weight:900;box-shadow:0 6px 20px rgba(245,158,11,.32);overflow:hidden}
 .brand-mark img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .plan-chip{margin-left:auto;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.5px;border:1px solid var(--line-strong);background:rgba(255,255,255,.04);color:var(--muted)}
-.plan-chip.premium{background:rgba(139,92,246,.24);color:#e9d5ff;border-color:rgba(167,139,250,.5)}
+.plan-chip.premium{background:rgba(245,158,11,.22);color:#fde68a;border-color:rgba(251,191,36,.5)}
 
-.mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 4px 12px;border:1px solid var(--line);border-radius:11px;background:rgba(9,6,16,.84)}
+.mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 4px 12px;border:1px solid var(--line);border-radius:11px;background:rgba(10,11,16,.9)}
 .mode-switch-btn{padding:7px 8px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:11.5px;font-weight:750;cursor:pointer;transition:.14s}
-.mode-switch-btn.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 4px 12px rgba(109,40,217,.35)}
+.mode-switch-btn.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#111;font-weight:850;box-shadow:0 4px 12px rgba(245,158,11,.3)}
 
 .server-control{position:relative;margin:0 4px 12px}
 .server-toggle{width:100%;display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.03);color:var(--text);cursor:pointer;text-align:left;transition:.15s}
-.server-toggle:hover{background:rgba(139,92,246,.08);border-color:var(--line-strong)}
+.server-toggle:hover{background:rgba(245,158,11,.08);border-color:var(--line-strong)}
 .server-symbol{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:var(--accent-soft);color:var(--accent-bright);font-weight:800;font-size:12px;overflow:hidden}
 .server-symbol img{width:100%;height:100%;object-fit:cover}
 .server-meta{min-width:0;flex:1}
@@ -1285,7 +1436,7 @@ a{color:inherit;text-decoration:none}
 .server-meta strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;margin-top:1px}
 .chevron{color:var(--muted);transition:transform .15s}
 .server-control.open .chevron{transform:rotate(180deg)}
-.server-menu{position:absolute;z-index:20;top:calc(100% + 6px);left:0;right:0;max-height:280px;overflow:auto;padding:5px;border:1px solid var(--line-strong);border-radius:12px;background:rgba(16,11,28,.96);backdrop-filter:blur(18px);box-shadow:0 18px 38px rgba(0,0,0,.65)}
+.server-menu{position:absolute;z-index:20;top:calc(100% + 6px);left:0;right:0;max-height:280px;overflow:auto;padding:5px;border:1px solid var(--line-strong);border-radius:12px;background:rgba(16,18,26,.98);backdrop-filter:blur(18px);box-shadow:0 18px 38px rgba(0,0,0,.7)}
 .server-option{width:100%;display:flex;align-items:center;gap:9px;padding:8px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left;cursor:pointer;font-size:12px}
 .server-option:hover{background:var(--accent-soft)}
 .server-option img,.server-option .guild-fallback{width:26px;height:26px;border-radius:50%;object-fit:cover}
@@ -1294,17 +1445,17 @@ a{color:inherit;text-decoration:none}
 .sidebar-search input{width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.03);color:var(--text);font-size:12px;outline:none}
 .sidebar-search input:focus{border-color:var(--accent)}
 
-.nav-section-title{margin:13px 10px 5px;color:#8979a8;text-transform:uppercase;letter-spacing:1.1px;font-size:10px;font-weight:800}
+.nav-section-title{margin:13px 10px 5px;color:#9ca3af;text-transform:uppercase;letter-spacing:1.1px;font-size:10px;font-weight:800}
 .nav{display:grid;gap:3px}
-.nav-btn{width:100%;display:flex;align-items:center;gap:10px;padding:7px 10px;border:0;border-radius:10px;background:transparent;color:#d2c8e6;cursor:pointer;text-align:left;font-size:12.5px;font-weight:600;transition:.14s}
-.nav-btn:hover{background:rgba(139,92,246,.09);color:#fff}
-.nav-btn.active{background:linear-gradient(90deg,rgba(139,92,246,.24),rgba(109,40,217,.08));color:#fff;box-shadow:inset 2px 0 0 var(--accent)}
+.nav-btn{width:100%;display:flex;align-items:center;gap:10px;padding:7px 10px;border:0;border-radius:10px;background:transparent;color:#d1d5db;cursor:pointer;text-align:left;font-size:12.5px;font-weight:600;transition:.14s}
+.nav-btn:hover{background:rgba(245,158,11,.09);color:#fff}
+.nav-btn.active{background:linear-gradient(90deg,rgba(245,158,11,.20),rgba(217,119,6,.06));color:#fff;box-shadow:inset 2px 0 0 var(--accent)}
 .nav-badge{margin-left:auto;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
 
 .sidebar-spacer{flex:1;min-height:16px}
 .sidebar-footer{border-top:1px solid var(--line);padding-top:12px;margin-top:8px;display:grid;gap:6px}
 .profile{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:10px}
-.profile-avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#8b5cf6,#5b21b6);font-weight:800;font-size:13px}
+.profile-avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#f59e0b,#b45309);color:#111;font-weight:850;font-size:13px}
 .profile-info{min-width:0;flex:1}
 .profile-name{font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .profile-sub{font-size:10px;color:var(--muted)}
@@ -1312,19 +1463,19 @@ a{color:inherit;text-decoration:none}
 .main{min-width:0;padding:0 34px 48px}
 .topbar{height:66px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:14px}
 .breadcrumb{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
-.breadcrumb strong{color:#f5f2fa;font-weight:600}
+.breadcrumb strong{color:#f4f4f6;font-weight:600}
 .top-right{display:flex;align-items:center;gap:10px}
 .prem-btn{
   display:inline-flex;align-items:center;gap:6px;padding:6px 12px;
-  border:1px solid rgba(167,139,250,.4);border-radius:999px;
-  background:rgba(139,92,246,.16);color:#e9d5ff;font-size:11.5px;font-weight:750;cursor:pointer
+  border:1px solid rgba(251,191,36,.42);border-radius:999px;
+  background:rgba(245,158,11,.15);color:#fde68a;font-size:11.5px;font-weight:750;cursor:pointer
 }
-.prem-btn:hover{background:rgba(139,92,246,.28)}
+.prem-btn:hover{background:rgba(245,158,11,.26)}
 .live{
   display:flex;align-items:center;gap:8px;padding:6px 12px;
   border:1px solid var(--line);border-radius:999px;
-  background:rgba(20,14,34,.78);
-  color:#e7e0f5;font-size:11px
+  background:rgba(21,24,33,.82);
+  color:#e5e7eb;font-size:11px
 }
 .live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
 
@@ -1334,8 +1485,8 @@ a{color:inherit;text-decoration:none}
   position:relative;margin:22px 0 18px;padding:24px 26px;
   border-radius:18px;border:1px solid var(--line-strong);
   background:
-    radial-gradient(circle at 78% 25%,rgba(139,92,246,.24),transparent 46%),
-    linear-gradient(135deg,rgba(24,16,42,.92) 0%,rgba(12,8,22,.95) 100%);
+    radial-gradient(circle at 80% 25%,rgba(245,158,11,.18),transparent 46%),
+    linear-gradient(135deg,rgba(26,29,39,.94) 0%,rgba(14,16,22,.96) 100%);
   box-shadow:0 16px 40px rgba(0,0,0,.5);
   display:flex;align-items:flex-start;justify-content:space-between;gap:18px;overflow:hidden;
 }
@@ -1345,7 +1496,7 @@ a{color:inherit;text-decoration:none}
 .hero-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;z-index:1}
 .server-pill-badge{
   display:inline-flex;align-items:center;gap:8px;padding:7px 14px;
-  border-radius:999px;border:1px solid rgba(52,211,153,.35);
+  border-radius:999px;border:1px solid rgba(16,185,129,.35);
   background:rgba(16,185,129,.12);color:#a7f3d0;font-size:12px;font-weight:700;
 }
 .server-pill-badge .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
@@ -1354,26 +1505,25 @@ a{color:inherit;text-decoration:none}
   background:rgba(255,255,255,.04);color:var(--accent-bright);
   display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:.15s;
 }
-.hero-icon-btn:hover{border-color:var(--line-strong);background:rgba(139,92,246,.12)}
+.hero-icon-btn:hover{border-color:var(--line-strong);background:rgba(245,158,11,.12)}
 .hero-icon-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
 
 .kpi-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
 .stat-box{
   padding:16px 18px;border-radius:16px;
   border:1px solid var(--line);
-  background:linear-gradient(155deg,rgba(22,15,38,.84),rgba(11,8,20,.84));
-  box-shadow:0 12px 28px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.06);
-  transition:.15s;
+  background:linear-gradient(155deg,rgba(23,26,36,.88),rgba(13,15,21,.88));
+  box-shadow:0 12px 28px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.06);
 }
 .stat-box.accent-card{
-  border-color:rgba(139,92,246,.46);
-  background:linear-gradient(155deg,rgba(35,21,62,.90),rgba(14,9,26,.88));
+  border-color:rgba(245,158,11,.46);
+  background:linear-gradient(155deg,rgba(38,31,22,.92),rgba(16,17,24,.90));
 }
 .stat-top{display:flex;align-items:center;gap:14px}
 .stat-icon{
   width:42px;height:42px;border-radius:12px;
   display:grid;place-items:center;flex-shrink:0;
-  background:linear-gradient(145deg,#252230 0%,#121018 100%);
+  background:linear-gradient(145deg,#262834 0%,#13151c 100%);
   border:1px solid rgba(255,255,255,.15);color:var(--accent-bright);
 }
 .stat-icon svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2}
@@ -1386,7 +1536,7 @@ a{color:inherit;text-decoration:none}
 
 .panel{
   padding:20px 22px;border:1px solid var(--line);border-radius:var(--radius);
-  background:linear-gradient(155deg,rgba(22,15,38,.82),rgba(11,8,20,.80));
+  background:linear-gradient(155deg,rgba(23,26,36,.86),rgba(13,15,21,.84));
   box-shadow:0 14px 36px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.06);
   margin-bottom:18px;
 }
@@ -1399,10 +1549,9 @@ a{color:inherit;text-decoration:none}
 .quick-btn{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
   padding:14px 8px;border-radius:12px;border:1px solid var(--line);
-  background:rgba(12,8,22,.78);color:#e7e0f5;cursor:pointer;font-size:12px;font-weight:650;transition:.14s;
+  background:rgba(13,15,21,.82);color:#e5e7eb;cursor:pointer;font-size:12px;font-weight:650;transition:.14s;
 }
-.quick-btn:hover{border-color:var(--line-strong);background:rgba(139,92,246,.12);transform:translateY(-2px)}
-.quick-btn svg{width:19px;height:19px;stroke:var(--accent-bright);fill:none;stroke-width:2}
+.quick-btn:hover{border-color:var(--line-strong);background:rgba(245,158,11,.10);transform:translateY(-2px)}
 
 .progress-track{height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin:14px 0 18px}
 .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:999px;transition:width .35s ease}
@@ -1410,7 +1559,7 @@ a{color:inherit;text-decoration:none}
 .cat-status-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .cat-pill{
   padding:11px 14px;border:1px solid var(--line);border-radius:11px;
-  background:rgba(12,8,22,.76);
+  background:rgba(13,15,21,.82);
   display:flex;align-items:center;justify-content:space-between;font-size:12px
 }
 .cat-pill strong{color:var(--accent-bright);font-weight:750}
@@ -1419,8 +1568,8 @@ a{color:inherit;text-decoration:none}
 .pill-tag{
   display:inline-flex;align-items:center;gap:7px;padding:7px 12px;
   border:1px solid var(--line);border-radius:999px;
-  background:rgba(12,8,22,.76);
-  font-size:11px;font-weight:700;letter-spacing:.4px;color:#dcd4eb
+  background:rgba(13,15,21,.82);
+  font-size:11px;font-weight:700;letter-spacing:.4px;color:#d1d5db
 }
 .pill-dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
 .pill-dot.warn{background:var(--yellow)}
@@ -1430,55 +1579,55 @@ a{color:inherit;text-decoration:none}
 .guild-card{
   position:relative;min-height:185px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;
   border:1px solid var(--line);border-radius:15px;
-  background:linear-gradient(155deg,rgba(22,15,38,.84),rgba(11,8,20,.80));
+  background:linear-gradient(155deg,rgba(23,26,36,.88),rgba(13,15,21,.84));
   cursor:pointer;transition:.16s
 }
-.guild-card:hover{transform:translateY(-3px);border-color:var(--line-strong);background:linear-gradient(155deg,rgba(31,21,54,.92),rgba(15,10,28,.88))}
+.guild-card:hover{transform:translateY(-3px);border-color:var(--line-strong);background:linear-gradient(155deg,rgba(33,36,48,.94),rgba(16,18,26,.90))}
 .guild-card img,.guild-avatar{width:64px;height:64px;border-radius:50%;object-fit:cover}
-.guild-avatar{display:grid;place-items:center;background:#221738;border:1px solid rgba(192,132,252,.18);color:var(--accent-bright);font-size:20px;font-weight:800}
-.guild-name{max-width:100%;padding:7px 14px;border-radius:9px;background:rgba(255,255,255,.06);color:#f5f2fa;text-align:center;overflow-wrap:anywhere;font-weight:650;font-size:13px}
-.guild-status{position:absolute;top:12px;right:12px;padding:4px 8px;border-radius:999px;background:rgba(52,211,153,.16);color:#6ee7b7;font-size:10px;font-weight:700}
-.guild-placeholder{min-height:180px;display:grid;place-items:center;border:1px dashed rgba(192,132,252,.22);border-radius:15px;color:var(--muted);font-size:13px}
+.guild-avatar{display:grid;place-items:center;background:#1f222e;border:1px solid rgba(245,158,11,.22);color:var(--accent-bright);font-size:20px;font-weight:800}
+.guild-name{max-width:100%;padding:7px 14px;border-radius:9px;background:rgba(255,255,255,.06);color:#f4f4f6;text-align:center;overflow-wrap:anywhere;font-weight:650;font-size:13px}
+.guild-status{position:absolute;top:12px;right:12px;padding:4px 8px;border-radius:999px;background:rgba(16,185,129,.16);color:#6ee7b7;font-size:10px;font-weight:700}
+.guild-placeholder{min-height:180px;display:grid;place-items:center;border:1px dashed rgba(245,158,11,.26);border-radius:15px;color:var(--muted);font-size:13px}
 
-.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 16px;border:1px solid transparent;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;transition:.15s}
+.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 16px;border:1px solid transparent;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#111;font-size:12.5px;font-weight:850;cursor:pointer;transition:.15s}
 .button:hover{filter:brightness(1.08);transform:translateY(-1px)}
 .button:disabled{opacity:.55;cursor:not-allowed;transform:none}
-.button.secondary{border-color:var(--line);background:rgba(255,255,255,.04);color:#e7e0f5;font-weight:700}
-.button.danger{border-color:rgba(251,113,133,.35);background:rgba(251,113,133,.14);color:#fda4af}
-.button.send-btn{border-color:rgba(52,211,153,.4);background:linear-gradient(135deg,#059669,#047857);color:#fff}
+.button.secondary{border-color:var(--line);background:rgba(255,255,255,.05);color:#e5e7eb;font-weight:700}
+.button.danger{border-color:rgba(244,63,94,.35);background:rgba(244,63,94,.14);color:#fda4af}
+.button.send-btn{border-color:rgba(16,185,129,.4);background:linear-gradient(135deg,#059669,#047857);color:#fff}
 .button.sm{min-height:30px;padding:0 11px;font-size:11.5px}
 
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
 .field.full{grid-column:1/-1}
-.field label{display:block;margin:0 0 7px;color:#d2c8e6;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.field label{display:block;margin:0 0 7px;color:#d1d5db;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
 .field input,.field select,.field textarea{
   width:100%;min-height:44px;border:1px solid var(--line);border-radius:11px;
-  background:var(--input);color:#f5f2fa;padding:10px 13px;outline:none;font-size:13px;transition:.15s
+  background:var(--input);color:#f4f4f6;padding:10px 13px;outline:none;font-size:13px;transition:.15s
 }
 .field textarea{min-height:82px;resize:vertical}
-.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,92,246,.18)}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(245,158,11,.18)}
 
 .sub-helper-box{
   margin-bottom:18px;padding:16px;border:1px solid var(--line-strong);border-radius:13px;
-  background:rgba(13,9,24,.82);
+  background:rgba(14,16,22,.86);
 }
-.sub-helper-title{font-size:13px;font-weight:800;color:#e9d5ff;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sub-helper-title{font-size:13px;font-weight:800;color:#fde68a;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.ph-chip{padding:4px 9px;border:1px solid var(--line-strong);border-radius:6px;background:rgba(139,92,246,.16);color:#ddd6fe;font-size:11px;font-family:monospace;cursor:pointer}
-.ph-chip:hover{background:var(--accent);color:#fff}
+.ph-chip{padding:4px 9px;border:1px solid var(--line-strong);border-radius:6px;background:rgba(245,158,11,.14);color:#fde68a;font-size:11px;font-family:monospace;cursor:pointer}
+.ph-chip:hover{background:var(--accent);color:#111}
 .item-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.02);margin-top:8px;font-size:12.5px}
 
 .ch-picker,.role-picker{position:relative}
 .ch-trigger,.role-trigger{
   width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 13px;
   border:1px solid var(--line);border-radius:11px;
-  background:linear-gradient(180deg,rgba(24,17,40,.88),rgba(12,8,22,.84));
-  color:#f5f2fa;cursor:pointer;text-align:left;transition:.15s
+  background:linear-gradient(180deg,rgba(25,28,38,.90),rgba(13,15,21,.88));
+  color:#f4f4f6;cursor:pointer;text-align:left;transition:.15s
 }
 .ch-trigger:hover,.role-trigger:hover{border-color:var(--line-strong)}
-.ch-trigger.open,.role-trigger.open{border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,92,246,.18)}
+.ch-trigger.open,.role-trigger.open{border-color:var(--accent);box-shadow:0 0 0 3px rgba(245,158,11,.18)}
 .ch-trigger-left,.role-trigger-left{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
-.ch-hash{width:24px;height:24px;border-radius:7px;background:rgba(139,92,246,.18);color:var(--accent-bright);display:grid;place-items:center;font-weight:800;font-size:13px;flex-shrink:0}
+.ch-hash{width:24px;height:24px;border-radius:7px;background:rgba(245,158,11,.16);color:var(--accent-bright);display:grid;place-items:center;font-weight:800;font-size:13px;flex-shrink:0}
 .role-dot{width:12px;height:12px;border-radius:50%;background:var(--accent);flex-shrink:0}
 .ch-trigger.empty .ch-hash,.role-trigger.empty .role-dot{background:rgba(255,255,255,.12);color:var(--muted)}
 .ch-name,.role-name{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1487,14 +1636,14 @@ a{color:inherit;text-decoration:none}
 .ch-arrow,.role-arrow{color:var(--muted);font-size:12px;transition:transform .15s}
 .ch-trigger.open .ch-arrow,.role-trigger.open .role-arrow{transform:rotate(180deg)}
 
-.ch-dropdown,.role-dropdown{position:absolute;z-index:35;top:calc(100% + 6px);left:0;right:0;border:1px solid var(--line-strong);border-radius:13px;background:rgba(16,11,28,.97);backdrop-filter:blur(20px);box-shadow:0 20px 45px rgba(0,0,0,.75);overflow:hidden}
-.ch-search-box,.role-search-box{padding:9px;border-bottom:1px solid var(--line);background:rgba(11,8,19,.88)}
-.ch-search-box input,.role-search-box input{width:100%;min-height:34px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(7,5,12,.92);color:var(--text);font-size:12px}
+.ch-dropdown,.role-dropdown{position:absolute;z-index:35;top:calc(100% + 6px);left:0;right:0;border:1px solid var(--line-strong);border-radius:13px;background:rgba(16,18,26,.98);backdrop-filter:blur(20px);box-shadow:0 20px 45px rgba(0,0,0,.78);overflow:hidden}
+.ch-search-box,.role-search-box{padding:9px;border-bottom:1px solid var(--line);background:rgba(11,13,18,.92)}
+.ch-search-box input,.role-search-box input{width:100%;min-height:34px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(8,9,13,.95);color:var(--text);font-size:12px}
 .ch-list,.role-list{max-height:230px;overflow-y:auto;padding:6px}
-.ch-group-label{padding:7px 9px 4px;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#8979a8}
-.ch-option,.role-option{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#e4dcf2;cursor:pointer;text-align:left;font-size:12.5px}
-.ch-option:hover,.role-option:hover{background:rgba(139,92,246,.18);color:#fff}
-.ch-option.selected,.role-option.selected{background:rgba(139,92,246,.28);color:#fff;font-weight:700}
+.ch-group-label{padding:7px 9px 4px;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#9ca3af}
+.ch-option,.role-option{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#e5e7eb;cursor:pointer;text-align:left;font-size:12.5px}
+.ch-option:hover,.role-option:hover{background:rgba(245,158,11,.16);color:#fff}
+.ch-option.selected,.role-option.selected{background:rgba(245,158,11,.24);color:#fff;font-weight:700}
 .ch-option-left,.role-option-left{display:flex;align-items:center;gap:8px;min-width:0}
 .ch-option-hash{color:var(--muted);font-weight:800}
 .ch-check{color:var(--green);font-weight:800;font-size:12px}
@@ -1509,49 +1658,49 @@ a{color:inherit;text-decoration:none}
 .embed-toggle-row input{accent-color:var(--accent);width:16px;height:16px;cursor:pointer}
 
 .embed-grid{display:grid;grid-template-columns:1.05fr 0.95fr;gap:18px;align-items:start}
-.embed-form-card{padding:16px;border:1px solid var(--line);border-radius:13px;background:rgba(12,8,22,.76);display:grid;gap:12px}
+.embed-form-card{padding:16px;border:1px solid var(--line);border-radius:13px;background:rgba(13,15,21,.82);display:grid;gap:12px}
 .embed-row-2{display:grid;grid-template-columns:1fr 110px;gap:10px}
-.embed-field label{display:block;margin-bottom:5px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#c2b6d8}
-.embed-field input[type="text"],.embed-field textarea{width:100%;min-height:38px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(9,6,16,.86);color:#f5f2fa;font-size:12.5px;outline:none}
+.embed-field label{display:block;margin-bottom:5px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#d1d5db}
+.embed-field input[type="text"],.embed-field textarea{width:100%;min-height:38px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(10,11,16,.90);color:#f4f4f6;font-size:12.5px;outline:none}
 .embed-field textarea{min-height:74px;resize:vertical}
-.color-input-wrap{display:flex;align-items:center;gap:6px;height:38px;padding:4px 8px;border:1px solid var(--line);border-radius:9px;background:rgba(9,6,16,.86)}
+.color-input-wrap{display:flex;align-items:center;gap:6px;height:38px;padding:4px 8px;border:1px solid var(--line);border-radius:9px;background:rgba(10,11,16,.90)}
 .color-input-wrap input[type="color"]{width:26px;height:26px;border:0;background:transparent;padding:0;cursor:pointer}
 .color-input-wrap span{font-size:11px;color:var(--muted);font-family:monospace}
 .var-chips{display:flex;flex-wrap:wrap;gap:6px}
-.var-chip{padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.04);color:#d2c8e6;font-size:11px;cursor:pointer}
+.var-chip{padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.04);color:#d1d5db;font-size:11px;cursor:pointer}
 .var-chip:hover{border-color:var(--line-strong);color:#fff}
 
-.dc-preview-box{border:1px solid rgba(192,132,252,.16);border-radius:13px;background:rgba(27,22,38,.94);padding:16px;font-family:"gg sans","Noto Sans","Helvetica Neue",Helvetica,Arial,sans-serif;color:#dbdee1}
-.dc-preview-label{font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#9e94b2;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.dc-preview-box{border:1px solid rgba(245,158,11,.18);border-radius:13px;background:rgba(26,28,36,.95);padding:16px;font-family:"gg sans","Noto Sans","Helvetica Neue",Helvetica,Arial,sans-serif;color:#dbdee1}
+.dc-preview-label{font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#9ca3af;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
 .dc-msg{display:flex;gap:14px;align-items:flex-start}
-.dc-avatar{position:relative;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#5b21b6);display:grid;place-items:center;color:#fff;font-weight:900;font-size:16px;flex-shrink:0;overflow:hidden}
+.dc-avatar{position:relative;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#b45309);display:grid;place-items:center;color:#111;font-weight:900;font-size:16px;flex-shrink:0;overflow:hidden}
 .dc-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .dc-body{min-width:0;flex:1}
 .dc-header{display:flex;align-items:center;gap:6px;margin-bottom:4px}
 .dc-bot-name{font-weight:600;font-size:15px;color:#f2f3f5}
-.dc-bot-tag{background:#7c3aed;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;line-height:1.3}
-.dc-time{font-size:11.5px;color:#9e94b2}
+.dc-bot-tag{background:#d97706;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;line-height:1.3}
+.dc-time{font-size:11.5px;color:#9ca3af}
 .dc-content{font-size:14px;line-height:1.38;color:#dbdee1;white-space:pre-wrap;word-break:break-word;margin-bottom:6px}
-.dc-mention{background:rgba(139,92,246,.30);color:#ddd6fe;padding:0 3px;border-radius:3px;font-weight:500}
-.dc-embed{display:flex;max-width:460px;background:#171321;border-radius:12px;border:1px solid rgba(192,132,252,.22);padding:14px 16px;gap:12px}
+.dc-mention{background:rgba(245,158,11,.24);color:#fde68a;padding:0 3px;border-radius:3px;font-weight:500}
+.dc-embed{display:flex;max-width:460px;background:#161821;border-radius:12px;border:1px solid rgba(245,158,11,.25);padding:14px 16px;gap:12px}
 .dc-embed-inner{min-width:0;flex:1}
 .dc-embed-author{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:700;color:#ffffff;margin-bottom:8px}
-.dc-embed-author-icon{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;background:linear-gradient(145deg,#252230,#121018);border:1px solid rgba(255,255,255,.16);color:var(--accent-bright)}
+.dc-embed-author-icon{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;background:linear-gradient(145deg,#262834,#13151c);border:1px solid rgba(255,255,255,.16);color:var(--accent-bright)}
 .dc-embed-author-icon svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.2}
 .dc-embed-title{font-size:14.5px;font-weight:700;color:#f2f3f5;margin-bottom:6px;word-break:break-word}
 .dc-embed-desc{font-size:13.5px;line-height:1.42;color:#dbdee1;white-space:pre-wrap;word-break:break-word}
 .dc-embed-image{margin-top:12px;max-width:100%;max-height:180px;border-radius:8px;object-fit:cover;display:block}
-.dc-embed-footer{margin-top:10px;font-size:11.5px;color:#9e94b2}
+.dc-embed-footer{margin-top:10px;font-size:11.5px;color:#9ca3af}
 
 .save-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
 #save-message,#guild-message{min-height:16px;color:var(--muted);font-size:12px}
 
-.modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(4,3,9,.85);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px}
-.modal-box{max-width:500px;width:100%;padding:24px;border-radius:18px;border:1px solid var(--line-strong);background:linear-gradient(160deg,#1a122b,#0d0917);box-shadow:0 24px 60px rgba(0,0,0,.75)}
+.modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(5,6,9,.86);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal-box{max-width:500px;width:100%;padding:24px;border-radius:18px;border:1px solid var(--line-strong);background:linear-gradient(160deg,#1a1d26,#0e1015);box-shadow:0 24px 60px rgba(0,0,0,.78)}
 .modal-box h3{margin:0 0 10px;font-size:19px}
-.legal-scroll{max-height:145px;overflow-y:auto;padding:12px;border-radius:10px;border:1px solid var(--line);background:rgba(7,5,12,.8);font-size:12px;color:var(--muted);line-height:1.5;margin:12px 0}
+.legal-scroll{max-height:145px;overflow-y:auto;padding:12px;border-radius:10px;border:1px solid var(--line);background:rgba(9,10,15,.85);font-size:12px;color:var(--muted);line-height:1.5;margin:12px 0}
 
-.toast{position:fixed;right:22px;bottom:22px;max-width:min(360px,calc(100vw - 32px));padding:12px 16px;border:1px solid var(--line-strong);border-radius:12px;background:rgba(20,14,34,.96);backdrop-filter:blur(16px);color:#f5f2fa;font-size:12px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.55);opacity:0;transform:translateY(8px);transition:.2s;z-index:80}
+.toast{position:fixed;right:22px;bottom:22px;max-width:min(360px,calc(100vw - 32px));padding:12px 16px;border:1px solid var(--line-strong);border-radius:12px;background:rgba(21,24,33,.97);backdrop-filter:blur(16px);color:#f4f4f6;font-size:12px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.6);opacity:0;transform:translateY(8px);transition:.2s;z-index:80}
 .toast.show{opacity:1;transform:translateY(0)}
 
 @media(max-width:1120px){.kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.embed-grid{grid-template-columns:1fr}}
@@ -1637,7 +1786,7 @@ a{color:inherit;text-decoration:none}
     <div id="guild-nav-section" hidden>
       <div class="nav-section-title">Allgemein</div>
       <nav class="nav" id="general-nav">
-        <button class="nav-btn active" type="button" data-view="overview"><span class="role-svg-badge tile-purple" data-role-icon="overview"></span><span>Übersicht</span></button>
+        <button class="nav-btn active" type="button" data-view="overview"><span class="role-svg-badge tile-gold" data-role-icon="overview"></span><span>Übersicht</span></button>
         <button class="nav-btn" type="button" data-view="setup"><span class="role-svg-badge tile-cyan" data-role-icon="setup"></span><span>Setup &amp; Status</span></button>
       </nav>
       <div id="dynamic-module-nav"></div>
@@ -1672,7 +1821,7 @@ a{color:inherit;text-decoration:none}
       <div class="hero-banner">
         <div class="hero-title-wrap">
           <h1 class="hero-title" id="hero-title">Willkommen bei Solis!</h1>
-          <p class="hero-sub" id="hero-sub">Dein Discord Bot &amp; Dashboard</p>
+          <p class="hero-sub" id="hero-sub">Dein All-in-One Discord Bot &amp; Dashboard</p>
         </div>
         <div class="hero-right">
           <span class="server-pill-badge"><span class="dot"></span><span id="hero-connection-label">Server verbunden</span></span>
@@ -1687,9 +1836,9 @@ a{color:inherit;text-decoration:none}
         <div class="panel-head">
           <div>
             <h2 class="panel-title">Deine Server</h2>
-            <p class="panel-desc">Wähle einen Discord-Server aus, um die Module zu öffnen.</p>
+            <p class="panel-desc">Wähle einen Discord-Server aus, um alle 26 Module zu verwalten.</p>
           </div>
-          <span class="kpi-pill" id="guild-count-label"></span>
+          <span class="pill-tag" id="guild-count-label"></span>
         </div>
         <p id="guild-message">Server werden geladen…</p>
         <div class="guild-grid" id="guild-grid"></div>
@@ -1759,13 +1908,13 @@ a{color:inherit;text-decoration:none}
               <span class="role-svg-badge tile-green" data-role-icon="check"></span>
               <span>Willkommen</span>
             </button>
-            <button class="quick-btn" type="button" data-quick="leave">
-              <span class="role-svg-badge tile-blue" data-role-icon="arrow_left"></span>
-              <span>Leave</span>
+            <button class="quick-btn" type="button" data-quick="tickets">
+              <span class="role-svg-badge tile-red" data-role-icon="pin"></span>
+              <span>Tickets</span>
             </button>
-            <button class="quick-btn" type="button" data-quick="boost">
-              <span class="role-svg-badge tile-orange" data-role-icon="flame"></span>
-              <span>Boost</span>
+            <button class="quick-btn" type="button" data-quick="antinuke">
+              <span class="role-svg-badge tile-orange" data-role-icon="shield"></span>
+              <span>Anti-Nuke</span>
             </button>
             <button class="quick-btn" type="button" data-quick="backup">
               <span class="role-svg-badge tile-cyan" data-role-icon="refresh"></span>
@@ -1902,6 +2051,45 @@ a{color:inherit;text-decoration:none}
             </div>
             {% endif %}
 
+            {% if group['id'] == 'team_absences' %}
+            <div class="sub-helper-box">
+              <div class="sub-helper-title">
+                <span>Team-Abwesenheit eintragen</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+                <input type="text" id="abs-member" placeholder="@Teammitglied" style="min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--input);color:var(--text);padding:0 11px">
+                <input type="text" id="abs-until" placeholder="Bis wann? (z. B. 30.11.2026)" style="min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--input);color:var(--text);padding:0 11px">
+              </div>
+              <div style="display:flex;gap:8px">
+                <input type="text" id="abs-reason" placeholder="Grund (Urlaub, Prüfungen, Privat)..." style="flex:1;min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--input);color:var(--text);padding:0 11px">
+                <button type="button" class="button sm" id="add-absence-btn">+ Eintragen</button>
+              </div>
+              <div id="team-absences-list"></div>
+            </div>
+            {% endif %}
+
+            {% if group['id'] == 'team_warns' %}
+            <div class="sub-helper-box">
+              <div class="sub-helper-title">
+                <span>Team-Verwarnung / Beschwerde dokumentieren</span>
+              </div>
+              <div style="display:grid;grid-template-columns:160px 1fr;gap:8px;margin-bottom:8px">
+                <select id="tw-level" style="min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--input);color:var(--text);padding:0 10px">
+                  <option value="Hinweis">Hinweis</option>
+                  <option value="1. Verwarnung">1. Verwarnung</option>
+                  <option value="2. Verwarnung">2. Verwarnung</option>
+                  <option value="Beschwerde">Beschwerde</option>
+                </select>
+                <input type="text" id="tw-member" placeholder="@Teammitglied" style="min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--input);color:var(--text);padding:0 11px">
+              </div>
+              <div style="display:flex;gap:8px">
+                <input type="text" id="tw-reason" placeholder="Grund / Vorfall..." style="flex:1;min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--input);color:var(--text);padding:0 11px">
+                <button type="button" class="button sm" id="add-team-warn-btn">+ Speichern</button>
+              </div>
+              <div id="team-warns-list"></div>
+            </div>
+            {% endif %}
+
             <div class="fields">
               {% for key,label,kind in group['fields'] %}
               <div class="field {% if kind == 'textarea' %}full{% endif %}">
@@ -1986,8 +2174,8 @@ a{color:inherit;text-decoration:none}
                     <div class="embed-field">
                       <label>Akzentfarbe</label>
                       <div class="color-input-wrap">
-                        <input type="color" class="eb-color" value="#8b5cf6">
-                        <span class="eb-color-hex">#8B5CF6</span>
+                        <input type="color" class="eb-color" value="#f59e0b">
+                        <span class="eb-color-hex">#F59E0B</span>
                       </div>
                     </div>
                   </div>
@@ -2057,10 +2245,9 @@ a{color:inherit;text-decoration:none}
 <script>
 const FIELD_GROUPS={{ field_groups_json|safe }};
 const CURRENT_USER={{ (username if logged_in else "Gast")|tojson }};
-const LOGGED_IN={{ 'true' if logged_in else 'false' }};
-const DEFAULT_CHANNEL_FIELDS=['welcome_channel_id','leave_channel_id','booster_channel_id','antinuke_log_channel_id','mod_log_channel_id','captcha_channel_id','honeypot_channel_id','giveaway_channel_id','voucher_channel_id','level_excluded_channel_id','poll_channel_id','birthday_channel_id','voice_waiting_channel_id','voice_ping_channel_id','team_list_channel_id','activity_channel_id','feedback_channel_id','team_updates_channel_id'];
-const DEFAULT_ROLE_FIELDS=['verification_role_id','autorole_id','giveaway_required_role_id','voice_role_id','birthday_role_id','ticket_support_role_id','support_ping_role_id'];
-const MODULE_PRIMARY_CHANNEL={welcome:'welcome_channel_id',leave:'leave_channel_id',boost:'booster_channel_id',antinuke:'antinuke_log_channel_id',moderation:'mod_log_channel_id',verification:'captcha_channel_id',role_names:null,giveaways:'giveaway_channel_id',vouchers:'voucher_channel_id',leveling:'level_excluded_channel_id',polls:'poll_channel_id',automessages:null,birthdays:'birthday_channel_id',tickets:null,voice_support:'voice_ping_channel_id',support_times:'voice_ping_channel_id',team_list:'team_list_channel_id',team_activity:'activity_channel_id',team_feedback:'feedback_channel_id',backup:null,team_updates:'team_updates_channel_id'};
+const DEFAULT_CHANNEL_FIELDS=['welcome_channel_id','leave_channel_id','booster_channel_id','antinuke_log_channel_id','honeypot_channel_id','mod_log_channel_id','captcha_channel_id','audit_msg_channel_id','audit_voice_channel_id','audit_server_channel_id','giveaway_channel_id','voucher_channel_id','level_up_channel_id','level_excluded_channel_id','poll_channel_id','birthday_channel_id','temp_voice_creator_id','social_alerts_channel_id','voice_waiting_channel_id','voice_ping_channel_id','team_list_channel_id','activity_channel_id','feedback_channel_id','team_updates_channel_id','applications_channel_id','absences_channel_id','team_warns_channel_id'];
+const DEFAULT_ROLE_FIELDS=['verification_role_id','autorole_id','giveaway_required_role_id','voice_role_id','birthday_role_id','ticket_support_role_id','support_ping_role_id','applications_review_role_id'];
+const MODULE_PRIMARY_CHANNEL={welcome:'welcome_channel_id',leave:'leave_channel_id',boost:'booster_channel_id',antinuke:'antinuke_log_channel_id',moderation:'mod_log_channel_id',verification:'captcha_channel_id',audit_logs:'audit_msg_channel_id',role_names:null,giveaways:'giveaway_channel_id',vouchers:'voucher_channel_id',leveling:'level_up_channel_id',polls:'poll_channel_id',automessages:null,birthdays:'birthday_channel_id',temp_voice:'temp_voice_creator_id',social_alerts:'social_alerts_channel_id',tickets:null,voice_support:'voice_ping_channel_id',support_times:'voice_ping_channel_id',team_list:'team_list_channel_id',team_activity:'activity_channel_id',team_feedback:'feedback_channel_id',backup:null,team_updates:'team_updates_channel_id',team_applications:'applications_channel_id',team_absences:'absences_channel_id',team_warns:'team_warns_channel_id'};
 
 const TILE_COLOR_CLASSES={
   check:'tile-green',
@@ -2069,6 +2256,7 @@ const TILE_COLOR_CLASSES={
   shield:'tile-green',
   ban:'tile-red',
   lock:'tile-red',
+  book:'tile-cyan',
   edit:'tile-green',
   gift:'tile-purple',
   dollar:'tile-green',
@@ -2076,6 +2264,8 @@ const TILE_COLOR_CLASSES={
   chat:'tile-pink',
   timer:'tile-pink',
   heart:'tile-red',
+  twitch:'tile-purple',
+  tiktok:'tile-pink',
   pin:'tile-red',
   search:'tile-red',
   info:'tile-blue',
@@ -2084,8 +2274,10 @@ const TILE_COLOR_CLASSES={
   star:'tile-gold',
   refresh:'tile-green',
   handshake:'tile-blue',
+  palette:'tile-cyan',
+  warning:'tile-gold',
   servers:'tile-blue',
-  overview:'tile-purple',
+  overview:'tile-gold',
   setup:'tile-cyan',
   hashtag:'tile-cyan',
   code:'tile-gold',
@@ -2099,6 +2291,7 @@ const CUSTOM_ROLE_SVGS={
   shield:'<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
   ban:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m6.5 17.5 11-11"/></svg>',
   lock:'<svg viewBox="0 0 24 24"><rect width="16" height="11" x="4" y="11" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  book:'<svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
   edit:'<svg viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
   gift:'<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>',
   dollar:'<svg viewBox="0 0 24 24"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
@@ -2106,6 +2299,8 @@ const CUSTOM_ROLE_SVGS={
   chat:'<svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
   timer:'<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M10 2h4"/></svg>',
   heart:'<svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>',
+  twitch:'<svg viewBox="0 0 24 24"><path d="M21 2H3v16h5v4l4-4h5l4-4V2zm-10 9V7m5 4V7"/></svg>',
+  tiktok:'<svg viewBox="0 0 24 24"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>',
   pin:'<svg viewBox="0 0 24 24"><path d="m15 4 5 5-1.5 1.5-1.5-.5-4 4 .5 1.5-1.5 1.5-5-5 1.5-1.5 1.5.5 4-4-.5-1.5Z"/><path d="m7 17-4 4"/></svg>',
   search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>',
   info:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01"/><path d="M11 12h1v4h1"/></svg>',
@@ -2114,6 +2309,8 @@ const CUSTOM_ROLE_SVGS={
   star:'<svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
   refresh:'<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>',
   handshake:'<svg viewBox="0 0 24 24"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg>',
+  palette:'<svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>',
+  warning:'<svg viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
   servers:'<svg viewBox="0 0 24 24"><rect width="18" height="7" x="3" y="3" rx="2"/><rect width="18" height="7" x="3" y="14" rx="2"/></svg>',
   overview:'<svg viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>',
   setup:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
@@ -2376,6 +2573,79 @@ if(postTuBtn){
   });
 }
 
+function renderTeamAbsencesList(){
+  const box=document.getElementById('team-absences-list');
+  if(!box)return;
+  let items=[];
+  try{items=JSON.parse(currentSettings.absences_json||'[]')}catch{}
+  box.replaceChildren();
+  items.forEach((a,idx)=>{
+    const row=document.createElement('div');
+    row.className='item-row';
+    row.innerHTML=`<span><strong>${a.member}</strong> (bis ${a.until}): ${a.reason}</span><button type="button" class="button danger sm">✕</button>`;
+    row.querySelector('button').addEventListener('click',()=>{
+      items.splice(idx,1);
+      currentSettings.absences_json=JSON.stringify(items);
+      renderTeamAbsencesList();
+    });
+    box.append(row);
+  });
+}
+const addAbsBtn=document.getElementById('add-absence-btn');
+if(addAbsBtn){
+  addAbsBtn.addEventListener('click',async()=>{
+    const member=document.getElementById('abs-member').value.trim()||'@Team';
+    const until=document.getElementById('abs-until').value.trim()||'Offen';
+    const reason=document.getElementById('abs-reason').value.trim();
+    if(!reason){toast('Bitte einen Grund für die Abwesenheit angeben.');return}
+    let items=[];
+    try{items=JSON.parse(currentSettings.absences_json||'[]')}catch{}
+    items.unshift({member,until,reason});
+    currentSettings.absences_json=JSON.stringify(items);
+    document.getElementById('abs-member').value='';
+    document.getElementById('abs-until').value='';
+    document.getElementById('abs-reason').value='';
+    renderTeamAbsencesList();
+    await persistCurrentSettings('Abwesenheit gespeichert!');
+  });
+}
+
+function renderTeamWarnsList(){
+  const box=document.getElementById('team-warns-list');
+  if(!box)return;
+  let items=[];
+  try{items=JSON.parse(currentSettings.team_warns_json||'[]')}catch{}
+  box.replaceChildren();
+  items.forEach((w,idx)=>{
+    const row=document.createElement('div');
+    row.className='item-row';
+    row.innerHTML=`<span><span class="embed-badge">${w.level}</span> <strong>${w.member}</strong>: ${w.reason}</span><button type="button" class="button danger sm">✕</button>`;
+    row.querySelector('button').addEventListener('click',()=>{
+      items.splice(idx,1);
+      currentSettings.team_warns_json=JSON.stringify(items);
+      renderTeamWarnsList();
+    });
+    box.append(row);
+  });
+}
+const addTwBtn=document.getElementById('add-team-warn-btn');
+if(addTwBtn){
+  addTwBtn.addEventListener('click',async()=>{
+    const level=document.getElementById('tw-level').value;
+    const member=document.getElementById('tw-member').value.trim()||'@Team';
+    const reason=document.getElementById('tw-reason').value.trim();
+    if(!reason){toast('Bitte einen Grund angeben.');return}
+    let items=[];
+    try{items=JSON.parse(currentSettings.team_warns_json||'[]')}catch{}
+    items.unshift({level,member,reason,date:new Date().toLocaleDateString('de-DE')});
+    currentSettings.team_warns_json=JSON.stringify(items);
+    document.getElementById('tw-member').value='';
+    document.getElementById('tw-reason').value='';
+    renderTeamWarnsList();
+    await persistCurrentSettings('Team-Eintrag gespeichert!');
+  });
+}
+
 function iconUrl(g){return g.icon?`https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=128`:null}
 function avatarNode(g){
   const src=iconUrl(g);
@@ -2506,11 +2776,11 @@ function setRolePickerValue(picker,roleId){
   if(found){
     trigger.classList.remove('empty');
     nameEl.textContent=found.name;
-    dotEl.style.background=found.color||'#8b5cf6';
+    dotEl.style.background=found.color||'#f59e0b';
   }else if(roleId){
     trigger.classList.remove('empty');
     nameEl.textContent=`Rolle (${roleId})`;
-    dotEl.style.background='#8b5cf6';
+    dotEl.style.background='#f59e0b';
   }else{
     trigger.classList.add('empty');
     nameEl.textContent='Rolle auswählen…';
@@ -2619,7 +2889,7 @@ function syncEmbedPreview(wrap){
   const enabled=wrap.querySelector('.eb-enabled').checked;
   const content=wrap.querySelector('.eb-content').value;
   const title=wrap.querySelector('.eb-title').value;
-  const color=wrap.querySelector('.eb-color').value||'#8b5cf6';
+  const color=wrap.querySelector('.eb-color').value||'#f59e0b';
   const desc=wrap.querySelector('.eb-desc').value;
   const footer=wrap.querySelector('.eb-footer').value;
   const image=wrap.querySelector('.eb-image').value.trim();
@@ -2729,7 +2999,7 @@ function applyModuleEmbeds(raw){
     wrap.querySelector('.eb-enabled').checked=d.enabled!==undefined?Boolean(Number(d.enabled)):true;
     wrap.querySelector('.eb-content').value=d.content||'';
     wrap.querySelector('.eb-title').value=d.title||'';
-    wrap.querySelector('.eb-color').value=d.color||'#8b5cf6';
+    wrap.querySelector('.eb-color').value=d.color||'#f59e0b';
     wrap.querySelector('.eb-desc').value=d.description||'';
     wrap.querySelector('.eb-footer').value=d.footer||'';
     wrap.querySelector('.eb-image').value=d.image||'';
@@ -2770,7 +3040,7 @@ function renderSidebarModules(filterText=''){
       btn.type='button';
       btn.className='nav-btn'+(activeSubView==='module'&&activeModuleId===g.id?' active':'');
       const svgMarkup=CUSTOM_ROLE_SVGS[g.icon]||CUSTOM_ROLE_SVGS.overview;
-      const tileCls=TILE_COLOR_CLASSES[g.icon]||'tile-purple';
+      const tileCls=TILE_COLOR_CLASSES[g.icon]||'tile-gold';
       btn.innerHTML=`<span class="role-svg-badge ${tileCls}">${svgMarkup}</span><span>${g.title}</span>${isModuleConfigured(g,currentSettings)?'<span class="nav-badge" title="Aktiv"></span>':''}`;
       btn.addEventListener('click',()=>switchSubView('module',g.id));
       nav.append(btn);
@@ -2837,11 +3107,11 @@ function switchSubView(view,moduleId=null){
 
   if(view==='servers'){
     document.getElementById('hero-title').textContent='Willkommen bei Solis!';
-    document.getElementById('hero-sub').textContent=`Dein Discord Bot & Dashboard · ${guilds.length} Server verfügbar`;
+    document.getElementById('hero-sub').textContent=`Dein All-in-One Discord Bot & Dashboard · ${guilds.length} Server verfügbar`;
     document.getElementById('breadcrumb-title').textContent='Serverauswahl';
   } else if(view==='overview' && selectedGuild){
     document.getElementById('hero-title').textContent='Willkommen bei Solis!';
-    document.getElementById('hero-sub').textContent=`${selectedGuild.name} · Dein Discord Bot & Dashboard`;
+    document.getElementById('hero-sub').textContent=`${selectedGuild.name} · Alle 26 Module & Team-Workspace`;
     document.getElementById('breadcrumb-title').textContent='Übersicht';
   } else if(view==='setup' && selectedGuild){
     document.getElementById('hero-title').textContent='Setup & Systemstatus';
@@ -2863,6 +3133,8 @@ function switchSubView(view,moduleId=null){
     if(moduleId==='backup')loadServerBackups();
     if(moduleId==='tickets')renderTicketPanelsList();
     if(moduleId==='team_updates')renderTeamUpdatesList();
+    if(moduleId==='team_absences')renderTeamAbsencesList();
+    if(moduleId==='team_warns')renderTeamWarnsList();
   }
 }
 
@@ -2955,7 +3227,7 @@ async function loadGuilds(){
     const data=await api('/api/guilds');
     guilds=data.guilds||[];
     renderGuildChoices();
-    if(activeSubView==='servers')document.getElementById('hero-sub').textContent=`Dein Discord Bot & Dashboard · ${guilds.length} Server verfügbar`;
+    if(activeSubView==='servers')document.getElementById('hero-sub').textContent=`Dein All-in-One Discord Bot & Dashboard · ${guilds.length} Server verfügbar`;
     document.getElementById('guild-message').textContent=guilds.length?'Klicke auf einen Server, um das Dashboard zu öffnen.':'Keine Server gefunden.';
   }catch(e){
     document.getElementById('guild-message').textContent='Server konnten nicht geladen werden: '+e.message;
@@ -3031,6 +3303,8 @@ async function loadSettings(guildId){
     updatePremiumBadge();
     renderTicketPanelsList();
     renderTeamUpdatesList();
+    renderTeamAbsencesList();
+    renderTeamWarnsList();
     renderSidebarModules(document.getElementById('module-search').value);
     updateOverviewStats();
     lastSyncTime=Date.now();
@@ -3046,8 +3320,10 @@ async function persistCurrentSettings(successToastMsg='Einstellungen gespeichert
   if(!selectedGuild)return;
   const formPayload=Object.fromEntries(new FormData(document.getElementById('guild-settings')).entries());
   const merged={...currentSettings,...formPayload};
-  for(const k of ['is_premium','welcome_enabled','leave_enabled','booster_enabled','antinuke_enabled','links_enabled','spam_enabled','raid_enabled','auto_dm_mod','captcha_enabled','honeypot_enabled','role_name_enabled','giveaway_enabled','voucher_enabled','voucher_scam_check','level_enabled','voice_xp_enabled','poll_live_voters','birthday_enabled','tickets_enabled','ticket_ping_team','ticket_show_load','ticket_priority_enabled','ticket_claim_admin_only','ticket_dm_rating','support_pings_paused','team_list_highest_only'])merged[k]=Number(merged[k]||0);
-  for(const k of ['spam_limit','spam_window_seconds','raid_join_count','raid_window_seconds','text_xp_per_msg','voice_xp_per_minute','xp_cap_per_hour','ticket_max_open','ticket_auto_alert_hours','ticket_auto_close_hours','activity_target_count'])merged[k]=Number(merged[k]||0);
+  const boolKeys=['is_premium','welcome_enabled','leave_enabled','booster_enabled','antinuke_enabled','honeypot_enabled','auto_dm_mod','links_enabled','badwords_enabled','spam_enabled','raid_enabled','captcha_enabled','audit_logs_enabled','role_name_enabled','giveaway_enabled','voucher_enabled','voucher_scam_check','level_enabled','voice_xp_enabled','poll_live_voters','birthday_enabled','temp_voice_enabled','social_alerts_enabled','tickets_enabled','ticket_ping_team','ticket_show_load','ticket_priority_enabled','ticket_claim_admin_only','ticket_dm_rating','support_pings_paused','team_list_highest_only','applications_enabled'];
+  const intKeys=['antinuke_max_actions','spam_limit','spam_window_seconds','raid_join_count','raid_window_seconds','text_xp_per_msg','voice_xp_per_minute','xp_cap_per_hour','ticket_max_open','ticket_auto_alert_hours','ticket_auto_close_hours','activity_target_count'];
+  for(const k of boolKeys)merged[k]=Number(merged[k]||0);
+  for(const k of intKeys)merged[k]=Number(merged[k]||0);
   merged.module_embeds=collectModuleEmbeds();
 
   const res=await api(`/api/guilds/${encodeURIComponent(selectedGuild.id)}/settings`,{
