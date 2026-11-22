@@ -1525,7 +1525,6 @@ def send_guild_embed(guild_id):
 
     return jsonify({"ok": True, "message_id": (res or {}).get("id")})
 
-
 DASHBOARD_HTML = """<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0814"><title>Solis | 52-Module All-in-One Dashboard</title>
 <style>
@@ -1568,7 +1567,6 @@ a{color:inherit;text-decoration:none}
 
 .layout{position:relative;z-index:1;display:grid;grid-template-columns:286px minmax(0,1fr);min-height:100vh}
 
-/* BEVEL / GLASS TILE ICONS */
 .role-svg-badge{
   width:28px;height:28px;border-radius:8px;
   display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
