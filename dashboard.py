@@ -37,592 +37,703 @@ DEMO_GUILDS = [
     }
 ]
 
+# ==============================================================================
+# ALLE 52 MODULE (42 SERVER-DASH + 10 TEAM-DASH)
+# ==============================================================================
+FIELD_GROUPS = [
+    # --- START (5) ---
+    {
+        "id": "welcome",
+        "title": "01. Willkommen",
+        "category": "START",
+        "description": "Begrüße neue Mitglieder automatisch mit eigenem Text und Embed.",
+        "icon": "check",
+        "fields": [
+            ("welcome_enabled", "Willkommens-System", "toggle", 1),
+            ("welcome_channel_id", "Willkommenskanal", "channel", ""),
+            ("welcome_message", "Willkommensnachricht", "textarea", "Willkommen {user} auf {server}! Du bist Mitglied #{memberCount}."),
+        ],
+    },
+    {
+        "id": "leave",
+        "title": "02. Leave",
+        "category": "START",
+        "description": "Verabschiede Mitglieder beim Verlassen des Servers.",
+        "icon": "arrow_left",
+        "fields": [
+            ("leave_enabled", "Abschieds-System", "toggle", 1),
+            ("leave_channel_id", "Abschiedskanal", "channel", ""),
+            ("leave_message", "Abschiedsnachricht", "textarea", "{user} hat {server} verlassen."),
+        ],
+    },
+    {
+        "id": "boost",
+        "title": "03. Server-Boost",
+        "category": "START",
+        "description": "Feiere Server-Booster mit eigener Nachricht und Belohnungsrolle.",
+        "icon": "flame",
+        "fields": [
+            ("booster_enabled", "Booster-Nachrichten", "toggle", 1),
+            ("booster_channel_id", "Booster-Kanal", "channel", ""),
+            ("booster_reward_role_id", "Booster-Bonusrolle", "role", ""),
+            ("booster_message", "Booster-Nachricht", "textarea", "Vielen Dank an {user} für den Boost auf {server}!"),
+        ],
+    },
+    {
+        "id": "autoroles",
+        "title": "04. Auto-Rollen",
+        "category": "START",
+        "description": "Vergibt neuen Mitgliedern und Bots beim Beitritt automatisch Startrollen.",
+        "icon": "user",
+        "fields": [
+            ("autorole_enabled", "Auto-Rollen aktiv", "toggle", 1),
+            ("autorole_id", "Mitglieder-Startrolle", "role", ""),
+            ("autorole_bot_id", "Bot-Startrolle", "role", ""),
+            ("autorole_delay_sec", "Verzögerung (Sekunden)", "number", 0, 0, 300),
+        ],
+    },
+    {
+        "id": "reaction_roles",
+        "title": "05. Button & Reaction Roles",
+        "category": "START",
+        "description": "Self-Roles per Button oder Dropdown-Menü auswählen lassen.",
+        "icon": "star",
+        "fields": [
+            ("reaction_roles_enabled", "Self-Roles aktiv", "toggle", 1),
+            ("reaction_roles_channel_id", "Self-Roles Kanal", "channel", ""),
+            ("reaction_roles", "Rollen-Zuordnung (JSON)", "textarea", "[]"),
+        ],
+    },
+
+    # --- SICHERHEIT (8) ---
+    {
+        "id": "antinuke",
+        "title": "06. Anti-Nuke",
+        "category": "SICHERHEIT",
+        "description": "Erkennt massenhafte Kanal-, Rollen- oder Ban-Aktionen und greift sofort ein.",
+        "icon": "shield",
+        "fields": [
+            ("antinuke_enabled", "Anti-Nuke Schutz aktiv", "toggle", 1),
+            ("antinuke_log_channel_id", "Anti-Nuke Alarm-Kanal", "channel", ""),
+            ("antinuke_max_actions", "Max. Löschungen pro Minute", "number", 3, 1, 20),
+            ("antinuke_quarantine_role_id", "Quarantäne-Rolle für Angreifer", "role", ""),
+        ],
+    },
+    {
+        "id": "honeypot",
+        "title": "07. Honeypot-Falle",
+        "category": "SICHERHEIT",
+        "description": "Köder-Kanal gegen Spam-Bots: Wer hier schreibt, wird automatisch gebannt.",
+        "icon": "warning",
+        "fields": [
+            ("honeypot_enabled", "Honeypot-Falle aktiv", "toggle", 0),
+            ("honeypot_channel_id", "Honeypot-Kanal", "channel", ""),
+            ("honeypot_delete_days", "Nachrichten löschen (Tage)", "number", 1, 0, 7),
+        ],
+    },
+    {
+        "id": "automod_filter",
+        "title": "08. Link- & Wortfilter",
+        "category": "SICHERHEIT",
+        "description": "Blockiert unerwünschte Links, Einladungen und verbotene Wörter.",
+        "icon": "ban",
+        "fields": [
+            ("links_enabled", "Link- & Invite-Filter", "toggle", 0),
+            ("badwords_enabled", "Wortfilter aktiv", "toggle", 0),
+            ("badwords_list", "Blockierte Wörter (kommagetrennt)", "text", "beleidigung1, beleidigung2"),
+            ("auto_dm_mod", "Auto-DM bei Sanktionen", "toggle", 1),
+        ],
+    },
+    {
+        "id": "spam_raid",
+        "title": "09. Anti-Spam & Raid-Schutz",
+        "category": "SICHERHEIT",
+        "description": "Schützt vor Nachrichten-Flooding und koordinierten Massen-Joins.",
+        "icon": "shield",
+        "fields": [
+            ("spam_enabled", "Anti-Spam aktiv", "toggle", 0),
+            ("spam_limit", "Max. Nachrichten", "number", 5, 2, 25),
+            ("spam_window_seconds", "Zeitfenster (Sek.)", "number", 8, 1, 120),
+            ("raid_enabled", "Raid-Erkennung aktiv", "toggle", 0),
+            ("raid_join_count", "Max. Joins im Fenster", "number", 8, 2, 50),
+            ("raid_window_seconds", "Raid-Zeitfenster (Sek.)", "number", 30, 5, 300),
+        ],
+    },
+    {
+        "id": "verification",
+        "title": "10. Verifizierung & Captcha",
+        "category": "SICHERHEIT",
+        "description": "Button- oder Code-Verifizierung vor Freischaltung des Servers.",
+        "icon": "lock",
+        "fields": [
+            ("captcha_enabled", "Verifizierung aktiviert", "toggle", 0),
+            ("captcha_channel_id", "Verifizierungs-Kanal", "channel", ""),
+            ("verification_role_id", "Verifizierungsrolle", "role", ""),
+            ("verification_message", "Verifizierungsnachricht", "textarea", "Klicke auf den Button unten, um dich zu verifizieren."),
+        ],
+    },
+    {
+        "id": "quarantine",
+        "title": "11. Quarantäne & Lockdown",
+        "category": "SICHERHEIT",
+        "description": "Isoliert verdächtige Accounts oder sperrt Kanäle im Notfall per Klick.",
+        "icon": "lock",
+        "fields": [
+            ("quarantine_enabled", "Quarantäne-System aktiv", "toggle", 1),
+            ("quarantine_role_id", "Quarantäne-Rolle", "role", ""),
+            ("quarantine_log_channel_id", "Quarantäne-Log Kanal", "channel", ""),
+        ],
+    },
+    {
+        "id": "msg_voice_logs",
+        "title": "12. Nachrichten- & Voice-Logs",
+        "category": "SICHERHEIT",
+        "description": "Protokolliert gelöschte/bearbeitete Nachrichten sowie Voice-Aktivität.",
+        "icon": "book",
+        "fields": [
+            ("audit_logs_enabled", "Nachrichten/Voice-Logs aktiv", "toggle", 1),
+            ("audit_msg_channel_id", "Nachrichten-Log Kanal", "channel", ""),
+            ("audit_voice_channel_id", "Voice-Log Kanal", "channel", ""),
+        ],
+    },
+    {
+        "id": "server_mod_logs",
+        "title": "13. Server- & Mod-Logs",
+        "category": "SICHERHEIT",
+        "description": "Loggt Verwarnungen, Timeouts, Bans sowie Kanal- und Rollen-Änderungen.",
+        "icon": "book",
+        "fields": [
+            ("mod_log_channel_id", "Moderationslog-Kanal", "channel", ""),
+            ("audit_server_channel_id", "Server- & Rollen-Log Kanal", "channel", ""),
+        ],
+    },
+
+    # --- COMMUNITY (12) ---
+    {
+        "id": "leveling",
+        "title": "14. Level-System",
+        "category": "COMMUNITY",
+        "description": "Text- & Voice-XP mit Level-Up-Ankündigung und stündlichem XP-Cap.",
+        "icon": "trophy",
+        "fields": [
+            ("level_enabled", "Level-System aktiviert", "toggle", 1),
+            ("level_up_channel_id", "Level-Up Kanal", "channel", ""),
+            ("text_xp_per_msg", "Text-XP pro Nachricht", "number", 15, 1, 250),
+            ("voice_xp_enabled", "Voice-XP aktiviert", "toggle", 1),
+            ("voice_xp_per_minute", "Voice-XP pro Minute", "number", 25, 1, 250),
+            ("xp_cap_per_hour", "XP-Cap pro Stunde", "number", 500, 50, 15000),
+            ("level_excluded_channel_id", "Exkludierter Channel", "channel", ""),
+        ],
+    },
+    {
+        "id": "level_rewards",
+        "title": "15. Level-Belohnungen",
+        "category": "COMMUNITY",
+        "description": "Vergibt automatisch Rollen beim Erreichen bestimmter Level-Stufen.",
+        "icon": "star",
+        "fields": [
+            ("level_rewards_enabled", "Level-Rollen aktiv", "toggle", 1),
+            ("voice_role_id", "Haupt-Belohnungsrolle", "role", ""),
+            ("level_rewards_json", "Level-Stufen & Rollen (JSON)", "textarea", "[]"),
+        ],
+    },
+    {
+        "id": "giveaways",
+        "title": "16. Giveaways",
+        "category": "COMMUNITY",
+        "description": "Gewinnspiele mit Pflichtrolle und automatischer Gewinnerziehung.",
+        "icon": "gift",
+        "fields": [
+            ("giveaway_enabled", "Giveaway-System aktiv", "toggle", 1),
+            ("giveaway_channel_id", "Gewinnspiel-Kanal", "channel", ""),
+            ("giveaway_required_role_id", "Pflichtrolle für Teilnahme", "role", ""),
+        ],
+    },
+    {
+        "id": "vouchers",
+        "title": "17. Voucher-System",
+        "category": "COMMUNITY",
+        "description": "Gutschein-Codes mit Scam-Check erstellen und im Panel einlösen lassen.",
+        "icon": "dollar",
+        "fields": [
+            ("voucher_enabled", "Voucher-System aktiv", "toggle", 1),
+            ("voucher_channel_id", "Voucher-Panel Kanal", "channel", ""),
+            ("voucher_scam_check", "Voucher Scam-Check aktiv", "toggle", 1),
+            ("vouchers_json", "Aktive Voucher-Codes (JSON)", "textarea", "[]"),
+        ],
+    },
+    {
+        "id": "polls",
+        "title": "18. Umfragen",
+        "category": "COMMUNITY",
+        "description": "Button-Abstimmungen mit optionaler Live-Anzeige der Teilnehmer.",
+        "icon": "chat",
+        "fields": [
+            ("poll_channel_id", "Umfragen-Kanal", "channel", ""),
+            ("poll_live_voters", "Live-Stimmenanzeige", "toggle", 1),
+        ],
+    },
+    {
+        "id": "automessages",
+        "title": "19. Auto-Nachrichten",
+        "category": "COMMUNITY",
+        "description": "Zeitgesteuerte Server-Hinweise und wiederkehrende Ankündigungen.",
+        "icon": "timer",
+        "fields": [
+            ("automessages_enabled", "Auto-Nachrichten aktiv", "toggle", 0),
+            ("automessages_channel_id", "Standard-Kanal", "channel", ""),
+            ("automessages_interval_min", "Intervall (Minuten)", "number", 60, 5, 10080),
+            ("auto_messages_json", "Nachrichten-Liste (JSON)", "textarea", "[]"),
+        ],
+    },
+    {
+        "id": "birthdays",
+        "title": "20. Geburtstage",
+        "category": "COMMUNITY",
+        "description": "Automatische Gratulation und 24h-Geburtstagsrolle auf dem Server.",
+        "icon": "heart",
+        "fields": [
+            ("birthday_enabled", "Geburtstagssystem aktiv", "toggle", 1),
+            ("birthday_channel_id", "Geburtstags-Kanal", "channel", ""),
+            ("birthday_role_id", "Geburtstagsrolle (1 Tag)", "role", ""),
+            ("birthday_role_name", "Neue Rolle erstellen (Name)", "text", "🎂 Geburtstagskind"),
+            ("birthday_message", "Glückwunsch-Nachricht", "textarea", "Alles Gute zum Geburtstag, {user}!"),
+        ],
+    },
+    {
+        "id": "temp_voice",
+        "title": "21. Temp-Voice (Join-to-Create)",
+        "category": "COMMUNITY",
+        "description": "Erstellt private Sprachkanäle beim Betreten eines Starter-Channels.",
+        "icon": "twitch",
+        "fields": [
+            ("temp_voice_enabled", "Temp-Voice aktiv", "toggle", 0),
+            ("temp_voice_creator_id", "Starter-Sprachkanal", "channel", ""),
+            ("temp_voice_category_id", "Kategorie-ID", "text", ""),
+            ("temp_voice_name_format", "Kanal-Namensformat", "text", "🔊 {user}'s Talk"),
+        ],
+    },
+    {
+        "id": "economy",
+        "title": "22. Economy & Coins",
+        "category": "COMMUNITY",
+        "description": "Server-Währung mit Daily-Bonus, Work-Befehl und Rangliste.",
+        "icon": "dollar",
+        "fields": [
+            ("economy_enabled", "Economy-System aktiv", "toggle", 0),
+            ("economy_currency_name", "Währungsname", "text", "Solis Coins"),
+            ("economy_daily_amount", "Daily-Belohnung", "number", 150, 10, 50000),
+            ("economy_channel_id", "Economy-Kanal", "channel", ""),
+        ],
+    },
+    {
+        "id": "shop_inventory",
+        "title": "23. Shop & Inventar",
+        "category": "COMMUNITY",
+        "description": "Mitglieder kaufen mit Coins Rollen, Pässe oder Custom-Perks.",
+        "icon": "gift",
+        "fields": [
+            ("shop_enabled", "Server-Shop aktiv", "toggle", 0),
+            ("shop_channel_id", "Shop-Kanal", "channel", ""),
+            ("shop_items_json", "Shop-Artikel (JSON)", "textarea", "[]"),
+        ],
+    },
+    {
+        "id": "starboard",
+        "title": "24. Starboard",
+        "category": "COMMUNITY",
+        "description": "Hebt beliebte Nachrichten ab einer bestimmten Stern-Anzahl hervor.",
+        "icon": "star",
+        "fields": [
+            ("starboard_enabled", "Starboard aktiv", "toggle", 0),
+            ("starboard_channel_id", "Starboard-Kanal", "channel", ""),
+            ("starboard_min_stars", "Benötigte Sterne", "number", 5, 1, 50),
+        ],
+    },
+    {
+        "id": "suggestions",
+        "title": "25. Vorschläge (Suggestions)",
+        "category": "COMMUNITY",
+        "description": "Community-Ideen mit Up-/Downvotes und Team-Status (Angenommen/Abgelehnt).",
+        "icon": "chat",
+        "fields": [
+            ("suggestions_enabled", "Vorschläge aktiv", "toggle", 1),
+            ("suggestions_channel_id", "Vorschläge-Kanal", "channel", ""),
+            ("suggestions_auto_thread", "Automatischen Thread öffnen", "toggle", 1),
+        ],
+    },
+
+    # --- SOCIAL & INFO (6) ---
+    {
+        "id": "social_tiktok",
+        "title": "26. TikTok-Alerts",
+        "category": "SOCIAL",
+        "description": "Postet neue TikTok-Videos automatisch in deinen Ankündigungskanal.",
+        "icon": "tiktok",
+        "fields": [
+            ("tiktok_enabled", "TikTok-Alerts aktiv", "toggle", 0),
+            ("tiktok_channel_id", "TikTok-Kanal", "channel", ""),
+            ("social_tiktok_user", "TikTok Benutzername", "text", ""),
+            ("tiktok_ping_role_id", "Ping-Rolle", "role", ""),
+        ],
+    },
+    {
+        "id": "social_twitch",
+        "title": "27. Twitch-Alerts",
+        "category": "SOCIAL",
+        "description": "Benachrichtigt deine Community, sobald ein Stream live geht.",
+        "icon": "twitch",
+        "fields": [
+            ("twitch_enabled", "Twitch-Alerts aktiv", "toggle", 0),
+            ("twitch_channel_id", "Twitch-Kanal", "channel", ""),
+            ("social_twitch_user", "Twitch Kanalname", "text", ""),
+            ("twitch_ping_role_id", "Live-Ping Rolle", "role", ""),
+        ],
+    },
+    {
+        "id": "social_youtube",
+        "title": "28. YouTube-Alerts",
+        "category": "SOCIAL",
+        "description": "Teilt neue YouTube-Videos und Shorts sofort auf dem Server.",
+        "icon": "flame",
+        "fields": [
+            ("youtube_enabled", "YouTube-Alerts aktiv", "toggle", 0),
+            ("youtube_channel_id", "YouTube-Kanal", "channel", ""),
+            ("social_youtube_user", "YouTube Handle (@Name)", "text", ""),
+            ("youtube_ping_role_id", "Ping-Rolle", "role", ""),
+        ],
+    },
+    {
+        "id": "server_stats",
+        "title": "29. Live Server-Stats Kanäle",
+        "category": "SOCIAL",
+        "description": "Zeigt Mitglieder-, Online- und Boost-Zähler live als Kanalnamen an.",
+        "icon": "hashtag",
+        "fields": [
+            ("stats_channels_enabled", "Statistik-Kanäle aktiv", "toggle", 0),
+            ("stats_members_channel_id", "Mitglieder-Zähler Kanal", "channel", ""),
+            ("stats_boosts_channel_id", "Boost-Zähler Kanal", "channel", ""),
+        ],
+    },
+    {
+        "id": "rss_feeds",
+        "title": "30. RSS & News-Feeds",
+        "category": "SOCIAL",
+        "description": "Abonniert externe News-Feeds, Blogs oder Status-Seiten.",
+        "icon": "book",
+        "fields": [
+            ("rss_enabled", "RSS-Feeds aktiv", "toggle", 0),
+            ("rss_channel_id", "News-Kanal", "channel", ""),
+            ("rss_feed_url", "RSS / Atom Feed URL", "text", ""),
+        ],
+    },
+    {
+        "id": "rules_builder",
+        "title": "31. Regelwerk-Generator",
+        "category": "SOCIAL",
+        "description": "Formatiertes Server-Regelwerk verwalten und direkt als Embed posten.",
+        "icon": "shield",
+        "fields": [
+            ("rules_channel_id", "Regelwerk-Kanal", "channel", ""),
+            ("rules_text", "Server-Regeln", "textarea", "§1 Respektvoller Umgang\n§2 Kein Spam oder Eigenwerbung\n§3 Discord ToS einhalten"),
+        ],
+    },
+
+    # --- SUPPORT (5) ---
+    {
+        "id": "tickets",
+        "title": "32. Ticket-System",
+        "category": "SUPPORT",
+        "description": "Panels, Kategorien, Kanal-Platzhalter, Claim-Schutz & Prioritäten.",
+        "icon": "pin",
+        "fields": [
+            ("tickets_enabled", "Ticketsystem aktiviert", "toggle", 1),
+            ("ticket_max_open", "Max. offene Tickets pro Nutzer", "number", 1, 0, 15),
+            ("ticket_ping_team", "Team markieren beim Öffnen", "toggle", 1),
+            ("ticket_channel_pattern", "Name des Ticket-Kanals", "text", "ticket-%TICKET_NUMBER%-%USERNAME%"),
+            ("ticket_show_load", "Auslastung im Panel anzeigen", "toggle", 1),
+            ("ticket_category_id", "Ticket-Kategorie-ID", "text", ""),
+            ("ticket_support_role_id", "Ticket-Support-Rolle", "role", ""),
+            ("ticket_categories", "Kategorien (kommagetrennt)", "text", "Support, Partnerschaft, Bewerbung, Highteam"),
+            ("ticket_priority_enabled", "Priorität (Rot/Gelb/Grün)", "toggle", 1),
+            ("ticket_claim_admin_only", "Bei Claim: Nur Administration schreibt", "toggle", 1),
+            ("ticket_welcome_msg", "Begrüßungstext im Ticket", "textarea", "Hallo %USERNAME%, das Team kümmert sich gleich um dein Anliegen!"),
+        ],
+    },
+    {
+        "id": "ticket_automation",
+        "title": "33. Ticket-Automatisierung",
+        "category": "SUPPORT",
+        "description": "Auto-Alert bei Inaktivität, Auto-Close, Transkripte und DM-Bewertung.",
+        "icon": "timer",
+        "fields": [
+            ("ticket_auto_alert_hours", "Auto-Alert nach Inaktivität (Std.)", "number", 12, 1, 168),
+            ("ticket_auto_close_hours", "Auto-Close nach Warnung (Std.)", "number", 24, 1, 336),
+            ("ticket_dm_rating", "Bewertungsbogen per DM nach Schließen", "toggle", 1),
+            ("ticket_transcript_channel_id", "Transkript-Archiv Kanal", "channel", ""),
+        ],
+    },
+    {
+        "id": "voice_support",
+        "title": "34. Voice-Support",
+        "category": "SUPPORT",
+        "description": "Warteraum-Überwachung und automatischer Team-Ping im Support-Kanal.",
+        "icon": "search",
+        "fields": [
+            ("voice_support_name", "Name des Support-Raums", "text", "Support-Raum #1"),
+            ("voice_waiting_channel_id", "Warteraum-Channel", "channel", ""),
+            ("voice_ping_channel_id", "Ping-Channel", "channel", ""),
+            ("support_ping_role_id", "Zu pingende Team-Rolle", "role", ""),
+        ],
+    },
+    {
+        "id": "support_times",
+        "title": "35. Support-Zeiten & Pings",
+        "category": "SUPPORT",
+        "description": "Support-Zeiten als Embed senden und bei aktiver Sperre Support-Pings pausieren.",
+        "icon": "info",
+        "fields": [
+            ("support_pings_paused", "Support-Pings pausieren", "toggle", 0),
+            ("support_hours", "Support-Zeiten (Embed-Inhalt)", "textarea", "Montag – Freitag: 15:00 – 21:00 Uhr\nWochenende: 13:00 – 22:00 Uhr"),
+        ],
+    },
+    {
+        "id": "faq_autoresponder",
+        "title": "36. FAQ & Auto-Antworten",
+        "category": "SUPPORT",
+        "description": "Beantwortet häufige Fragen automatisch anhand von Schlüsselwörtern.",
+        "icon": "chat",
+        "fields": [
+            ("faq_enabled", "Auto-Antworten aktiv", "toggle", 0),
+            ("faq_entries_json", "Trigger & Antworten (JSON)", "textarea", "[]"),
+        ],
+    },
+
+    # --- SERVER & TOOLS (6) ---
+    {
+        "id": "role_names",
+        "title": "37. Rollennamen-Präfix",
+        "category": "SERVER",
+        "description": "Einheitliches Präfix für benutzerdefinierte Rollennamen festlegen.",
+        "icon": "edit",
+        "fields": [
+            ("role_name_enabled", "Rollennamen-Modul aktiv", "toggle", 1),
+            ("role_prefix", "Rollennamen-Präfix", "text", "「✦」"),
+        ],
+    },
+    {
+        "id": "custom_commands",
+        "title": "38. Custom Commands",
+        "category": "SERVER",
+        "description": "Eigene Slash- oder Prefix-Befehle mit individuellen Texten anlegen.",
+        "icon": "code",
+        "fields": [
+            ("custom_cmds_enabled", "Custom Commands aktiv", "toggle", 1),
+            ("custom_cmds_prefix", "Befehls-Präfix", "text", "!"),
+            ("custom_cmds_json", "Befehle (JSON)", "textarea", "[]"),
+        ],
+    },
+    {
+        "id": "sticky_messages",
+        "title": "39. Sticky Messages",
+        "category": "SERVER",
+        "description": "Hält eine wichtige Info-Nachricht immer ganz unten im Kanal fixiert.",
+        "icon": "pin",
+        "fields": [
+            ("sticky_enabled", "Sticky Messages aktiv", "toggle", 0),
+            ("sticky_channel_id", "Sticky-Kanal", "channel", ""),
+            ("sticky_message", "Fixierte Nachricht", "textarea", "Bitte beachtet die Kanalregeln!"),
+        ],
+    },
+    {
+        "id": "backup",
+        "title": "40. Server-Backup",
+        "category": "SERVER",
+        "description": "Speichert Rollen, Channels und Server-Einstellungen (1 Free / 10 Premium).",
+        "icon": "refresh",
+        "fields": [],
+    },
+    {
+        "id": "welcome_dm",
+        "title": "41. Willkommens-DM",
+        "category": "SERVER",
+        "description": "Sendet neuen Mitgliedern eine private Direktnachricht beim Beitritt.",
+        "icon": "chat",
+        "fields": [
+            ("welcome_dm_enabled", "Willkommens-DM aktiv", "toggle", 0),
+            ("welcome_dm_text", "DM-Nachricht", "textarea", "Willkommen auf {server}, {user}! Viel Spaß bei uns."),
+        ],
+    },
+    {
+        "id": "webhook_manager",
+        "title": "42. Webhook-Manager",
+        "category": "SERVER",
+        "description": "Eigene Webhook-Namen und Avatare für System-Postings konfigurieren.",
+        "icon": "code",
+        "fields": [
+            ("webhook_enabled", "Custom Webhooks aktiv", "toggle", 0),
+            ("webhook_channel_id", "Standard Webhook-Kanal", "channel", ""),
+            ("webhook_display_name", "Webhook-Anzeigename", "text", "Solis System"),
+        ],
+    },
+
+    # --- TEAM-DASHBOARD (10) ---
+    {
+        "id": "team_list",
+        "title": "43. Teamliste (bis 50 Rollen)",
+        "category": "TEAM_DASHBOARD",
+        "description": "Bis zu 50 Team-Rollen eintragen, Titel wählen und optional nur höchste Rolle anzeigen.",
+        "icon": "user",
+        "fields": [
+            ("team_list_title", "Titel der Teamliste", "text", "🛡️ Unser Server-Team"),
+            ("team_list_channel_id", "Ziel-Channel", "channel", ""),
+            ("team_list_highest_only", "Nur höchste Team-Rolle anzeigen", "toggle", 1),
+            ("team_roles", "Team-Rollen IDs / Namen (JSON, max. 50)", "textarea", "[]"),
+        ],
+    },
+    {
+        "id": "team_activity",
+        "title": "44. Aktivitätscheck",
+        "category": "TEAM_DASHBOARD",
+        "description": "Team-Aktivitätscheck mit Zielanzahl an Bestätigungen und Frist starten.",
+        "icon": "target",
+        "fields": [
+            ("activity_channel_id", "Aktivitätscheck-Channel", "channel", ""),
+            ("activity_target_count", "Ziel (Anzahl Bestätigungen)", "number", 10, 1, 100),
+            ("activity_deadline", "Läuft bis (Datum / Uhrzeit)", "text", ""),
+        ],
+    },
+    {
+        "id": "team_feedback",
+        "title": "45. Team-Feedback",
+        "category": "TEAM_DASHBOARD",
+        "description": "Feedback-Panel für Sterne-Bewertungen und Begründungen zu Teammitgliedern.",
+        "icon": "star",
+        "fields": [
+            ("feedback_channel_id", "Feedback-Panel Channel", "channel", ""),
+        ],
+    },
+    {
+        "id": "team_updates",
+        "title": "46. Team-Updates",
+        "category": "TEAM_DASHBOARD",
+        "description": "Beförderungen, Degradierungen und interne Team-Updates veröffentlichen.",
+        "icon": "handshake",
+        "fields": [
+            ("team_updates_channel_id", "Team-Updates Ziel-Channel", "channel", ""),
+            ("team_updates_json", "Verlauf (JSON)", "textarea", "[]"),
+        ],
+    },
+    {
+        "id": "team_applications",
+        "title": "47. Team-Bewerbungen",
+        "category": "TEAM_DASHBOARD",
+        "description": "Bewerbungsphasen steuern, Fragen definieren und Bewerbungen prüfen.",
+        "icon": "palette",
+        "fields": [
+            ("applications_enabled", "Bewerbungsphase geöffnet", "toggle", 1),
+            ("applications_channel_id", "Bewerbungs-Log Channel", "channel", ""),
+            ("applications_review_role_id", "Prüfer-Rolle (Teamleitung)", "role", ""),
+            ("applications_questions", "Bewerbungsfragen", "textarea", "1. Wie alt bist du?\n2. Warum möchtest du ins Team?\n3. Welche Erfahrungen bringst du mit?"),
+        ],
+    },
+    {
+        "id": "team_absences",
+        "title": "48. Abwesenheiten",
+        "category": "TEAM_DASHBOARD",
+        "description": "Urlaub, Prüfungsphasen oder Abmeldungen von Teammitgliedern verwalten.",
+        "icon": "timer",
+        "fields": [
+            ("absences_channel_id", "Abwesenheits-Log Channel", "channel", ""),
+            ("absences_json", "Aktive Abwesenheiten (JSON)", "textarea", "[]"),
+        ],
+    },
+    {
+        "id": "team_warns",
+        "title": "49. Team-Verwarnungen",
+        "category": "TEAM_DASHBOARD",
+        "description": "Interne Team-Verwarnungen und Strikes dokumentieren.",
+        "icon": "warning",
+        "fields": [
+            ("team_warns_channel_id", "Team-Verwarnungen Log Channel", "channel", ""),
+            ("team_warns_json", "Einträge (JSON)", "textarea", "[]"),
+        ],
+    },
+    {
+        "id": "team_complaints",
+        "title": "50. Beschwerdebox",
+        "category": "TEAM_DASHBOARD",
+        "description": "Vertrauliche Beschwerden gegen Teammitglieder direkt an die Teamleitung.",
+        "icon": "lock",
+        "fields": [
+            ("complaints_enabled", "Beschwerdebox aktiv", "toggle", 1),
+            ("complaints_channel_id", "Teamleitung-Log Channel", "channel", ""),
+            ("complaints_lead_role_id", "Teamleitung-Rolle", "role", ""),
+        ],
+    },
+    {
+        "id": "team_shifts",
+        "title": "51. Schichtplan & Dienstzeit",
+        "category": "TEAM_DASHBOARD",
+        "description": "Ein- und Ausstempeln im Support sowie wöchentliche Dienstzeit-Auswertung.",
+        "icon": "timer",
+        "fields": [
+            ("shifts_enabled", "Schichtsystem aktiv", "toggle", 0),
+            ("shifts_log_channel_id", "Dienstzeit-Log Channel", "channel", ""),
+            ("shifts_onduty_role_id", "Im-Dienst Rolle", "role", ""),
+        ],
+    },
+    {
+        "id": "team_todos",
+        "title": "52. Team-Aufgaben (To-Dos)",
+        "category": "TEAM_DASHBOARD",
+        "description": "Aufgabenpakete für Moderatoren, Developer und Builder zuweisen.",
+        "icon": "check",
+        "fields": [
+            ("todos_channel_id", "Aufgaben-Board Channel", "channel", ""),
+            ("todos_json", "Offene Aufgaben (JSON)", "textarea", "[]"),
+        ],
+    },
+]
+
+# ==============================================================================
+# AUTOMATISCHE ABLEITUNG ALLER SCHEMA-LISTEN AUS FIELD_GROUPS (NULL FEHLERPOTENZIAL)
+# ==============================================================================
 DEFAULT_CONFIG = {
     "is_premium": 0,
     "premium_key": "",
-
-    # START
-    "welcome_enabled": 1,
-    "welcome_channel_id": "",
-    "welcome_message": "Willkommen {user} auf {server}! Du bist Mitglied #{memberCount}.",
-
-    "leave_enabled": 1,
-    "leave_channel_id": "",
-    "leave_message": "{user} hat {server} verlassen.",
-
-    "booster_enabled": 1,
-    "booster_channel_id": "",
-    "booster_message": "Vielen Dank an {user} für den Boost auf {server}!",
-
-    # SICHERHEIT
-    "antinuke_enabled": 1,
-    "antinuke_log_channel_id": "",
-    "antinuke_max_actions": 3,
-    "honeypot_enabled": 0,
-    "honeypot_channel_id": "",
-
-    "mod_log_channel_id": "",
-    "auto_dm_mod": 1,
-    "links_enabled": 0,
-    "badwords_enabled": 0,
-    "badwords_list": "beleidigung1, beleidigung2",
-    "spam_enabled": 0,
-    "spam_limit": 5,
-    "spam_window_seconds": 8,
-    "raid_enabled": 0,
-    "raid_join_count": 8,
-    "raid_window_seconds": 30,
-
-    "captcha_enabled": 0,
-    "captcha_channel_id": "",
-    "verification_role_id": "",
-    "autorole_id": "",
-    "verification_message": "Klicke auf den Button unten, um dich zu verifizieren und Zugriff zu erhalten.",
-    "reaction_roles": "[]",
-
-    "audit_logs_enabled": 1,
-    "audit_msg_channel_id": "",
-    "audit_voice_channel_id": "",
-    "audit_server_channel_id": "",
-
-    # COMMUNITY
-    "role_name_enabled": 1,
-    "role_prefix": "「✦」",
-
-    "giveaway_enabled": 1,
-    "giveaway_channel_id": "",
-    "giveaway_required_role_id": "",
-
-    "voucher_enabled": 1,
-    "voucher_channel_id": "",
-    "voucher_scam_check": 1,
-    "vouchers_json": "[]",
-
-    "level_enabled": 1,
-    "level_up_channel_id": "",
-    "text_xp_per_msg": 15,
-    "voice_xp_enabled": 1,
-    "voice_xp_per_minute": 25,
-    "xp_cap_per_hour": 500,
-    "level_excluded_channel_id": "",
-    "voice_role_id": "",
-
-    "poll_channel_id": "",
-    "poll_live_voters": 1,
-
-    "auto_messages_json": "[]",
-
-    "birthday_enabled": 1,
-    "birthday_channel_id": "",
-    "birthday_role_id": "",
-    "birthday_role_name": "🎂 Geburtstagskind",
-    "birthday_message": "Alles Gute zum Geburtstag, {user}! Du hast heute für 24 Stunden deine Geburtstagsrolle erhalten!",
-
-    "temp_voice_enabled": 0,
-    "temp_voice_creator_id": "",
-    "temp_voice_category_id": "",
-    "temp_voice_name_format": "🔊 {user}'s Talk",
-
-    "social_alerts_enabled": 0,
-    "social_alerts_channel_id": "",
-    "social_tiktok_user": "",
-    "social_twitch_user": "",
-    "social_youtube_user": "",
-
-    # SUPPORT
-    "tickets_enabled": 1,
     "ticket_panels_json": "[]",
-    "ticket_category_id": "",
-    "ticket_support_role_id": "",
-    "ticket_max_open": 1,
-    "ticket_ping_team": 1,
-    "ticket_channel_pattern": "ticket-%TICKET_NUMBER%-%USERNAME%",
-    "ticket_show_load": 1,
-    "ticket_welcome_msg": "Hallo %USERNAME%, das Team kümmert sich gleich um dein Anliegen!",
-    "ticket_categories": "Support, Partnerschaft, Bewerbung, Highteam",
-    "ticket_priority_enabled": 1,
-    "ticket_claim_admin_only": 1,
-    "ticket_auto_alert_hours": 12,
-    "ticket_auto_close_hours": 24,
-    "ticket_dm_rating": 1,
-
-    "voice_support_name": "Support-Raum #1",
-    "voice_waiting_channel_id": "",
-    "voice_ping_channel_id": "",
-    "support_ping_role_id": "",
-
-    "support_pings_paused": 0,
-    "support_hours": "Montag – Freitag: 15:00 – 21:00 Uhr\nWochenende: 13:00 – 22:00 Uhr",
-
-    # TEAM
-    "team_list_title": "🛡️ Unser Server-Team",
-    "team_list_channel_id": "",
-    "team_list_highest_only": 1,
-    "team_roles": "[]",
-
-    "activity_channel_id": "",
-    "activity_target_count": 10,
-    "activity_deadline": "",
-
-    "feedback_channel_id": "",
-
-    # SERVER
-    # (Backups laufen über eigene Tabelle server_backups)
-
-    # TEAM-DASHBOARD
-    "team_updates_channel_id": "",
-    "team_updates_json": "[]",
-
-    "applications_enabled": 1,
-    "applications_channel_id": "",
-    "applications_review_role_id": "",
-    "applications_questions": "1. Wie alt bist du?\n2. Warum möchtest du ins Team?\n3. Welche Erfahrungen bringst du mit?",
-
-    "absences_channel_id": "",
-    "absences_json": "[]",
-
-    "team_warns_channel_id": "",
-    "team_warns_json": "[]",
-
     "module_embeds": "{}",
 }
+BOOL_FIELDS = {"is_premium"}
+INT_FIELDS = {}
+CHANNEL_FIELDS = set()
+ROLE_FIELDS = set()
+MODULE_PRIMARY_CHANNEL = {}
+
+for _grp in FIELD_GROUPS:
+    _first_ch = None
+    for _f in _grp["fields"]:
+        _key, _label, _kind, _default = _f[0], _f[1], _f[2], _f[3]
+        DEFAULT_CONFIG[_key] = _default
+        if _kind == "toggle":
+            BOOL_FIELDS.add(_key)
+        elif _kind == "number":
+            _low = _f[4] if len(_f) > 4 else 0
+            _high = _f[5] if len(_f) > 5 else 100000
+            INT_FIELDS[_key] = (_low, _high)
+        elif _kind == "channel":
+            CHANNEL_FIELDS.add(_key)
+            if _first_ch is None:
+                _first_ch = _key
+        elif _kind == "role":
+            ROLE_FIELDS.add(_key)
+    MODULE_PRIMARY_CHANNEL[_grp["id"]] = _first_ch
 
 LEGACY_KEYS = set(DEFAULT_CONFIG) & {
     "mod_log_channel_id", "welcome_channel_id", "leave_channel_id", "welcome_message", "leave_message",
     "links_enabled", "spam_enabled", "spam_limit", "spam_window_seconds",
 }
-
-BOOL_FIELDS = {
-    "is_premium", "welcome_enabled", "leave_enabled", "booster_enabled",
-    "antinuke_enabled", "honeypot_enabled", "auto_dm_mod", "links_enabled",
-    "badwords_enabled", "spam_enabled", "raid_enabled", "captcha_enabled",
-    "audit_logs_enabled", "role_name_enabled", "giveaway_enabled",
-    "voucher_enabled", "voucher_scam_check", "level_enabled", "voice_xp_enabled",
-    "poll_live_voters", "birthday_enabled", "temp_voice_enabled",
-    "social_alerts_enabled", "tickets_enabled", "ticket_ping_team",
-    "ticket_show_load", "ticket_priority_enabled", "ticket_claim_admin_only",
-    "ticket_dm_rating", "support_pings_paused", "team_list_highest_only",
-    "applications_enabled",
-}
-
-INT_FIELDS = {
-    "antinuke_max_actions": (1, 20),
-    "spam_limit": (2, 25),
-    "spam_window_seconds": (1, 120),
-    "raid_join_count": (2, 40),
-    "raid_window_seconds": (5, 300),
-    "text_xp_per_msg": (1, 250),
-    "voice_xp_per_minute": (1, 250),
-    "xp_cap_per_hour": (50, 15000),
-    "ticket_max_open": (0, 15),
-    "ticket_auto_alert_hours": (1, 168),
-    "ticket_auto_close_hours": (1, 336),
-    "activity_target_count": (1, 100),
-}
-
-CHANNEL_FIELDS = {
-    "welcome_channel_id", "leave_channel_id", "booster_channel_id",
-    "antinuke_log_channel_id", "honeypot_channel_id", "mod_log_channel_id",
-    "captcha_channel_id", "audit_msg_channel_id", "audit_voice_channel_id",
-    "audit_server_channel_id", "giveaway_channel_id", "voucher_channel_id",
-    "level_up_channel_id", "level_excluded_channel_id", "poll_channel_id",
-    "birthday_channel_id", "temp_voice_creator_id", "social_alerts_channel_id",
-    "voice_waiting_channel_id", "voice_ping_channel_id", "team_list_channel_id",
-    "activity_channel_id", "feedback_channel_id", "team_updates_channel_id",
-    "applications_channel_id", "absences_channel_id", "team_warns_channel_id",
-}
-
-MODULE_PRIMARY_CHANNEL = {
-    "welcome": "welcome_channel_id",
-    "leave": "leave_channel_id",
-    "boost": "booster_channel_id",
-    "antinuke": "antinuke_log_channel_id",
-    "moderation": "mod_log_channel_id",
-    "verification": "captcha_channel_id",
-    "audit_logs": "audit_msg_channel_id",
-    "role_names": None,
-    "giveaways": "giveaway_channel_id",
-    "vouchers": "voucher_channel_id",
-    "leveling": "level_up_channel_id",
-    "polls": "poll_channel_id",
-    "automessages": None,
-    "birthdays": "birthday_channel_id",
-    "temp_voice": "temp_voice_creator_id",
-    "social_alerts": "social_alerts_channel_id",
-    "tickets": None,
-    "voice_support": "voice_ping_channel_id",
-    "support_times": "voice_ping_channel_id",
-    "team_list": "team_list_channel_id",
-    "team_activity": "activity_channel_id",
-    "team_feedback": "feedback_channel_id",
-    "backup": None,
-    "team_updates": "team_updates_channel_id",
-    "team_applications": "applications_channel_id",
-    "team_absences": "absences_channel_id",
-    "team_warns": "team_warns_channel_id",
-}
-
-FIELD_GROUPS = [
-    # START
-    {
-        "id": "welcome",
-        "title": "Willkommen",
-        "category": "START",
-        "description": "Begrüße neue Mitglieder automatisch mit eigenem Text und Embed.",
-        "icon": "check",
-        "fields": [
-            ("welcome_enabled", "Willkommens-System", "toggle"),
-            ("welcome_channel_id", "Willkommenskanal", "channel"),
-            ("welcome_message", "Willkommensnachricht", "textarea"),
-        ],
-    },
-    {
-        "id": "leave",
-        "title": "Leave",
-        "category": "START",
-        "description": "Verabschiede Mitglieder beim Verlassen des Servers in einem eigenen Kanal.",
-        "icon": "arrow_left",
-        "fields": [
-            ("leave_enabled", "Abschieds-System (Leave)", "toggle"),
-            ("leave_channel_id", "Abschiedskanal", "channel"),
-            ("leave_message", "Abschiedsnachricht", "textarea"),
-        ],
-    },
-    {
-        "id": "boost",
-        "title": "Boost",
-        "category": "START",
-        "description": "Feiere Server-Booster mit eigener Nachricht und Belohnungs-Embed.",
-        "icon": "flame",
-        "fields": [
-            ("booster_enabled", "Booster-Nachrichten", "toggle"),
-            ("booster_channel_id", "Booster-Kanal", "channel"),
-            ("booster_message", "Booster-Nachricht", "textarea"),
-        ],
-    },
-
-    # SICHERHEIT
-    {
-        "id": "antinuke",
-        "title": "Anti-Nuke & Honeypot",
-        "category": "SICHERHEIT",
-        "description": "Schützt vor massenhaften Löschungen sowie Bots durch eine Honeypot-Falle.",
-        "icon": "shield",
-        "fields": [
-            ("antinuke_enabled", "Anti-Nuke Schutz aktiv", "toggle"),
-            ("antinuke_log_channel_id", "Anti-Nuke Alarm-Kanal", "channel"),
-            ("antinuke_max_actions", "Max. Löschungen pro Minute", "number"),
-            ("honeypot_enabled", "Honeypot-Falle (Auto-Ban bei Nachricht)", "toggle"),
-            ("honeypot_channel_id", "Honeypot-Kanal", "channel"),
-        ],
-    },
-    {
-        "id": "moderation",
-        "title": "Automod & Moderation",
-        "category": "SICHERHEIT",
-        "description": "Link-, Wort-, Spam- und Raid-Schutz mit Logging und Auto-DM.",
-        "icon": "ban",
-        "fields": [
-            ("mod_log_channel_id", "Moderationslog-Kanal", "channel"),
-            ("auto_dm_mod", "Auto-DM bei Sanktionen", "toggle"),
-            ("links_enabled", "Link-Filter", "toggle"),
-            ("badwords_enabled", "Wortfilter aktiv", "toggle"),
-            ("badwords_list", "Blockierte Wörter (kommagetrennt)", "text"),
-            ("spam_enabled", "Spam-Filter", "toggle"),
-            ("spam_limit", "Spam-Limit (Nachrichten)", "number"),
-            ("spam_window_seconds", "Spam-Zeitfenster (Sek.)", "number"),
-            ("raid_enabled", "Raid-Erkennung", "toggle"),
-            ("raid_join_count", "Raid-Beitritte", "number"),
-            ("raid_window_seconds", "Raid-Zeitfenster (Sek.)", "number"),
-        ],
-    },
-    {
-        "id": "verification",
-        "title": "Verifizierung & Autoroles",
-        "category": "SICHERHEIT",
-        "description": "Button-/Captcha-Verifizierung, Startrolle und Reaction Roles verwalten.",
-        "icon": "lock",
-        "fields": [
-            ("captcha_enabled", "Verifizierung aktiviert", "toggle"),
-            ("captcha_channel_id", "Verifizierungs-Kanal", "channel"),
-            ("verification_role_id", "Verifizierungsrolle", "role"),
-            ("autorole_id", "Auto-Rolle beim Beitritt", "role"),
-            ("verification_message", "Verifizierungsnachricht", "textarea"),
-            ("reaction_roles", "Reaction Roles (JSON)", "textarea"),
-        ],
-    },
-    {
-        "id": "audit_logs",
-        "title": "Server- & Audit-Logs",
-        "category": "SICHERHEIT",
-        "description": "Protokolliert gelöschte/bearbeitete Nachrichten, Voice-Beitritte und Server-Änderungen.",
-        "icon": "book",
-        "fields": [
-            ("audit_logs_enabled", "Audit-Logs aktiv", "toggle"),
-            ("audit_msg_channel_id", "Nachrichten-Log Kanal", "channel"),
-            ("audit_voice_channel_id", "Voice-Log Kanal", "channel"),
-            ("audit_server_channel_id", "Server- & Rollen-Log Kanal", "channel"),
-        ],
-    },
-
-    # COMMUNITY
-    {
-        "id": "role_names",
-        "title": "Rollennamen",
-        "category": "COMMUNITY",
-        "description": "Einheitliches Präfix für benutzerdefinierte Rollennamen festlegen.",
-        "icon": "edit",
-        "fields": [
-            ("role_name_enabled", "Rollennamen-Modul aktiv", "toggle"),
-            ("role_prefix", "Rollennamen-Präfix", "text"),
-        ],
-    },
-    {
-        "id": "giveaways",
-        "title": "Giveaways",
-        "category": "COMMUNITY",
-        "description": "Gewinnspiele im Zielkanal starten und optionale Pflichtrolle festlegen.",
-        "icon": "gift",
-        "fields": [
-            ("giveaway_enabled", "Giveaway-System aktiv", "toggle"),
-            ("giveaway_channel_id", "Gewinnspiel-Kanal", "channel"),
-            ("giveaway_required_role_id", "Pflichtrolle für Gewinnspiele", "role"),
-        ],
-    },
-    {
-        "id": "vouchers",
-        "title": "Voucher",
-        "category": "COMMUNITY",
-        "description": "Voucher-Codes mit aktivem Scam-Check und eigenem Voucher-Kanal verwalten.",
-        "icon": "dollar",
-        "fields": [
-            ("voucher_enabled", "Voucher-System aktiv", "toggle"),
-            ("voucher_channel_id", "Voucher-Panel-Kanal", "channel"),
-            ("voucher_scam_check", "Voucher Scam-Check aktiv", "toggle"),
-            ("vouchers_json", "Aktive Voucher-Codes (JSON)", "textarea"),
-        ],
-    },
-    {
-        "id": "leveling",
-        "title": "Level-System",
-        "category": "COMMUNITY",
-        "description": "Text- & Voice-XP, Level-Up-Channel, XP-Cap und Rollen-Belohnungen.",
-        "icon": "trophy",
-        "fields": [
-            ("level_enabled", "Level-System aktiviert", "toggle"),
-            ("level_up_channel_id", "Level-Up Ankündigungs-Kanal", "channel"),
-            ("text_xp_per_msg", "Text-XP pro Nachricht", "number"),
-            ("voice_xp_enabled", "Voice-XP aktiviert", "toggle"),
-            ("voice_xp_per_minute", "Voice-XP pro Minute", "number"),
-            ("xp_cap_per_hour", "XP-Cap pro Stunde", "number"),
-            ("level_excluded_channel_id", "Exkludierter Channel (keine XP)", "channel"),
-            ("voice_role_id", "Level-Belohnungsrolle", "role"),
-        ],
-    },
-    {
-        "id": "polls",
-        "title": "Umfragen",
-        "category": "COMMUNITY",
-        "description": "Button-Abstimmungen erstellen und live sehen, wer abgestimmt hat.",
-        "icon": "chat",
-        "fields": [
-            ("poll_channel_id", "Umfragen-Kanal", "channel"),
-            ("poll_live_voters", "Live-Stimmenanzeige (Namen sichtbar)", "toggle"),
-        ],
-    },
-    {
-        "id": "automessages",
-        "title": "Auto-Nachrichten",
-        "category": "COMMUNITY",
-        "description": "Wiederkehrende Nachrichten oder Server-Hinweise speichern und senden.",
-        "icon": "timer",
-        "fields": [
-            ("auto_messages_json", "Gespeicherte Auto-Nachrichten (JSON)", "textarea"),
-        ],
-    },
-    {
-        "id": "birthdays",
-        "title": "Geburtstage",
-        "category": "COMMUNITY",
-        "description": "Automatische Gratulation und temporäre Geburtstagsrolle für 24 Stunden.",
-        "icon": "heart",
-        "fields": [
-            ("birthday_enabled", "Geburtstagssystem aktiv", "toggle"),
-            ("birthday_channel_id", "Geburtstags-Kanal", "channel"),
-            ("birthday_role_id", "Vorhandene Geburtstagsrolle (1 Tag)", "role"),
-            ("birthday_role_name", "Oder neue Rolle erstellen lassen (Name)", "text"),
-            ("birthday_message", "Glückwunsch-Nachricht", "textarea"),
-        ],
-    },
-    {
-        "id": "temp_voice",
-        "title": "Temp-Voice (Join-to-Create)",
-        "category": "COMMUNITY",
-        "description": "Erstellt automatisch private Sprachkanäle, sobald ein Mitglied den Starter-Kanal betritt.",
-        "icon": "twitch",
-        "fields": [
-            ("temp_voice_enabled", "Temp-Voice aktiv", "toggle"),
-            ("temp_voice_creator_id", "Starter-Sprachkanal (Join-to-Create)", "channel"),
-            ("temp_voice_category_id", "Kategorie-ID für neue Talks", "text"),
-            ("temp_voice_name_format", "Kanal-Namensformat", "text"),
-        ],
-    },
-    {
-        "id": "social_alerts",
-        "title": "Social-Alerts",
-        "category": "COMMUNITY",
-        "description": "Automatische Benachrichtigungen bei neuen TikToks, Twitch-Streams oder YouTube-Uploads.",
-        "icon": "tiktok",
-        "fields": [
-            ("social_alerts_enabled", "Social-Alerts aktiv", "toggle"),
-            ("social_alerts_channel_id", "Benachrichtigungs-Kanal", "channel"),
-            ("social_tiktok_user", "TikTok Benutzername", "text"),
-            ("social_twitch_user", "Twitch Kanalname", "text"),
-            ("social_youtube_user", "YouTube Handle (@Name)", "text"),
-        ],
-    },
-
-    # SUPPORT
-    {
-        "id": "tickets",
-        "title": "Tickets",
-        "category": "SUPPORT",
-        "description": "Panels, Kategorien, Auto-Alert/Close, Prioritäten, Claim-Schutz & DM-Bewertung.",
-        "icon": "pin",
-        "fields": [
-            ("tickets_enabled", "Ticketsystem aktiviert", "toggle"),
-            ("ticket_max_open", "Offene Tickets pro Nutzer (0 = unbegrenzt)", "number"),
-            ("ticket_ping_team", "Team markieren beim Öffnen", "toggle"),
-            ("ticket_channel_pattern", "Name des Ticket-Kanals (Platzhalter)", "text"),
-            ("ticket_show_load", "Auslastung im Panel anzeigen", "toggle"),
-            ("ticket_category_id", "Ticket-Kategorie-ID", "text"),
-            ("ticket_support_role_id", "Ticket-Support-Rolle", "role"),
-            ("ticket_categories", "Kategorien (kommagetrennt)", "text"),
-            ("ticket_priority_enabled", "Priorität beim Erstellen (Rot/Gelb/Grün)", "toggle"),
-            ("ticket_claim_admin_only", "Bei Claim: Nur Administration schreibt", "toggle"),
-            ("ticket_auto_alert_hours", "Auto-Alert nach Inaktivität (Std.)", "number"),
-            ("ticket_auto_close_hours", "Auto-Close nach Warnung (Std.)", "number"),
-            ("ticket_dm_rating", "Bewertungsbogen per DM nach Schließen", "toggle"),
-            ("ticket_welcome_msg", "Begrüßungstext im Ticket", "textarea"),
-        ],
-    },
-    {
-        "id": "voice_support",
-        "title": "Voice-Support",
-        "category": "SUPPORT",
-        "description": "Warteraum-Überwachung und automatischer Team-Ping im Support-Textkanal.",
-        "icon": "search",
-        "fields": [
-            ("voice_support_name", "Name des Support-Raums", "text"),
-            ("voice_waiting_channel_id", "Warteraum-Channel", "channel"),
-            ("voice_ping_channel_id", "Ping-Channel", "channel"),
-            ("support_ping_role_id", "Zu pingende Team-Rolle", "role"),
-        ],
-    },
-    {
-        "id": "support_times",
-        "title": "Support-Zeiten",
-        "category": "SUPPORT",
-        "description": "Support-Zeiten als Embed senden und bei aktiver Sperre Support-Pings pausieren.",
-        "icon": "info",
-        "fields": [
-            ("support_pings_paused", "Support-Pings pausieren (keine Pings senden)", "toggle"),
-            ("support_hours", "Support-Zeiten (Embed-Inhalt)", "textarea"),
-        ],
-    },
-
-    # TEAM
-    {
-        "id": "team_list",
-        "title": "Teamliste (bis 50 Rollen)",
-        "category": "TEAM",
-        "description": "Bis zu 50 Team-Rollen eintragen, Titel wählen und optional nur höchste Rolle anzeigen.",
-        "icon": "user",
-        "fields": [
-            ("team_list_title", "Titel der Teamliste", "text"),
-            ("team_list_channel_id", "Ziel-Channel", "channel"),
-            ("team_list_highest_only", "Nur höchste Team-Rolle anzeigen", "toggle"),
-            ("team_roles", "Team-Rollen IDs / Namen (JSON, max. 50)", "textarea"),
-        ],
-    },
-    {
-        "id": "team_activity",
-        "title": "Aktivitätscheck",
-        "category": "TEAM",
-        "description": "Team-Aktivitätscheck mit Zielanzahl an Bestätigungen, Frist und eigenem Embed starten.",
-        "icon": "target",
-        "fields": [
-            ("activity_channel_id", "Aktivitätscheck-Channel", "channel"),
-            ("activity_target_count", "Ziel (Anzahl Bestätigungen)", "number"),
-            ("activity_deadline", "Läuft bis (Datum / Uhrzeit)", "text"),
-        ],
-    },
-    {
-        "id": "team_feedback",
-        "title": "Team-Feedback",
-        "category": "TEAM",
-        "description": "Feedback-Panel für Sterne-Bewertungen und Begründungen zu Teammitgliedern.",
-        "icon": "star",
-        "fields": [
-            ("feedback_channel_id", "Feedback-Panel Channel", "channel"),
-        ],
-    },
-
-    # SERVER
-    {
-        "id": "backup",
-        "title": "Server-Backup",
-        "category": "SERVER",
-        "description": "Speichert Rollen, Channels und Server-Einstellungen (1 Free / 10 Premium) direkt im Dashboard.",
-        "icon": "refresh",
-        "fields": [],
-    },
-
-    # TEAM-DASHBOARD
-    {
-        "id": "team_updates",
-        "title": "Team-Updates",
-        "category": "TEAM_DASHBOARD",
-        "description": "Beförderungen, Degradierungen und interne Team-Updates veröffentlichen.",
-        "icon": "handshake",
-        "fields": [
-            ("team_updates_channel_id", "Team-Updates Ziel-Channel", "channel"),
-        ],
-    },
-    {
-        "id": "team_applications",
-        "title": "Team-Bewerbungen",
-        "category": "TEAM_DASHBOARD",
-        "description": "Bewerbungsphasen steuern, Fragen definieren und Bewerbungen im Team prüfen.",
-        "icon": "palette",
-        "fields": [
-            ("applications_enabled", "Bewerbungsphase geöffnet", "toggle"),
-            ("applications_channel_id", "Bewerbungs-Log Channel", "channel"),
-            ("applications_review_role_id", "Prüfer-Rolle (Teamleitung)", "role"),
-            ("applications_questions", "Bewerbungsfragen", "textarea"),
-        ],
-    },
-    {
-        "id": "team_absences",
-        "title": "Abwesenheiten",
-        "category": "TEAM_DASHBOARD",
-        "description": "Urlaub, Prüfungsphasen oder Abmeldungen von Teammitgliedern übersichtlich verwalten.",
-        "icon": "timer",
-        "fields": [
-            ("absences_channel_id", "Abwesenheits-Log Channel", "channel"),
-        ],
-    },
-    {
-        "id": "team_warns",
-        "title": "Team-Verwarnungen & Beschwerden",
-        "category": "TEAM_DASHBOARD",
-        "description": "Interne Team-Verwarnungen, Strikes und vertrauliche Beschwerden dokumentieren.",
-        "icon": "warning",
-        "fields": [
-            ("team_warns_channel_id", "Team-Verwarnungen Log Channel", "channel"),
-        ],
-    },
-]
 
 MODULE_ICON_MAP = {g["id"]: g["icon"] for g in FIELD_GROUPS}
 
@@ -860,12 +971,11 @@ def parse_payload(payload):
         result[key] = value
     for key, (low, high) in INT_FIELDS.items():
         result[key] = bounded_int(payload.get(key, result[key]), key, low, high)
-    json_keys = {"module_embeds", "auto_messages_json", "ticket_panels_json", "team_updates_json", "absences_json", "team_warns_json"}
     for key, default in DEFAULT_CONFIG.items():
         if key in BOOL_FIELDS or key in INT_FIELDS:
             continue
         value = payload.get(key, default)
-        max_len = 40000 if key in json_keys else 3000
+        max_len = 50000 if key.endswith("_json") or key == "module_embeds" else 3000
         result[key] = json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list)) else str(value or "")[:max_len]
     return result
 
@@ -932,12 +1042,17 @@ def index():
         username=session.get("username", ""),
         field_groups=FIELD_GROUPS,
         field_groups_json=json.dumps(FIELD_GROUPS),
+        bool_fields_json=json.dumps(sorted(BOOL_FIELDS)),
+        int_fields_json=json.dumps(sorted(INT_FIELDS.keys())),
+        channel_fields_json=json.dumps(sorted(CHANNEL_FIELDS)),
+        role_fields_json=json.dumps(sorted(ROLE_FIELDS)),
+        primary_channels_json=json.dumps(MODULE_PRIMARY_CHANNEL),
     )
 
 
 @app.route("/health")
 def health_check():
-    return jsonify({"ok": True})
+    return jsonify({"ok": True, "modules": len(FIELD_GROUPS)})
 
 
 @app.route("/api/auth-status")
@@ -1336,7 +1451,7 @@ def send_guild_embed(guild_id):
 
 
 DASHBOARD_HTML = """<!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090a0f"><title>Solis | All-in-One Dashboard</title>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090a0f"><title>Solis | 52-Module All-in-One Dashboard</title>
 <style>
 :root{
   color-scheme:dark;
@@ -1375,7 +1490,7 @@ a{color:inherit;text-decoration:none}
   background:linear-gradient(180deg,rgba(9,10,15,.35) 0%,rgba(9,10,15,.82) 100%);
 }
 
-.layout{position:relative;z-index:1;display:grid;grid-template-columns:278px minmax(0,1fr);min-height:100vh}
+.layout{position:relative;z-index:1;display:grid;grid-template-columns:286px minmax(0,1fr);min-height:100vh}
 
 /* BEVEL / GLASS TILE ICONS */
 .role-svg-badge{
@@ -1447,10 +1562,10 @@ a{color:inherit;text-decoration:none}
 
 .nav-section-title{margin:13px 10px 5px;color:#9ca3af;text-transform:uppercase;letter-spacing:1.1px;font-size:10px;font-weight:800}
 .nav{display:grid;gap:3px}
-.nav-btn{width:100%;display:flex;align-items:center;gap:10px;padding:7px 10px;border:0;border-radius:10px;background:transparent;color:#d1d5db;cursor:pointer;text-align:left;font-size:12.5px;font-weight:600;transition:.14s}
+.nav-btn{width:100%;display:flex;align-items:center;gap:10px;padding:7px 10px;border:0;border-radius:10px;background:transparent;color:#d1d5db;cursor:pointer;text-align:left;font-size:12px;font-weight:600;transition:.14s}
 .nav-btn:hover{background:rgba(245,158,11,.09);color:#fff}
 .nav-btn.active{background:linear-gradient(90deg,rgba(245,158,11,.20),rgba(217,119,6,.06));color:#fff;box-shadow:inset 2px 0 0 var(--accent)}
-.nav-badge{margin-left:auto;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+.nav-badge{margin-left:auto;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);flex-shrink:0}
 
 .sidebar-spacer{flex:1;min-height:16px}
 .sidebar-footer{border-top:1px solid var(--line);padding-top:12px;margin-top:8px;display:grid;gap:6px}
@@ -1556,7 +1671,7 @@ a{color:inherit;text-decoration:none}
 .progress-track{height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin:14px 0 18px}
 .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:999px;transition:width .35s ease}
 
-.cat-status-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cat-status-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .cat-pill{
   padding:11px 14px;border:1px solid var(--line);border-radius:11px;
   background:rgba(13,15,21,.82);
@@ -1703,7 +1818,7 @@ a{color:inherit;text-decoration:none}
 .toast{position:fixed;right:22px;bottom:22px;max-width:min(360px,calc(100vw - 32px));padding:12px 16px;border:1px solid var(--line-strong);border-radius:12px;background:rgba(21,24,33,.97);backdrop-filter:blur(16px);color:#f4f4f6;font-size:12px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.6);opacity:0;transform:translateY(8px);transition:.2s;z-index:80}
 .toast.show{opacity:1;transform:translateY(0)}
 
-@media(max-width:1120px){.kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.embed-grid{grid-template-columns:1fr}}
+@media(max-width:1120px){.kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.embed-grid{grid-template-columns:1fr}.cat-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:780px){.layout{grid-template-columns:1fr}.sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.main{padding:0 18px 34px}.fields,.guild-grid,.cat-status-grid,.quick-grid{grid-template-columns:1fr 1fr}.hero-banner{flex-direction:column}}
 </style></head>
 <body>
@@ -1715,7 +1830,7 @@ a{color:inherit;text-decoration:none}
     <h3>Willkommen bei Solis — AGB &amp; Datenschutz</h3>
     <p style="margin:0;color:var(--muted);font-size:13px">Bitte bestätige vor der Nutzung des Solis Dashboards unsere Nutzungsbedingungen und Datenschutzrichtlinien.</p>
     <div class="legal-scroll">
-      <strong>1. Geltungsbereich:</strong> Solis bietet Verwaltungs-, Sicherheits-, Ticket-, Team- und Backup-Funktionen für Discord-Server.<br><br>
+      <strong>1. Geltungsbereich:</strong> Solis bietet 52 Verwaltungs-, Sicherheits-, Community-, Ticket-, Team- und Backup-Module für Discord-Server.<br><br>
       <strong>2. Datenschutz (DSGVO):</strong> Gespeichert werden ausschließlich für den Bot-Betrieb erforderliche Server-, Kanal-, Rollen- und Nutzer-IDs.<br><br>
       <strong>3. Backups &amp; Fair-Use:</strong> Server-Backups dürfen ausschließlich zur Wiederherstellung eigener Discord-Server verwendet werden.
     </div>
@@ -1759,8 +1874,8 @@ a{color:inherit;text-decoration:none}
     </a>
 
     <div class="mode-switch" id="dashboard-mode-switch" hidden>
-      <button type="button" class="mode-switch-btn active" data-dash-mode="server">Server-Dash</button>
-      <button type="button" class="mode-switch-btn" data-dash-mode="team">Team-Dash</button>
+      <button type="button" class="mode-switch-btn active" data-dash-mode="server">Server (42)</button>
+      <button type="button" class="mode-switch-btn" data-dash-mode="team">Team (10)</button>
     </div>
 
     <div class="server-control" id="server-control">
@@ -1773,7 +1888,7 @@ a{color:inherit;text-decoration:none}
     </div>
 
     <div class="sidebar-search" id="sidebar-search-wrap" hidden>
-      <input type="search" id="module-search" placeholder="Modul suchen…">
+      <input type="search" id="module-search" placeholder="Alle 52 Module durchsuchen…">
     </div>
 
     <div id="global-nav-section">
@@ -1802,7 +1917,7 @@ a{color:inherit;text-decoration:none}
         <div class="profile-avatar">{% if logged_in %}{{ username[:1]|upper }}{% else %}S{% endif %}</div>
         <div class="profile-info">
           <div class="profile-name">{% if logged_in %}{{ username }}{% else %}<a href="{{ url_for('login') }}">Mit Discord anmelden</a>{% endif %}</div>
-          <div class="profile-sub">Solis Control Center</div>
+          <div class="profile-sub">52 Module · Control Center</div>
         </div>
       </div>
     </div>
@@ -1821,7 +1936,7 @@ a{color:inherit;text-decoration:none}
       <div class="hero-banner">
         <div class="hero-title-wrap">
           <h1 class="hero-title" id="hero-title">Willkommen bei Solis!</h1>
-          <p class="hero-sub" id="hero-sub">Dein All-in-One Discord Bot &amp; Dashboard</p>
+          <p class="hero-sub" id="hero-sub">Dein All-in-One Discord Bot &amp; Dashboard mit 52 Modulen</p>
         </div>
         <div class="hero-right">
           <span class="server-pill-badge"><span class="dot"></span><span id="hero-connection-label">Server verbunden</span></span>
@@ -1836,7 +1951,7 @@ a{color:inherit;text-decoration:none}
         <div class="panel-head">
           <div>
             <h2 class="panel-title">Deine Server</h2>
-            <p class="panel-desc">Wähle einen Discord-Server aus, um alle 26 Module zu verwalten.</p>
+            <p class="panel-desc">Wähle einen Discord-Server aus, um alle {{ field_groups|length }} Module zu verwalten.</p>
           </div>
           <span class="pill-tag" id="guild-count-label"></span>
         </div>
@@ -1926,7 +2041,7 @@ a{color:inherit;text-decoration:none}
         <div class="panel">
           <div class="panel-head">
             <div>
-              <h2 class="panel-title">Modul-Fortschritt nach Kategorie</h2>
+              <h2 class="panel-title">Modul-Fortschritt nach Kategorie (52 Module)</h2>
               <p class="panel-desc" id="module-status-summary">0 von {{ field_groups|length }} Modulen aktiv eingerichtet</p>
             </div>
             <button class="button secondary" type="button" id="overview-manage-btn">Module öffnen</button>
@@ -2011,7 +2126,7 @@ a{color:inherit;text-decoration:none}
                 <span>Geburtstagsrolle direkt auf dem Discord-Server erstellen</span>
                 <button type="button" class="button sm" id="create-bday-role-btn">Rolle auf Server erstellen</button>
               </div>
-              <p style="margin:0;font-size:12px;color:var(--muted)">Erstellt automatisch die Rolle aus dem Feld „Oder neue Rolle erstellen lassen“ direkt auf deinem Discord-Server und verknüpft sie.</p>
+              <p style="margin:0;font-size:12px;color:var(--muted)">Erstellt automatisch die Rolle aus dem Feld „Neue Rolle erstellen (Name)“ direkt auf deinem Discord-Server und verknüpft sie.</p>
             </div>
             {% endif %}
 
@@ -2071,14 +2186,14 @@ a{color:inherit;text-decoration:none}
             {% if group['id'] == 'team_warns' %}
             <div class="sub-helper-box">
               <div class="sub-helper-title">
-                <span>Team-Verwarnung / Beschwerde dokumentieren</span>
+                <span>Team-Verwarnung / Strike dokumentieren</span>
               </div>
               <div style="display:grid;grid-template-columns:160px 1fr;gap:8px;margin-bottom:8px">
                 <select id="tw-level" style="min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--input);color:var(--text);padding:0 10px">
                   <option value="Hinweis">Hinweis</option>
                   <option value="1. Verwarnung">1. Verwarnung</option>
                   <option value="2. Verwarnung">2. Verwarnung</option>
-                  <option value="Beschwerde">Beschwerde</option>
+                  <option value="Strike">Strike</option>
                 </select>
                 <input type="text" id="tw-member" placeholder="@Teammitglied" style="min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--input);color:var(--text);padding:0 11px">
               </div>
@@ -2091,7 +2206,10 @@ a{color:inherit;text-decoration:none}
             {% endif %}
 
             <div class="fields">
-              {% for key,label,kind in group['fields'] %}
+              {% for f in group['fields'] %}
+              {% set key = f[0] %}
+              {% set label = f[1] %}
+              {% set kind = f[2] %}
               <div class="field {% if kind == 'textarea' %}full{% endif %}">
                 <label for="{{ key }}">{{ label }}</label>
                 {% if kind == 'channel' %}
@@ -2245,9 +2363,11 @@ a{color:inherit;text-decoration:none}
 <script>
 const FIELD_GROUPS={{ field_groups_json|safe }};
 const CURRENT_USER={{ (username if logged_in else "Gast")|tojson }};
-const DEFAULT_CHANNEL_FIELDS=['welcome_channel_id','leave_channel_id','booster_channel_id','antinuke_log_channel_id','honeypot_channel_id','mod_log_channel_id','captcha_channel_id','audit_msg_channel_id','audit_voice_channel_id','audit_server_channel_id','giveaway_channel_id','voucher_channel_id','level_up_channel_id','level_excluded_channel_id','poll_channel_id','birthday_channel_id','temp_voice_creator_id','social_alerts_channel_id','voice_waiting_channel_id','voice_ping_channel_id','team_list_channel_id','activity_channel_id','feedback_channel_id','team_updates_channel_id','applications_channel_id','absences_channel_id','team_warns_channel_id'];
-const DEFAULT_ROLE_FIELDS=['verification_role_id','autorole_id','giveaway_required_role_id','voice_role_id','birthday_role_id','ticket_support_role_id','support_ping_role_id','applications_review_role_id'];
-const MODULE_PRIMARY_CHANNEL={welcome:'welcome_channel_id',leave:'leave_channel_id',boost:'booster_channel_id',antinuke:'antinuke_log_channel_id',moderation:'mod_log_channel_id',verification:'captcha_channel_id',audit_logs:'audit_msg_channel_id',role_names:null,giveaways:'giveaway_channel_id',vouchers:'voucher_channel_id',leveling:'level_up_channel_id',polls:'poll_channel_id',automessages:null,birthdays:'birthday_channel_id',temp_voice:'temp_voice_creator_id',social_alerts:'social_alerts_channel_id',tickets:null,voice_support:'voice_ping_channel_id',support_times:'voice_ping_channel_id',team_list:'team_list_channel_id',team_activity:'activity_channel_id',team_feedback:'feedback_channel_id',backup:null,team_updates:'team_updates_channel_id',team_applications:'applications_channel_id',team_absences:'absences_channel_id',team_warns:'team_warns_channel_id'};
+const BOOL_KEYS={{ bool_fields_json|safe }};
+const INT_KEYS={{ int_fields_json|safe }};
+const DEFAULT_CHANNEL_FIELDS={{ channel_fields_json|safe }};
+const DEFAULT_ROLE_FIELDS={{ role_fields_json|safe }};
+const MODULE_PRIMARY_CHANNEL={{ primary_channels_json|safe }};
 
 const TILE_COLOR_CLASSES={
   check:'tile-green',
@@ -2396,7 +2516,7 @@ document.querySelectorAll('.mode-switch-btn').forEach(btn=>{
     dashboardMode=btn.dataset.dashMode;
     document.querySelectorAll('.mode-switch-btn').forEach(b=>b.classList.toggle('active',b===btn));
     if(dashboardMode==='team'){
-      switchSubView('module','team_updates');
+      switchSubView('module','team_list');
     }else{
       switchSubView('overview');
     }
@@ -2550,6 +2670,8 @@ function renderTeamUpdatesList(){
     row.querySelector('button').addEventListener('click',()=>{
       updates.splice(idx,1);
       currentSettings.team_updates_json=JSON.stringify(updates);
+      const ta=document.getElementById('team_updates_json');
+      if(ta)ta.value=currentSettings.team_updates_json;
       renderTeamUpdatesList();
     });
     box.append(row);
@@ -2566,6 +2688,8 @@ if(postTuBtn){
     try{updates=JSON.parse(currentSettings.team_updates_json||'[]')}catch{}
     updates.unshift({type,member,text,date:new Date().toLocaleDateString('de-DE')});
     currentSettings.team_updates_json=JSON.stringify(updates);
+    const ta=document.getElementById('team_updates_json');
+    if(ta)ta.value=currentSettings.team_updates_json;
     document.getElementById('tu-member').value='';
     document.getElementById('tu-text').value='';
     renderTeamUpdatesList();
@@ -2586,6 +2710,8 @@ function renderTeamAbsencesList(){
     row.querySelector('button').addEventListener('click',()=>{
       items.splice(idx,1);
       currentSettings.absences_json=JSON.stringify(items);
+      const ta=document.getElementById('absences_json');
+      if(ta)ta.value=currentSettings.absences_json;
       renderTeamAbsencesList();
     });
     box.append(row);
@@ -2602,6 +2728,8 @@ if(addAbsBtn){
     try{items=JSON.parse(currentSettings.absences_json||'[]')}catch{}
     items.unshift({member,until,reason});
     currentSettings.absences_json=JSON.stringify(items);
+    const ta=document.getElementById('absences_json');
+    if(ta)ta.value=currentSettings.absences_json;
     document.getElementById('abs-member').value='';
     document.getElementById('abs-until').value='';
     document.getElementById('abs-reason').value='';
@@ -2623,6 +2751,8 @@ function renderTeamWarnsList(){
     row.querySelector('button').addEventListener('click',()=>{
       items.splice(idx,1);
       currentSettings.team_warns_json=JSON.stringify(items);
+      const ta=document.getElementById('team_warns_json');
+      if(ta)ta.value=currentSettings.team_warns_json;
       renderTeamWarnsList();
     });
     box.append(row);
@@ -2639,6 +2769,8 @@ if(addTwBtn){
     try{items=JSON.parse(currentSettings.team_warns_json||'[]')}catch{}
     items.unshift({level,member,reason,date:new Date().toLocaleDateString('de-DE')});
     currentSettings.team_warns_json=JSON.stringify(items);
+    const ta=document.getElementById('team_warns_json');
+    if(ta)ta.value=currentSettings.team_warns_json;
     document.getElementById('tw-member').value='';
     document.getElementById('tw-reason').value='';
     renderTeamWarnsList();
@@ -3009,7 +3141,8 @@ function applyModuleEmbeds(raw){
 
 function isModuleConfigured(group,settings){
   if(group.id==='backup')return true;
-  return group.fields.some(([key,,kind])=>{
+  return group.fields.some(f=>{
+    const key=f[0],kind=f[2];
     const val=settings[key];
     if(kind==='toggle')return Number(val)===1;
     if(kind==='channel'||kind==='role'||kind==='text')return Boolean(val&&String(val).trim());
@@ -3021,16 +3154,16 @@ function renderSidebarModules(filterText=''){
   const container=document.getElementById('dynamic-module-nav');
   container.replaceChildren();
   const q=filterText.trim().toLowerCase();
-  const allowedCategories=dashboardMode==='team'
-    ? ['TEAM_DASHBOARD']
-    : ['START','SICHERHEIT','COMMUNITY','SUPPORT','TEAM','SERVER'];
+  const allowedCategories=q
+    ? ['START','SICHERHEIT','COMMUNITY','SOCIAL','SUPPORT','SERVER','TEAM_DASHBOARD']
+    : (dashboardMode==='team' ? ['TEAM_DASHBOARD'] : ['START','SICHERHEIT','COMMUNITY','SOCIAL','SUPPORT','SERVER']);
 
   for(const cat of allowedCategories){
-    const groups=FIELD_GROUPS.filter(g=>(g.category||'MODULE')===cat && (!q || g.title.toLowerCase().includes(q)));
+    const groups=FIELD_GROUPS.filter(g=>(g.category||'MODULE')===cat && (!q || g.title.toLowerCase().includes(q) || g.description.toLowerCase().includes(q)));
     if(!groups.length)continue;
     const title=document.createElement('div');
     title.className='nav-section-title';
-    title.textContent=cat==='TEAM_DASHBOARD'?'TEAM-DASHBOARD':cat;
+    title.textContent=cat==='TEAM_DASHBOARD'?'TEAM-DASHBOARD (10)':`${cat} (${groups.length})`;
     container.append(title);
 
     const nav=document.createElement('nav');
@@ -3107,11 +3240,11 @@ function switchSubView(view,moduleId=null){
 
   if(view==='servers'){
     document.getElementById('hero-title').textContent='Willkommen bei Solis!';
-    document.getElementById('hero-sub').textContent=`Dein All-in-One Discord Bot & Dashboard · ${guilds.length} Server verfügbar`;
+    document.getElementById('hero-sub').textContent=`Dein All-in-One Discord Bot & Dashboard mit ${FIELD_GROUPS.length} Modulen · ${guilds.length} Server verfügbar`;
     document.getElementById('breadcrumb-title').textContent='Serverauswahl';
   } else if(view==='overview' && selectedGuild){
     document.getElementById('hero-title').textContent='Willkommen bei Solis!';
-    document.getElementById('hero-sub').textContent=`${selectedGuild.name} · Alle 26 Module & Team-Workspace`;
+    document.getElementById('hero-sub').textContent=`${selectedGuild.name} · Alle ${FIELD_GROUPS.length} Module & Team-Workspace`;
     document.getElementById('breadcrumb-title').textContent='Übersicht';
   } else if(view==='setup' && selectedGuild){
     document.getElementById('hero-title').textContent='Setup & Systemstatus';
@@ -3227,7 +3360,7 @@ async function loadGuilds(){
     const data=await api('/api/guilds');
     guilds=data.guilds||[];
     renderGuildChoices();
-    if(activeSubView==='servers')document.getElementById('hero-sub').textContent=`Dein All-in-One Discord Bot & Dashboard · ${guilds.length} Server verfügbar`;
+    if(activeSubView==='servers')document.getElementById('hero-sub').textContent=`Dein All-in-One Discord Bot & Dashboard mit ${FIELD_GROUPS.length} Modulen · ${guilds.length} Server verfügbar`;
     document.getElementById('guild-message').textContent=guilds.length?'Klicke auf einen Server, um das Dashboard zu öffnen.':'Keine Server gefunden.';
   }catch(e){
     document.getElementById('guild-message').textContent='Server konnten nicht geladen werden: '+e.message;
@@ -3320,10 +3453,8 @@ async function persistCurrentSettings(successToastMsg='Einstellungen gespeichert
   if(!selectedGuild)return;
   const formPayload=Object.fromEntries(new FormData(document.getElementById('guild-settings')).entries());
   const merged={...currentSettings,...formPayload};
-  const boolKeys=['is_premium','welcome_enabled','leave_enabled','booster_enabled','antinuke_enabled','honeypot_enabled','auto_dm_mod','links_enabled','badwords_enabled','spam_enabled','raid_enabled','captcha_enabled','audit_logs_enabled','role_name_enabled','giveaway_enabled','voucher_enabled','voucher_scam_check','level_enabled','voice_xp_enabled','poll_live_voters','birthday_enabled','temp_voice_enabled','social_alerts_enabled','tickets_enabled','ticket_ping_team','ticket_show_load','ticket_priority_enabled','ticket_claim_admin_only','ticket_dm_rating','support_pings_paused','team_list_highest_only','applications_enabled'];
-  const intKeys=['antinuke_max_actions','spam_limit','spam_window_seconds','raid_join_count','raid_window_seconds','text_xp_per_msg','voice_xp_per_minute','xp_cap_per_hour','ticket_max_open','ticket_auto_alert_hours','ticket_auto_close_hours','activity_target_count'];
-  for(const k of boolKeys)merged[k]=Number(merged[k]||0);
-  for(const k of intKeys)merged[k]=Number(merged[k]||0);
+  for(const k of BOOL_KEYS)merged[k]=Number(merged[k]||0);
+  for(const k of INT_KEYS)merged[k]=Number(merged[k]||0);
   merged.module_embeds=collectModuleEmbeds();
 
   const res=await api(`/api/guilds/${encodeURIComponent(selectedGuild.id)}/settings`,{
