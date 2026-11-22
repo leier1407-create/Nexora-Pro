@@ -1212,21 +1212,29 @@ def guild_backups(guild_id):
         payload = request.get_json(silent=True) or {}
         backup_name = str(payload.get("name") or "Manuelles Server-Backup").strip()[:80]
 
-        guild_info = discord_bot_get(f"/guilds/{guild_id}") or {}
-        channels = discord_bot_get(f"/guilds/{guild_id}/channels") or []
-        roles = discord_bot_get(f"/guilds/{guild_id}/roles") or []
+        guild_info, _ = discord_bot_request("GET", f"/guilds/{guild_id}")
+        channels, c_err = discord_bot_request("GET", f"/guilds/{guild_id}/channels")
+        roles, _ = discord_bot_request("GET", f"/guilds/{guild_id}/roles")
+
+        if c_err or not isinstance(channels, list):
+            return no_cache_json({
+                "error": f"Kanäle konnten nicht von Discord geladen werden ({c_err or 'keine Daten'}). Prüfe DISCORD_TOKEN und ob der Bot auf dem Server ist."
+            }, 502)
+
+        guild_dict = guild_info if isinstance(guild_info, dict) else {}
+        roles_list = roles if isinstance(roles, list) else []
 
         snapshot = {
             "guild": {
-                "name": guild_info.get("name"),
-                "verification_level": guild_info.get("verification_level"),
-                "default_message_notifications": guild_info.get("default_message_notifications"),
-                "explicit_content_filter": guild_info.get("explicit_content_filter"),
+                "name": guild_dict.get("name"),
+                "verification_level": guild_dict.get("verification_level"),
+                "default_message_notifications": guild_dict.get("default_message_notifications"),
+                "explicit_content_filter": guild_dict.get("explicit_content_filter"),
             },
-            "roles": roles if isinstance(roles, list) else [],
-            "channels": channels if isinstance(channels, list) else [],
+            "roles": roles_list,
+            "channels": channels,
         }
-        summary = f"{len(snapshot['roles'])} Rollen · {len(snapshot['channels'])} Kanäle · Server-Einstellungen"
+        summary = f"{len(roles_list)} Rollen · {len(channels)} Kanäle · Server-Einstellungen"
 
         with get_db_connection() as conn:
             conn.execute(
@@ -1237,21 +1245,37 @@ def guild_backups(guild_id):
 
     with get_db_connection() as conn:
         rows = conn.execute(
-            "SELECT id, backup_name, summary_text, created_at FROM server_backups WHERE guild_id=? ORDER BY created_at DESC",
+            "SELECT id, backup_name, snapshot_json, summary_text, created_at FROM server_backups WHERE guild_id=? ORDER BY created_at DESC",
             (guild_id,),
         ).fetchall()
 
+    result_backups = []
+    for r in rows:
+        try:
+            snap = json.loads(r["snapshot_json"] or "{}")
+        except (TypeError, ValueError):
+            snap = {}
+        raw_ch = snap.get("channels") if isinstance(snap.get("channels"), list) else []
+        clean_ch = [
+            {
+                "id": str(c.get("id", "")),
+                "name": str(c.get("name", "unbenannt")),
+                "type": int(c.get("type", 0)),
+                "parent_id": str(c.get("parent_id") or ""),
+            }
+            for c in raw_ch if isinstance(c, dict)
+        ]
+        result_backups.append({
+            "id": r["id"],
+            "name": r["backup_name"],
+            "summary": r["summary_text"],
+            "channels": clean_ch,
+            "created_at": r["created_at"],
+        })
+
     return no_cache_json({
         "max_backups": max_backups,
-        "backups": [
-            {
-                "id": r["id"],
-                "name": r["backup_name"],
-                "summary": r["summary_text"],
-                "created_at": r["created_at"],
-            }
-            for r in rows
-        ],
+        "backups": result_backups,
     })
 
 
@@ -1275,14 +1299,66 @@ def restore_guild_backup(guild_id, backup_id):
     if not row:
         return no_cache_json({"error": "Backup nicht gefunden."}, 404)
 
-    snapshot = json.loads(row["snapshot_json"])
+    snapshot = json.loads(row["snapshot_json"] or "{}")
     guild_settings = snapshot.get("guild") or {}
     if guild_settings.get("name"):
         discord_bot_request("PATCH", f"/guilds/{guild_id}", {"name": guild_settings["name"]})
 
+    live_channels, _ = discord_bot_request("GET", f"/guilds/{guild_id}/channels")
+    existing_by_type_name = {
+        (int(c.get("type", 0)), str(c.get("name", "")).lower())
+        for c in (live_channels or []) if isinstance(c, dict)
+    }
+
+    saved_channels = snapshot.get("channels") or []
+    categories = [c for c in saved_channels if isinstance(c, dict) and int(c.get("type", 0)) == 4]
+    non_categories = [c for c in saved_channels if isinstance(c, dict) and int(c.get("type", 0)) != 4]
+
+    old_to_new_cat = {}
+    created_channels = 0
+
+    for cat in sorted(categories, key=lambda x: int(x.get("position", 0))):
+        cname = str(cat.get("name") or "").strip()
+        if not cname:
+            continue
+        if (4, cname.lower()) in existing_by_type_name:
+            continue
+        created, err = discord_bot_request("POST", f"/guilds/{guild_id}/channels", {
+            "name": cname[:100],
+            "type": 4,
+            "position": int(cat.get("position", 0)),
+        })
+        if not err and isinstance(created, dict) and created.get("id"):
+            old_to_new_cat[str(cat.get("id"))] = str(created["id"])
+            created_channels += 1
+
+    for ch in sorted(non_categories, key=lambda x: int(x.get("position", 0))):
+        ctype = int(ch.get("type", 0))
+        if ctype not in (0, 2, 5):
+            continue
+        cname = str(ch.get("name") or "").strip()
+        if not cname:
+            continue
+        if (ctype, cname.lower()) in existing_by_type_name:
+            continue
+        payload_ch = {
+            "name": cname[:100],
+            "type": ctype,
+            "position": int(ch.get("position", 0)),
+        }
+        old_parent = str(ch.get("parent_id") or "")
+        if old_parent and old_parent in old_to_new_cat:
+            payload_ch["parent_id"] = old_to_new_cat[old_parent]
+        if ctype == 0 and ch.get("topic"):
+            payload_ch["topic"] = str(ch["topic"])[:1024]
+        _, err = discord_bot_request("POST", f"/guilds/{guild_id}/channels", payload_ch)
+        if not err:
+            created_channels += 1
+
     return no_cache_json({
         "ok": True,
-        "message": f"Wiederherstellung für „{row['backup_name']}“ gestartet ({len(snapshot.get('roles', []))} Rollen & {len(snapshot.get('channels', []))} Kanäle).",
+        "created_channels": created_channels,
+        "message": f"Restore für „{row['backup_name']}“ abgeschlossen: {created_channels} fehlende Kanal/Kategorie neu angelegt.",
     })
 
 
@@ -1731,6 +1807,7 @@ a{color:inherit;text-decoration:none}
 .ph-chip{padding:4px 9px;border:1px solid var(--line-strong);border-radius:6px;background:rgba(124,58,237,.22);color:#ede9fe;font-size:11px;font-family:monospace;cursor:pointer}
 .ph-chip:hover{background:var(--accent);color:#fff}
 .item-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:rgba(124,58,237,.05);margin-top:8px;font-size:12.5px}
+.backup-ch-pill{display:inline-block;margin:2px 4px 2px 0;padding:2px 7px;border-radius:6px;background:rgba(124,58,237,.16);border:1px solid rgba(167,139,250,.25);font-size:11px;color:#ede9fe}
 
 .ch-picker,.role-picker{position:relative}
 .ch-trigger,.role-trigger{
@@ -2588,6 +2665,12 @@ if(createBdayBtn){
   });
 }
 
+function channelTypeBadge(type){
+  if(type===4)return '📁';
+  if(type===2)return '🔊';
+  return '#';
+}
+
 async function loadServerBackups(){
   if(!selectedGuild)return;
   const listEl=document.getElementById('server-backups-list');
@@ -2605,14 +2688,21 @@ async function loadServerBackups(){
     }
     for(const b of items){
       const dt=new Date(b.created_at*1000).toLocaleString('de-DE');
+      const chList=Array.isArray(b.channels)?b.channels:[];
+      const chPreview=chList.length
+        ? chList.map(c=>`<span class="backup-ch-pill">${channelTypeBadge(c.type)} ${c.name}</span>`).join('')
+        : '<span style="color:var(--muted);font-size:11px">Keine Kanäle im Snapshot (Bot-Token / Server-Zugriff prüfen)</span>';
+
       const row=document.createElement('div');
       row.className='item-row';
+      row.style.alignItems='flex-start';
       row.innerHTML=`
-        <div>
+        <div style="flex:1;min-width:0">
           <strong>${b.name}</strong> <span style="color:var(--muted);font-size:11px">(${dt})</span><br>
           <span style="color:var(--accent-bright);font-size:11.5px">${b.summary}</span>
+          <div style="margin-top:6px;max-height:96px;overflow-y:auto">${chPreview}</div>
         </div>
-        <div style="display:flex;gap:6px">
+        <div style="display:flex;gap:6px;flex-shrink:0">
           <button type="button" class="button secondary sm restore-bkp">Wiederherstellen</button>
           <button type="button" class="button danger sm del-bkp">Löschen</button>
         </div>
@@ -2620,6 +2710,7 @@ async function loadServerBackups(){
       row.querySelector('.restore-bkp').addEventListener('click',async()=>{
         try{
           const r=await api(`/api/guilds/${encodeURIComponent(selectedGuild.id)}/backups/${b.id}/restore`,{method:'POST'});
+          await refreshChannelsAndRoles(selectedGuild.id,true);
           toast(r.message||'Wiederherstellung gestartet.');
         }catch(e){toast(e.message)}
       });
@@ -2647,8 +2738,8 @@ if(createBkpBtn){
         method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})
       });
       document.getElementById('new-backup-name').value='';
-      await loadServerBackups();
-      toast('Server-Backup erfolgreich erstellt!');
+      await Promise.all([loadServerBackups(),refreshChannelsAndRoles(selectedGuild.id,true)]);
+      toast('Server-Backup & Kanäle erfolgreich synchronisiert!');
     }catch(e){
       toast(e.message);
     }finally{
@@ -2928,7 +3019,7 @@ function renderRoleDropdownList(picker,query=''){
   const clearBtn=document.createElement('button');
   clearBtn.type='button';
   clearBtn.className='role-option ch-clear';
-  clearBtn.innerHTML='<span class="role-option-left"><span class="ch-option-hash">✕</span><span>Keine Rolle festgelegt</span></span>';
+  clearBtn.innerHTML='<span class="role-option-left"><span class="role-option-hash">✕</span><span>Keine Rolle festgelegt</span></span>';
   clearBtn.addEventListener('click',()=>{setRolePickerValue(picker,'');closePickers()});
   list.append(clearBtn);
 
@@ -3475,12 +3566,14 @@ async function syncDiscordNow(notify=false){
   const safetyTimer=setTimeout(()=>{syncInFlight=false;updateLiveStatusLabel('live')},12000);
   try{
     if(selectedGuild){
-      await Promise.all([refreshChannelsAndRoles(selectedGuild.id,true),loadOverview(selectedGuild.id,true)]);
+      const tasks=[refreshChannelsAndRoles(selectedGuild.id,true),loadOverview(selectedGuild.id,true)];
+      if(activeModuleId==='backup')tasks.push(loadServerBackups());
+      await Promise.all(tasks);
     }else if(activeSubView==='servers'){
       await loadGuilds();
     }
     lastSyncTime=Date.now();
-    if(notify)toast('Discord-Daten live synchronisiert.');
+    if(notify)toast('Discord-Daten & Kanäle live synchronisiert.');
   }catch(e){
     if(notify)toast('Live-Sync fehlgeschlagen: '+e.message);
   }finally{
