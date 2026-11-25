@@ -19,7 +19,7 @@ ALLOWED_ROOT_IMAGES = {
     "logo.jpg": "IMG_8680.jpeg",
 }
 
-DATABASE_PATH = os.getenv("DATABASE_PATH", "solis.db")
+DATABASE_PATH = os.getenv("DATABASE_PATH", "nxrs.db")
 CLIENT_ID = os.getenv("DISCORD_CLIENT_ID", "")
 CLIENT_SECRET = os.getenv("DISCORD_CLIENT_SECRET", "")
 BOT_TOKEN = os.getenv("DISCORD_TOKEN", "")
@@ -30,7 +30,7 @@ SECRET_KEY = os.getenv("FLASK_SECRET_KEY")
 DEMO_GUILDS = [
     {
         "id": "120000000000000001",
-        "name": "Solis All-in-One Server",
+        "name": "NXRS All-in-One Server",
         "icon": None,
         "permissions": str(0x8),
         "configured": True,
@@ -38,10 +38,10 @@ DEMO_GUILDS = [
 ]
 
 # ==============================================================================
-# ALLE 52 MODULE (42 SERVER-DASH + 10 TEAM-DASH)
+# ALLE 96 MODULE (80 SERVER- & ALL-IN-ONE-DASH + 16 TEAM-DASH)
 # ==============================================================================
 FIELD_GROUPS = [
-    # --- START (5) ---
+    # --- START (8) ---
     {
         "id": "welcome",
         "title": "01. Willkommen",
@@ -56,7 +56,7 @@ FIELD_GROUPS = [
     },
     {
         "id": "leave",
-        "title": "02. Leave",
+        "title": "02. Verabschiedung",
         "category": "START",
         "description": "Verabschiede Mitglieder beim Verlassen des Servers.",
         "icon": "arrow_left",
@@ -83,266 +83,354 @@ FIELD_GROUPS = [
         "id": "autoroles",
         "title": "04. Auto-Rollen",
         "category": "START",
-        "description": "Vergibt neuen Mitgliedern und Bots beim Beitritt automatisch Startrollen.",
+        "description": "Vergibt Startrollen beim Beitritt und stellt Rollen bei erneuter Ankunft wieder her.",
         "icon": "user",
         "fields": [
             ("autorole_enabled", "Auto-Rollen aktiv", "toggle", 1),
             ("autorole_id", "Mitglieder-Startrolle", "role", ""),
             ("autorole_bot_id", "Bot-Startrolle", "role", ""),
             ("autorole_delay_sec", "Verzögerung (Sekunden)", "number", 0, 0, 300),
+            ("autorole_persist", "Rollen nach erneutem Beitritt wiederherstellen", "toggle", 1),
         ],
     },
     {
         "id": "reaction_roles",
-        "title": "05. Button & Reaction Roles",
+        "title": "05. Reactions Roles",
         "category": "START",
-        "description": "Self-Roles per Button oder Dropdown-Menü auswählen lassen.",
+        "description": "Rollen per Schaltfläche, Auswahlmenü oder Emoji-Reaktion vergeben.",
         "icon": "star",
         "fields": [
-            ("reaction_roles_enabled", "Self-Roles aktiv", "toggle", 1),
-            ("reaction_roles_channel_id", "Self-Roles Kanal", "channel", ""),
+            ("reaction_roles_enabled", "Reactions Roles aktiv", "toggle", 1),
+            ("reaction_roles_channel_id", "Rollenwahl-Kanal", "channel", ""),
+            ("reaction_roles_multi", "Mehrfachauswahl erlauben", "toggle", 1),
             ("reaction_roles", "Rollen-Zuordnung (JSON)", "textarea", "[]"),
         ],
     },
+    {
+        "id": "onboarding_checklist",
+        "title": "06. Server Checklist",
+        "category": "START",
+        "description": "Geführter Einstieg mit Regelbestätigung, Rollenwahl & Kanalempfehlungen.",
+        "icon": "check",
+        "fields": [
+            ("onboarding_enabled", "Server Checklist aktiv", "toggle", 1),
+            ("onboarding_channel_id", "Onboarding-Kanal", "channel", ""),
+            ("onboarding_guide_role_id", "Rolle nach Abschluss", "role", ""),
+        ],
+    },
+    {
+        "id": "member_notes",
+        "title": "07. Member Notes",
+        "category": "START",
+        "description": "Zeigt Beitrittsdatum, Kontoalter, Rollen, Einladungen & interne Notizen an.",
+        "icon": "book",
+        "fields": [
+            ("member_notes_enabled", "Member Notes aktiv", "toggle", 1),
+            ("member_notes_log_channel_id", "Notizen-Protokollkanal", "channel", ""),
+            ("member_notes_show_invites", "Einladungsstatistik im Profil anzeigen", "toggle", 1),
+        ],
+    },
+    {
+        "id": "vanity_tracker",
+        "title": "08. Status-Rolle",
+        "category": "START",
+        "description": "Belohnt Mitglieder mit passendem Status oder Link automatisch mit einer Rolle.",
+        "icon": "star",
+        "fields": [
+            ("vanity_tracker_enabled", "Status-Rolle aktiv", "toggle", 0),
+            ("vanity_keyword", "Status-Schlüsselwort", "text", "discord.gg/nxrs"),
+            ("vanity_role_id", "Unterstützer-Rolle", "role", ""),
+        ],
+    },
 
-    # --- SICHERHEIT (8) ---
+    # --- SICHERHEIT (12) ---
     {
         "id": "antinuke",
-        "title": "06. Anti-Nuke",
+        "title": "09. Anti-Nuke",
         "category": "SICHERHEIT",
-        "description": "Erkennt massenhafte Kanal-, Rollen- oder Ban-Aktionen und greift sofort ein.",
+        "description": "Erkennt Massenlöschungen, Bannwellen oder Rechtemissbrauch sofort.",
         "icon": "shield",
         "fields": [
             ("antinuke_enabled", "Anti-Nuke Schutz aktiv", "toggle", 1),
-            ("antinuke_log_channel_id", "Anti-Nuke Alarm-Kanal", "channel", ""),
+            ("antinuke_log_channel_id", "Anti-Nuke-Alarmkanal", "channel", ""),
             ("antinuke_max_actions", "Max. Löschungen pro Minute", "number", 3, 1, 20),
-            ("antinuke_quarantine_role_id", "Quarantäne-Rolle für Angreifer", "role", ""),
+            ("antinuke_quarantine_role_id", "Quarantäne-Rolle", "role", ""),
+            ("antinuke_revert", "Aktionen automatisch rückgängig machen", "toggle", 1),
         ],
     },
     {
         "id": "honeypot",
-        "title": "07. Honeypot-Falle",
+        "title": "10. Honeypot",
         "category": "SICHERHEIT",
-        "description": "Köder-Kanal gegen Spam-Bots: Wer hier schreibt, wird automatisch gebannt.",
+        "description": "Köderkanal gegen Scam- und Raid-Bots mit sofortigem Ausschluss.",
         "icon": "warning",
         "fields": [
-            ("honeypot_enabled", "Honeypot-Falle aktiv", "toggle", 0),
-            ("honeypot_channel_id", "Honeypot-Kanal", "channel", ""),
+            ("honeypot_enabled", "Honeypot aktiv", "toggle", 0),
+            ("honeypot_channel_id", "Köderkanal", "channel", ""),
             ("honeypot_delete_days", "Nachrichten löschen (Tage)", "number", 1, 0, 7),
         ],
     },
     {
         "id": "automod_filter",
-        "title": "08. Link- & Wortfilter",
+        "title": "11. Auto-Mod",
         "category": "SICHERHEIT",
-        "description": "Blockiert unerwünschte Links, Einladungen und verbotene Wörter.",
+        "description": "Blockiert Einladungen, Phishing-Links, Massenerwähnungen und verbotene Wörter.",
         "icon": "ban",
         "fields": [
-            ("links_enabled", "Link- & Invite-Filter", "toggle", 0),
+            ("links_enabled", "Discord-Einladungen & Links blockieren", "toggle", 0),
             ("badwords_enabled", "Wortfilter aktiv", "toggle", 0),
-            ("badwords_list", "Blockierte Wörter (kommagetrennt)", "text", "beleidigung1, beleidigung2"),
-            ("auto_dm_mod", "Auto-DM bei Sanktionen", "toggle", 1),
+            ("badwords_list", "Blockierte Wörter", "text", "scam, free nitro, beleidigung"),
+            ("auto_dm_mod", "Direktnachricht bei Sanktionen senden", "toggle", 1),
         ],
     },
     {
         "id": "spam_raid",
-        "title": "09. Anti-Spam & Raid-Schutz",
+        "title": "12. Anti-Spam & Raid",
         "category": "SICHERHEIT",
-        "description": "Schützt vor Nachrichten-Flooding und koordinierten Massen-Joins.",
+        "description": "Schützt vor Nachrichtenflut, Raids, Geister-Pings und neuen Konten.",
         "icon": "shield",
         "fields": [
             ("spam_enabled", "Anti-Spam aktiv", "toggle", 0),
             ("spam_limit", "Max. Nachrichten", "number", 5, 2, 25),
             ("spam_window_seconds", "Zeitfenster (Sek.)", "number", 8, 1, 120),
-            ("raid_enabled", "Raid-Erkennung aktiv", "toggle", 0),
+            ("min_account_days", "Mindestalter des Kontos (Tage)", "number", 3, 0, 365),
+            ("raid_enabled", "Raid-Sperre automatisch aktivieren", "toggle", 0),
             ("raid_join_count", "Max. Joins im Fenster", "number", 8, 2, 50),
             ("raid_window_seconds", "Raid-Zeitfenster (Sek.)", "number", 30, 5, 300),
         ],
     },
     {
         "id": "verification",
-        "title": "10. Verifizierung & Captcha",
+        "title": "13. Verify",
         "category": "SICHERHEIT",
-        "description": "Button- oder Code-Verifizierung vor Freischaltung des Servers.",
+        "description": "Schaltflächen- oder Captcha-Prüfung vor Freischaltung des Servers.",
         "icon": "lock",
         "fields": [
-            ("captcha_enabled", "Verifizierung aktiviert", "toggle", 0),
-            ("captcha_channel_id", "Verifizierungs-Kanal", "channel", ""),
+            ("captcha_enabled", "Verify aktiviert", "toggle", 0),
+            ("captcha_channel_id", "Verifizierungskanal", "channel", ""),
             ("verification_role_id", "Verifizierungsrolle", "role", ""),
-            ("verification_message", "Verifizierungsnachricht", "textarea", "Klicke auf den Button unten, um dich zu verifizieren."),
+            ("verification_message", "Verifizierungsnachricht", "textarea", "Klicke auf die Schaltfläche unten, um dich zu verifizieren."),
         ],
     },
     {
         "id": "quarantine",
-        "title": "11. Quarantäne & Lockdown",
+        "title": "14. Quarantäne",
         "category": "SICHERHEIT",
-        "description": "Isoliert verdächtige Accounts oder sperrt Kanäle im Notfall per Klick.",
+        "description": "Isoliert auffällige Konten, sperrt Kanäle und vergibt zeitlich begrenzte Rollen.",
         "icon": "lock",
         "fields": [
-            ("quarantine_enabled", "Quarantäne-System aktiv", "toggle", 1),
+            ("quarantine_enabled", "Quarantäne aktiv", "toggle", 1),
             ("quarantine_role_id", "Quarantäne-Rolle", "role", ""),
-            ("quarantine_log_channel_id", "Quarantäne-Log Kanal", "channel", ""),
+            ("quarantine_log_channel_id", "Quarantäne-Protokollkanal", "channel", ""),
         ],
     },
     {
         "id": "msg_voice_logs",
-        "title": "12. Nachrichten- & Voice-Logs",
+        "title": "15. Server Logs",
         "category": "SICHERHEIT",
-        "description": "Protokolliert gelöschte/bearbeitete Nachrichten sowie Voice-Aktivität.",
+        "description": "Protokolliert gelöschte oder bearbeitete Nachrichten, Einladungen und Sprachwechsel.",
         "icon": "book",
         "fields": [
-            ("audit_logs_enabled", "Nachrichten/Voice-Logs aktiv", "toggle", 1),
-            ("audit_msg_channel_id", "Nachrichten-Log Kanal", "channel", ""),
-            ("audit_voice_channel_id", "Voice-Log Kanal", "channel", ""),
+            ("audit_logs_enabled", "Server Logs aktiv", "toggle", 1),
+            ("audit_msg_channel_id", "Nachrichten-Protokollkanal", "channel", ""),
+            ("audit_voice_channel_id", "Sprach-Protokollkanal", "channel", ""),
         ],
     },
     {
         "id": "server_mod_logs",
-        "title": "13. Server- & Mod-Logs",
+        "title": "16. Mod-Logs",
         "category": "SICHERHEIT",
-        "description": "Loggt Verwarnungen, Timeouts, Bans sowie Kanal- und Rollen-Änderungen.",
+        "description": "Fallnummern, Verwarnungen, Auszeiten, Banns sowie Kanal- und Rollenänderungen.",
         "icon": "book",
         "fields": [
-            ("mod_log_channel_id", "Moderationslog-Kanal", "channel", ""),
-            ("audit_server_channel_id", "Server- & Rollen-Log Kanal", "channel", ""),
+            ("mod_log_channel_id", "Moderationsprotokollkanal", "channel", ""),
+            ("audit_server_channel_id", "Server- & Rollenprotokollkanal", "channel", ""),
+        ],
+    },
+    {
+        "id": "anti_alt_webhook",
+        "title": "17. Webhook-Schutz",
+        "category": "SICHERHEIT",
+        "description": "Überwacht neue Webhooks und blockiert unautorisierte Bot-Einladungen.",
+        "icon": "shield",
+        "fields": [
+            ("webhook_guard_enabled", "Webhook-Schutz aktiv", "toggle", 1),
+            ("webhook_sec_channel_id", "Webhook-Sicherheitskanal", "channel", ""),
+            ("webhook_block_unauth", "Unautorisierte Webhooks löschen", "toggle", 1),
+        ],
+    },
+    {
+        "id": "slowmode_manager",
+        "title": "18. Smart-Slowmode",
+        "category": "SICHERHEIT",
+        "description": "Passt den Kanal-Slowmode bei hohem Nachrichtentempo automatisch an.",
+        "icon": "timer",
+        "fields": [
+            ("slowmode_enabled", "Smart-Slowmode aktiv", "toggle", 0),
+            ("slowmode_channel_id", "Überwachter Kanal", "channel", ""),
+            ("slowmode_max_sec", "Max. Slowmode (Sekunden)", "number", 15, 1, 21600),
+        ],
+    },
+    {
+        "id": "scam_link_shield",
+        "title": "19. Phishing-Schutz",
+        "category": "SICHERHEIT",
+        "description": "Prüft Links gegen bekannte Betrugs- und Schadsoftware-Listen.",
+        "icon": "ban",
+        "fields": [
+            ("scam_shield_enabled", "Phishing-Schutz aktiv", "toggle", 1),
+            ("scam_log_channel_id", "Linkschutz-Protokollkanal", "channel", ""),
+            ("scam_auto_ban", "Sofortiger Ausschluss bei Schadlinks", "toggle", 1),
+        ],
+    },
+    {
+        "id": "appeal_system",
+        "title": "20. Entbannung",
+        "category": "SICHERHEIT",
+        "description": "Strukturierte Entbannungsanträge mit Fall-ID, Begründung und Teamprüfung.",
+        "icon": "info",
+        "fields": [
+            ("appeal_enabled", "Entbannungssystem aktiv", "toggle", 1),
+            ("appeal_channel_id", "Antragskanal", "channel", ""),
+            ("appeal_review_role_id", "Prüferrolle", "role", ""),
         ],
     },
 
-    # --- COMMUNITY (12) ---
+    # --- COMMUNITY (16) ---
     {
         "id": "leveling",
-        "title": "14. Level-System",
+        "title": "21. Level-System",
         "category": "COMMUNITY",
-        "description": "Text- & Voice-XP mit Level-Up-Ankündigung und stündlichem XP-Cap.",
+        "description": "Text- und Sprach-Erfahrungspunkte, Rangliste und Schutz vor Nachrichten-Spam.",
         "icon": "trophy",
         "fields": [
             ("level_enabled", "Level-System aktiviert", "toggle", 1),
-            ("level_up_channel_id", "Level-Up Kanal", "channel", ""),
-            ("text_xp_per_msg", "Text-XP pro Nachricht", "number", 15, 1, 250),
-            ("voice_xp_enabled", "Voice-XP aktiviert", "toggle", 1),
-            ("voice_xp_per_minute", "Voice-XP pro Minute", "number", 25, 1, 250),
-            ("xp_cap_per_hour", "XP-Cap pro Stunde", "number", 500, 50, 15000),
-            ("level_excluded_channel_id", "Exkludierter Channel", "channel", ""),
+            ("level_up_channel_id", "Aufstiegskanal", "channel", ""),
+            ("text_xp_per_msg", "Textpunkte pro Nachricht", "number", 18, 1, 250),
+            ("voice_xp_enabled", "Sprachpunkte aktiv", "toggle", 1),
+            ("voice_xp_per_minute", "Sprachpunkte pro Minute", "number", 25, 1, 250),
+            ("xp_cap_per_hour", "Punkte-Limit pro Stunde", "number", 500, 50, 15000),
+            ("level_excluded_channel_id", "Ausgenommener Kanal", "channel", ""),
         ],
     },
     {
         "id": "level_rewards",
-        "title": "15. Level-Belohnungen",
+        "title": "22. Level-Rollen",
         "category": "COMMUNITY",
-        "description": "Vergibt automatisch Rollen beim Erreichen bestimmter Level-Stufen.",
+        "description": "Vergibt automatisch Rollen für erreichte Stufen oder erfolgreiche Einladungen.",
         "icon": "star",
         "fields": [
             ("level_rewards_enabled", "Level-Rollen aktiv", "toggle", 1),
-            ("voice_role_id", "Haupt-Belohnungsrolle", "role", ""),
-            ("level_rewards_json", "Level-Stufen & Rollen (JSON)", "textarea", "[]"),
+            ("voice_role_id", "Belohnungsrolle", "role", ""),
+            ("level_rewards_stack", "Rollen dauerhaft behalten", "toggle", 1),
+            ("level_rewards_json", "Stufen & Rollen (JSON)", "textarea", "[]"),
         ],
     },
     {
         "id": "giveaways",
-        "title": "16. Giveaways",
+        "title": "23. Giveaways",
         "category": "COMMUNITY",
-        "description": "Gewinnspiele mit Pflichtrolle und automatischer Gewinnerziehung.",
+        "description": "Gewinnspiele mit Rollenvoraussetzungen, Zusatzchancen und Auslosung.",
         "icon": "gift",
         "fields": [
-            ("giveaway_enabled", "Giveaway-System aktiv", "toggle", 1),
-            ("giveaway_channel_id", "Gewinnspiel-Kanal", "channel", ""),
+            ("giveaway_enabled", "Giveaways aktiv", "toggle", 1),
+            ("giveaway_channel_id", "Gewinnspielkanal", "channel", ""),
             ("giveaway_required_role_id", "Pflichtrolle für Teilnahme", "role", ""),
         ],
     },
     {
         "id": "vouchers",
-        "title": "17. Voucher-System",
+        "title": "24. Gutscheine",
         "category": "COMMUNITY",
-        "description": "Gutschein-Codes mit Scam-Check erstellen und im Panel einlösen lassen.",
+        "description": "Gutscheincodes erstellen, prüfen und über ein Auswahlfeld einlösen.",
         "icon": "dollar",
         "fields": [
-            ("voucher_enabled", "Voucher-System aktiv", "toggle", 1),
-            ("voucher_channel_id", "Voucher-Panel Kanal", "channel", ""),
-            ("voucher_scam_check", "Voucher Scam-Check aktiv", "toggle", 1),
-            ("vouchers_json", "Aktive Voucher-Codes (JSON)", "textarea", "[]"),
+            ("voucher_enabled", "Gutscheine aktiv", "toggle", 1),
+            ("voucher_channel_id", "Gutschein-Kanal", "channel", ""),
+            ("voucher_scam_check", "Gutschein-Sicherheitsprüfung aktiv", "toggle", 1),
+            ("vouchers_json", "Aktive Gutscheincodes (JSON)", "textarea", "[]"),
         ],
     },
     {
         "id": "polls",
-        "title": "18. Umfragen",
+        "title": "25. Umfragen",
         "category": "COMMUNITY",
-        "description": "Button-Abstimmungen mit optionaler Live-Anzeige der Teilnehmer.",
+        "description": "Abstimmungen mit Schaltflächen, Live-Ergebnissen und Laufzeit.",
         "icon": "chat",
         "fields": [
-            ("poll_channel_id", "Umfragen-Kanal", "channel", ""),
+            ("poll_channel_id", "Umfragekanal", "channel", ""),
             ("poll_live_voters", "Live-Stimmenanzeige", "toggle", 1),
         ],
     },
     {
         "id": "automessages",
-        "title": "19. Auto-Nachrichten",
+        "title": "26. Auto-Nachrichten",
         "category": "COMMUNITY",
-        "description": "Zeitgesteuerte Server-Hinweise und wiederkehrende Ankündigungen.",
+        "description": "Zeitgesteuerte Ankündigungen, Entwürfe und wiederkehrende Serverhinweise.",
         "icon": "timer",
         "fields": [
             ("automessages_enabled", "Auto-Nachrichten aktiv", "toggle", 0),
-            ("automessages_channel_id", "Standard-Kanal", "channel", ""),
-            ("automessages_interval_min", "Intervall (Minuten)", "number", 60, 5, 10080),
+            ("automessages_channel_id", "Standardkanal", "channel", ""),
+            ("automessages_interval_min", "Intervall (Minuten)", "number", 120, 5, 10080),
             ("auto_messages_json", "Nachrichten-Liste (JSON)", "textarea", "[]"),
         ],
     },
     {
         "id": "birthdays",
-        "title": "20. Geburtstage",
+        "title": "27. Geburtstage",
         "category": "COMMUNITY",
-        "description": "Automatische Gratulation und 24h-Geburtstagsrolle auf dem Server.",
+        "description": "Automatische Glückwünsche und 24-Stunden-Geburtstagsrolle auf dem Server.",
         "icon": "heart",
         "fields": [
-            ("birthday_enabled", "Geburtstagssystem aktiv", "toggle", 1),
-            ("birthday_channel_id", "Geburtstags-Kanal", "channel", ""),
-            ("birthday_role_id", "Geburtstagsrolle (1 Tag)", "role", ""),
+            ("birthday_enabled", "Geburtstage aktiv", "toggle", 1),
+            ("birthday_channel_id", "Geburtstagskanal", "channel", ""),
+            ("birthday_role_id", "Geburtstagsrolle (24 Std.)", "role", ""),
             ("birthday_role_name", "Neue Rolle erstellen (Name)", "text", "🎂 Geburtstagskind"),
             ("birthday_message", "Glückwunsch-Nachricht", "textarea", "Alles Gute zum Geburtstag, {user}!"),
         ],
     },
     {
         "id": "temp_voice",
-        "title": "21. Temp-Voice (Join-to-Create)",
+        "title": "28. Temp-Voice",
         "category": "COMMUNITY",
-        "description": "Erstellt private Sprachkanäle beim Betreten eines Starter-Channels.",
+        "description": "Erstellt eigene Sprachkanäle inklusive Limit- und Sperrsteuerung beim Beitritt.",
         "icon": "twitch",
         "fields": [
             ("temp_voice_enabled", "Temp-Voice aktiv", "toggle", 0),
             ("temp_voice_creator_id", "Starter-Sprachkanal", "channel", ""),
             ("temp_voice_category_id", "Kategorie-ID", "text", ""),
-            ("temp_voice_name_format", "Kanal-Namensformat", "text", "🔊 {user}'s Talk"),
+            ("temp_voice_name_format", "Kanalnamensformat", "text", "🔊 {user} – Kanal"),
         ],
     },
     {
-        "id": "economy",
-        "title": "22. Economy & Coins",
+        "id": "invite_tracker",
+        "title": "29. Invites",
         "category": "COMMUNITY",
-        "description": "Server-Währung mit Daily-Bonus, Work-Befehl und Rangliste.",
-        "icon": "dollar",
+        "description": "Erfasst echte Einladungen, Abzüge bei Austritten und die aktivsten Werber.",
+        "icon": "user",
         "fields": [
-            ("economy_enabled", "Economy-System aktiv", "toggle", 0),
-            ("economy_currency_name", "Währungsname", "text", "Solis Coins"),
-            ("economy_daily_amount", "Daily-Belohnung", "number", 150, 10, 50000),
-            ("economy_channel_id", "Economy-Kanal", "channel", ""),
+            ("invite_tracker_enabled", "Invites aktiv", "toggle", 1),
+            ("invite_log_channel_id", "Einladungs-Protokollkanal", "channel", ""),
+            ("invite_track_leaves", "Austritte von Einladungen abziehen", "toggle", 1),
         ],
     },
     {
-        "id": "shop_inventory",
-        "title": "23. Shop & Inventar",
+        "id": "games_quiz",
+        "title": "30. Spiele & Quiz",
         "category": "COMMUNITY",
-        "description": "Mitglieder kaufen mit Coins Rollen, Pässe oder Custom-Perks.",
-        "icon": "gift",
+        "description": "Minispiele, Quizfragen, Zufallsantworten, Würfeln und Schere-Stein-Papier.",
+        "icon": "trophy",
         "fields": [
-            ("shop_enabled", "Server-Shop aktiv", "toggle", 0),
-            ("shop_channel_id", "Shop-Kanal", "channel", ""),
-            ("shop_items_json", "Shop-Artikel (JSON)", "textarea", "[]"),
+            ("games_enabled", "Spiele & Quiz aktiv", "toggle", 1),
+            ("games_channel_id", "Spielekanal", "channel", ""),
+            ("games_quiz_on", "Community-Quiz aktiv", "toggle", 1),
         ],
     },
     {
         "id": "starboard",
-        "title": "24. Starboard",
+        "title": "31. Starboard",
         "category": "COMMUNITY",
-        "description": "Hebt beliebte Nachrichten ab einer bestimmten Stern-Anzahl hervor.",
+        "description": "Hebt beliebte Nachrichten und Screenshots ab einer festen Sternanzahl hervor.",
         "icon": "star",
         "fields": [
             ("starboard_enabled", "Starboard aktiv", "toggle", 0),
@@ -352,346 +440,801 @@ FIELD_GROUPS = [
     },
     {
         "id": "suggestions",
-        "title": "25. Vorschläge (Suggestions)",
+        "title": "32. Vorschläge",
         "category": "COMMUNITY",
-        "description": "Community-Ideen mit Up-/Downvotes und Team-Status (Angenommen/Abgelehnt).",
+        "description": "Community-Ideen, Zustimmung/Ablehnung, Statusmarkierungen & Threads.",
         "icon": "chat",
         "fields": [
             ("suggestions_enabled", "Vorschläge aktiv", "toggle", 1),
-            ("suggestions_channel_id", "Vorschläge-Kanal", "channel", ""),
+            ("suggestions_channel_id", "Vorschlagskanal", "channel", ""),
             ("suggestions_auto_thread", "Automatischen Thread öffnen", "toggle", 1),
         ],
     },
+    {
+        "id": "xp_shop",
+        "title": "33. XP-Shop",
+        "category": "COMMUNITY",
+        "description": "Mitglieder tauschen gesammelte Punkte gegen Rollen und Vorteile ein.",
+        "icon": "dollar",
+        "fields": [
+            ("shop_enabled", "XP-Shop aktiv", "toggle", 0),
+            ("shop_channel_id", "Shop-Kanal", "channel", ""),
+            ("shop_daily_pts", "Tagesbonus in Punkten", "number", 50, 0, 50000),
+            ("shop_items_json", "Shop-Artikel (JSON)", "textarea", "[]"),
+        ],
+    },
+    {
+        "id": "reputation_kudos",
+        "title": "34. Lob & Kudos",
+        "category": "COMMUNITY",
+        "description": "Hilfreiche Community-Mitglieder mit Anerkennungspunkten und Bestenliste auszeichnen.",
+        "icon": "heart",
+        "fields": [
+            ("rep_enabled", "Lob & Kudos aktiv", "toggle", 1),
+            ("rep_channel_id", "Anerkennungskanal", "channel", ""),
+            ("rep_cooldown_h", "Wartezeit zwischen Vergaben (Std.)", "number", 24, 1, 720),
+        ],
+    },
+    {
+        "id": "community_events_rsvp",
+        "title": "35. Events",
+        "category": "COMMUNITY",
+        "description": "Plant Turniere, Spieleabende & Treffen mit Zu-/Absagen und Erinnerung.",
+        "icon": "target",
+        "fields": [
+            ("events_rsvp_enabled", "Events aktiv", "toggle", 1),
+            ("events_channel_id", "Veranstaltungskanal", "channel", ""),
+            ("events_ping_role_id", "Erinnerungsrolle", "role", ""),
+        ],
+    },
+    {
+        "id": "counting_wordchain",
+        "title": "36. Zählspiel",
+        "category": "COMMUNITY",
+        "description": "Überwacht Zahlenreihen, Rekorde und Wortketten mit Fehlerprüfung.",
+        "icon": "hashtag",
+        "fields": [
+            ("counting_enabled", "Zählspiel aktiv", "toggle", 0),
+            ("counting_channel_id", "Zählkanal", "channel", ""),
+            ("counting_reset_on_error", "Bei falscher Zahl auf 0 zurücksetzen", "toggle", 0),
+        ],
+    },
 
-    # --- SOCIAL & INFO (6) ---
+    # --- MUSIK & SPRACHE (8) ---
+    {
+        "id": "music_player",
+        "title": "37. Musik",
+        "category": "MUSIK_VOICE",
+        "description": "Spielt Titel, Wiedergabelisten und Streams in Sprachkanälen ab.",
+        "icon": "twitch",
+        "fields": [
+            ("music_enabled", "Musik aktiv", "toggle", 1),
+            ("music_channel_id", "Musik-Steuerkanal", "channel", ""),
+            ("music_default_volume", "Standardlautstärke (%)", "number", 65, 1, 100),
+        ],
+    },
+    {
+        "id": "radio_247",
+        "title": "38. 24/7 Radio",
+        "category": "MUSIK_VOICE",
+        "description": "Hält einen Dauer-Audiostream im Sprachkanal mit automatischer Neuverbindung aktiv.",
+        "icon": "flame",
+        "fields": [
+            ("radio_247_enabled", "24/7 Radio aktiv", "toggle", 0),
+            ("radio_voice_channel_id", "Dauer-Sprachkanal", "channel", ""),
+            ("radio_station_name", "Sender / Streamprofil", "text", "NXRS Chill & Synth Radio"),
+        ],
+    },
+    {
+        "id": "soundboard_fx",
+        "title": "39. Soundboard",
+        "category": "MUSIK_VOICE",
+        "description": "Schnelle Klangeffekte, Filter und Signale für Sprachräume.",
+        "icon": "star",
+        "fields": [
+            ("soundboard_enabled", "Soundboard aktiv", "toggle", 1),
+            ("soundboard_channel_id", "Soundboard-Kanal", "channel", ""),
+            ("soundboard_cooldown_sec", "Wartezeit zwischen Effekten (Sek.)", "number", 4, 1, 120),
+        ],
+    },
+    {
+        "id": "voice_master_hub",
+        "title": "40. Voice-Hub",
+        "category": "MUSIK_VOICE",
+        "description": "Teilnehmerlimit, Bitrate, Kanalname und Raumrechte direkt steuern.",
+        "icon": "setup",
+        "fields": [
+            ("voice_hub_enabled", "Voice-Hub aktiv", "toggle", 1),
+            ("voice_hub_channel_id", "Sprach-Hub-Kanal", "channel", ""),
+            ("voice_hub_max_limit", "Max. Teilnehmerlimit pro Raum", "number", 25, 1, 99),
+        ],
+    },
+    {
+        "id": "stage_events",
+        "title": "41. Bühne",
+        "category": "MUSIK_VOICE",
+        "description": "Verwaltet Bühnengespräche, Wortmeldungen, Freigaben und Themenhinweise.",
+        "icon": "chat",
+        "fields": [
+            ("stage_enabled", "Bühne aktiv", "toggle", 1),
+            ("stage_announce_channel_id", "Bühnen-Ankündigungskanal", "channel", ""),
+            ("stage_auto_speaker_queue", "Wortmeldungen als Warteliste anzeigen", "toggle", 1),
+        ],
+    },
+    {
+        "id": "vc_activity_tracker",
+        "title": "42. Voice-Stats",
+        "category": "MUSIK_VOICE",
+        "description": "Erfasst verbrachte Sprachminuten, aktivste Sprecher und Inaktivität.",
+        "icon": "timer",
+        "fields": [
+            ("vc_stats_enabled", "Voice-Stats aktiv", "toggle", 1),
+            ("vc_stats_channel_id", "Sprachstatistik-Kanal", "channel", ""),
+            ("vc_stats_ignore_muted", "Stummgeschaltete Zeit ausblenden", "toggle", 1),
+        ],
+    },
+    {
+        "id": "clip_highlights",
+        "title": "43. Clips",
+        "category": "MUSIK_VOICE",
+        "description": "Sammelt Clips und Bildschirmfotos und veröffentlicht ausgewählte Beiträge.",
+        "icon": "palette",
+        "fields": [
+            ("clips_enabled", "Clips aktiv", "toggle", 1),
+            ("clips_channel_id", "Galeriekanal", "channel", ""),
+            ("clips_auto_thread", "Besprechungsthread erstellen", "toggle", 1),
+        ],
+    },
+    {
+        "id": "afk_voice_guard",
+        "title": "44. AFK-Voice",
+        "category": "MUSIK_VOICE",
+        "description": "Verschiebt inaktive Teilnehmer nach festgelegter Zeit in den Ruhebereich.",
+        "icon": "lock",
+        "fields": [
+            ("afk_voice_enabled", "AFK-Voice aktiv", "toggle", 0),
+            ("afk_voice_minutes", "Inaktivität bis Verschiebung (Minuten)", "number", 15, 1, 240),
+            ("afk_voice_notify", "Hinweis vor Verschiebung senden", "toggle", 1),
+        ],
+    },
+
+    # --- SOCIAL MEDIA & INFOS (10) ---
     {
         "id": "social_tiktok",
-        "title": "26. TikTok-Alerts",
+        "title": "45. TikTok",
         "category": "SOCIAL",
-        "description": "Postet neue TikTok-Videos automatisch in deinen Ankündigungskanal.",
+        "description": "Veröffentlicht neue TikTok-Clips und Videos automatisch im gewählten Kanal.",
         "icon": "tiktok",
         "fields": [
-            ("tiktok_enabled", "TikTok-Alerts aktiv", "toggle", 0),
+            ("tiktok_enabled", "TikTok aktiv", "toggle", 0),
             ("tiktok_channel_id", "TikTok-Kanal", "channel", ""),
-            ("social_tiktok_user", "TikTok Benutzername", "text", ""),
+            ("social_tiktok_user", "TikTok-Benutzername", "text", "@nxrs.official"),
             ("tiktok_ping_role_id", "Ping-Rolle", "role", ""),
         ],
     },
     {
         "id": "social_twitch",
-        "title": "27. Twitch-Alerts",
+        "title": "46. Twitch",
         "category": "SOCIAL",
-        "description": "Benachrichtigt deine Community, sobald ein Stream live geht.",
+        "description": "Benachrichtigt bei Live-Übertragungen inklusive Live-Rolle und Filter.",
         "icon": "twitch",
         "fields": [
-            ("twitch_enabled", "Twitch-Alerts aktiv", "toggle", 0),
+            ("twitch_enabled", "Twitch aktiv", "toggle", 0),
             ("twitch_channel_id", "Twitch-Kanal", "channel", ""),
-            ("social_twitch_user", "Twitch Kanalname", "text", ""),
-            ("twitch_ping_role_id", "Live-Ping Rolle", "role", ""),
+            ("social_twitch_user", "Twitch-Kanalname", "text", "nxrs_live"),
+            ("twitch_ping_role_id", "Live-Rolle", "role", ""),
         ],
     },
     {
         "id": "social_youtube",
-        "title": "28. YouTube-Alerts",
+        "title": "47. YouTube",
         "category": "SOCIAL",
-        "description": "Teilt neue YouTube-Videos und Shorts sofort auf dem Server.",
+        "description": "Teilt neue YouTube-Videos, Streams und Kurzvideos automatisch.",
         "icon": "flame",
         "fields": [
-            ("youtube_enabled", "YouTube-Alerts aktiv", "toggle", 0),
+            ("youtube_enabled", "YouTube aktiv", "toggle", 0),
             ("youtube_channel_id", "YouTube-Kanal", "channel", ""),
-            ("social_youtube_user", "YouTube Handle (@Name)", "text", ""),
+            ("social_youtube_user", "YouTube-Kanalname", "text", "@NXRSBot"),
             ("youtube_ping_role_id", "Ping-Rolle", "role", ""),
         ],
     },
     {
         "id": "server_stats",
-        "title": "29. Live Server-Stats Kanäle",
+        "title": "48. Server-Stats",
         "category": "SOCIAL",
-        "description": "Zeigt Mitglieder-, Online- und Boost-Zähler live als Kanalnamen an.",
+        "description": "Zeigt Mitglieder-, Online- und Boost-Zahlen sowie Aktivitätsübersichten an.",
         "icon": "hashtag",
         "fields": [
-            ("stats_channels_enabled", "Statistik-Kanäle aktiv", "toggle", 0),
-            ("stats_members_channel_id", "Mitglieder-Zähler Kanal", "channel", ""),
+            ("stats_channels_enabled", "Server-Stats aktiv", "toggle", 0),
+            ("stats_members_channel_id", "Statistikkanal", "channel", ""),
             ("stats_boosts_channel_id", "Boost-Zähler Kanal", "channel", ""),
+            ("stats_show_boosts", "Boost-Zähler anzeigen", "toggle", 1),
         ],
     },
     {
         "id": "rss_feeds",
-        "title": "30. RSS & News-Feeds",
+        "title": "49. RSS-Feeds",
         "category": "SOCIAL",
-        "description": "Abonniert externe News-Feeds, Blogs oder Status-Seiten.",
+        "description": "Abonniert externe Feeds, Statusseiten und Versionshinweise.",
         "icon": "book",
         "fields": [
             ("rss_enabled", "RSS-Feeds aktiv", "toggle", 0),
-            ("rss_channel_id", "News-Kanal", "channel", ""),
-            ("rss_feed_url", "RSS / Atom Feed URL", "text", ""),
+            ("rss_channel_id", "Neuigkeitenkanal", "channel", ""),
+            ("rss_feed_url", "Feed-Adresse (URL)", "text", "https://status.nxrs.cloud/feed.xml"),
         ],
     },
     {
         "id": "rules_builder",
-        "title": "31. Regelwerk-Generator",
+        "title": "50. Regelwerk",
         "category": "SOCIAL",
-        "description": "Formatiertes Server-Regelwerk verwalten und direkt als Embed posten.",
+        "description": "Formatiertes Serverregelwerk verwalten und als Embed veröffentlichen.",
         "icon": "shield",
         "fields": [
-            ("rules_channel_id", "Regelwerk-Kanal", "channel", ""),
-            ("rules_text", "Server-Regeln", "textarea", "§1 Respektvoller Umgang\n§2 Kein Spam oder Eigenwerbung\n§3 Discord ToS einhalten"),
+            ("rules_channel_id", "Regelwerkkanal", "channel", ""),
+            ("rules_text", "Serverregeln", "textarea", "§1 Respektvoller Umgang und keine Beleidigungen\n§2 Kein Spam, Betrug, unerlaubte Werbung oder unpassende Inhalte\n§3 Plattformrichtlinien und Gemeinschaftsregeln beachten"),
+        ],
+    },
+    {
+        "id": "social_instagram_x",
+        "title": "51. Social-Feed",
+        "category": "SOCIAL",
+        "description": "Leitet Ankündigungen und Beiträge in ausgewählte Kanäle weiter.",
+        "icon": "chat",
+        "fields": [
+            ("social_feed_enabled", "Social-Feed aktiv", "toggle", 0),
+            ("social_feed_channel_id", "Feedkanal", "channel", ""),
+            ("social_feed_handle", "Kanal / Kennung", "text", "@NXRS_Cloud"),
+        ],
+    },
+    {
+        "id": "patchnotes_hub",
+        "title": "52. Patchnotes",
+        "category": "SOCIAL",
+        "description": "Strukturierte Versionshinweise für Neuerungen, Korrekturen und Änderungen.",
+        "icon": "code",
+        "fields": [
+            ("patchnotes_enabled", "Patchnotes aktiv", "toggle", 1),
+            ("patchnotes_channel_id", "Änderungskanal", "channel", ""),
+            ("patchnotes_version", "Aktuelle Version", "text", "v7.0.0 All-in-One"),
+        ],
+    },
+    {
+        "id": "server_info_cards",
+        "title": "53. Server-Infos",
+        "category": "SOCIAL",
+        "description": "Übersichtskarten mit Webseite, Hilfe, Statusseite und wichtigen Verweisen.",
+        "icon": "info",
+        "fields": [
+            ("server_info_enabled", "Server-Infos aktiv", "toggle", 1),
+            ("server_info_channel_id", "Informationskanal", "channel", ""),
+            ("server_info_website", "Webseite / Portal (URL)", "text", "https://nxrs.cloud"),
+        ],
+    },
+    {
+        "id": "weather_time_widget",
+        "title": "54. Zeitzonen",
+        "category": "SOCIAL",
+        "description": "Zeitzonenübersichten, Wartungsfenster und Live-Statuskarten für Mitglieder.",
+        "icon": "timer",
+        "fields": [
+            ("timezone_widget_enabled", "Zeitzonen aktiv", "toggle", 0),
+            ("timezone_channel_id", "Anzeigekanal", "channel", ""),
+            ("timezone_default", "Standardzeitzone", "text", "Europe/Berlin (MEZ/MESZ)"),
         ],
     },
 
-    # --- SUPPORT (5) ---
+    # --- SUPPORT (10) ---
     {
         "id": "tickets",
-        "title": "32. Ticket-System",
+        "title": "55. Tickets",
         "category": "SUPPORT",
-        "description": "Panels, Kategorien, Kanal-Platzhalter, Claim-Schutz & Prioritäten.",
+        "description": "Auswahlfelder, Kategorien, Formularfelder, Kanalnamen und Platzhalter.",
         "icon": "pin",
         "fields": [
-            ("tickets_enabled", "Ticketsystem aktiviert", "toggle", 1),
+            ("tickets_enabled", "Tickets aktiviert", "toggle", 1),
+            ("ticket_channel_id", "Ticket-Auswahlkanal", "channel", ""),
             ("ticket_max_open", "Max. offene Tickets pro Nutzer", "number", 1, 0, 15),
             ("ticket_ping_team", "Team markieren beim Öffnen", "toggle", 1),
-            ("ticket_channel_pattern", "Name des Ticket-Kanals", "text", "ticket-%TICKET_NUMBER%-%USERNAME%"),
+            ("ticket_channel_pattern", "Name des Ticketkanals", "text", "ticket-%TICKET_NUMBER%-%USERNAME%"),
             ("ticket_show_load", "Auslastung im Panel anzeigen", "toggle", 1),
             ("ticket_category_id", "Ticket-Kategorie-ID", "text", ""),
-            ("ticket_support_role_id", "Ticket-Support-Rolle", "role", ""),
-            ("ticket_categories", "Kategorien (kommagetrennt)", "text", "Support, Partnerschaft, Bewerbung, Highteam"),
-            ("ticket_priority_enabled", "Priorität (Rot/Gelb/Grün)", "toggle", 1),
+            ("ticket_support_role_id", "Supportrolle", "role", ""),
+            ("ticket_categories", "Kategorien (durch Komma getrennt)", "text", "Allgemeiner Support, Fehler / Meldung, Partnerschaft, Bewerbung"),
+            ("ticket_priority_enabled", "Prioritätsstufen aktiv", "toggle", 1),
             ("ticket_claim_admin_only", "Bei Claim: Nur Administration schreibt", "toggle", 1),
             ("ticket_welcome_msg", "Begrüßungstext im Ticket", "textarea", "Hallo %USERNAME%, das Team kümmert sich gleich um dein Anliegen!"),
         ],
     },
     {
         "id": "ticket_automation",
-        "title": "33. Ticket-Automatisierung",
+        "title": "56. Ticket-Auto",
         "category": "SUPPORT",
-        "description": "Auto-Alert bei Inaktivität, Auto-Close, Transkripte und DM-Bewertung.",
+        "description": "Automatischer Hinweis bei Inaktivität, Schließung, Verlaufssicherung & Bewertung.",
         "icon": "timer",
         "fields": [
-            ("ticket_auto_alert_hours", "Auto-Alert nach Inaktivität (Std.)", "number", 12, 1, 168),
-            ("ticket_auto_close_hours", "Auto-Close nach Warnung (Std.)", "number", 24, 1, 336),
+            ("ticket_auto_alert_hours", "Hinweis nach Inaktivität (Std.)", "number", 12, 1, 168),
+            ("ticket_auto_close_hours", "Schließen nach Hinweis (Std.)", "number", 24, 1, 336),
             ("ticket_dm_rating", "Bewertungsbogen per DM nach Schließen", "toggle", 1),
-            ("ticket_transcript_channel_id", "Transkript-Archiv Kanal", "channel", ""),
+            ("ticket_transcript_channel_id", "Verlaufsarchivkanal", "channel", ""),
         ],
     },
     {
         "id": "voice_support",
-        "title": "34. Voice-Support",
+        "title": "57. Voice-Support",
         "category": "SUPPORT",
-        "description": "Warteraum-Überwachung und automatischer Team-Ping im Support-Kanal.",
+        "description": "Warteraumüberwachung, Hinweisansage und automatischer Teamhinweis.",
         "icon": "search",
         "fields": [
             ("voice_support_name", "Name des Support-Raums", "text", "Support-Raum #1"),
-            ("voice_waiting_channel_id", "Warteraum-Channel", "channel", ""),
-            ("voice_ping_channel_id", "Ping-Channel", "channel", ""),
+            ("voice_waiting_channel_id", "Warteraumkanal", "channel", ""),
+            ("voice_ping_channel_id", "Benachrichtigungskanal", "channel", ""),
             ("support_ping_role_id", "Zu pingende Team-Rolle", "role", ""),
         ],
     },
     {
         "id": "support_times",
-        "title": "35. Support-Zeiten & Pings",
+        "title": "58. Supportzeiten",
         "category": "SUPPORT",
-        "description": "Support-Zeiten als Embed senden und bei aktiver Sperre Support-Pings pausieren.",
+        "description": "Supportzeiten anzeigen und Hinweise bei Sperre vorübergehend pausieren.",
         "icon": "info",
         "fields": [
-            ("support_pings_paused", "Support-Pings pausieren", "toggle", 0),
-            ("support_hours", "Support-Zeiten (Embed-Inhalt)", "textarea", "Montag – Freitag: 15:00 – 21:00 Uhr\nWochenende: 13:00 – 22:00 Uhr"),
+            ("support_pings_paused", "Support-Hinweise pausieren", "toggle", 0),
+            ("support_hours", "Supportzeiten", "textarea", "Mo–Fr 14:00–22:00 · Sa–So 11:00–23:00"),
         ],
     },
     {
         "id": "faq_autoresponder",
-        "title": "36. FAQ & Auto-Antworten",
+        "title": "59. FAQ",
         "category": "SUPPORT",
-        "description": "Beantwortet häufige Fragen automatisch anhand von Schlüsselwörtern.",
+        "description": "Automatische Antworten auf Schlüsselwörter sowie Abwesenheits- und Erinnerungsfunktionen.",
         "icon": "chat",
         "fields": [
-            ("faq_enabled", "Auto-Antworten aktiv", "toggle", 0),
+            ("faq_enabled", "FAQ aktiv", "toggle", 0),
+            ("faq_channel_id", "FAQ-Kanal", "channel", ""),
+            ("faq_triggers", "Aktive Schlüsselwörter", "text", "bewerbung, ticket, regeln, ban, fehler, partner"),
             ("faq_entries_json", "Trigger & Antworten (JSON)", "textarea", "[]"),
         ],
     },
+    {
+        "id": "modmail_bridge",
+        "title": "60. ModMail",
+        "category": "SUPPORT",
+        "description": "Wandelt Direktnachrichten an den Bot in moderierte Support-Threads um.",
+        "icon": "chat",
+        "fields": [
+            ("modmail_enabled", "ModMail aktiv", "toggle", 1),
+            ("modmail_channel_id", "Support-Thread-Kanal", "channel", ""),
+            ("modmail_anon_reply", "Anonyme Teamantworten erlauben", "toggle", 1),
+        ],
+    },
+    {
+        "id": "bug_tracker",
+        "title": "61. Bug-Tracker",
+        "category": "SUPPORT",
+        "description": "Erfassung von Fehlermeldungen mit Status (Neu, In Arbeit, Gelöst) und Dringlichkeit.",
+        "icon": "warning",
+        "fields": [
+            ("bug_tracker_enabled", "Bug-Tracker aktiv", "toggle", 1),
+            ("bug_tracker_channel_id", "Meldekanal", "channel", ""),
+            ("bug_tracker_dev_role_id", "Entwickler-Hinweiserolle", "role", ""),
+        ],
+    },
+    {
+        "id": "ticket_ratings_sla",
+        "title": "62. Bewertungen",
+        "category": "SUPPORT",
+        "description": "Misst Reaktionszeiten, Zielvorgaben und 1–5-Sterne-Bewertungen nach Abschluss.",
+        "icon": "star",
+        "fields": [
+            ("sla_ratings_enabled", "Bewertungen aktiv", "toggle", 1),
+            ("sla_target_min", "Ziel-Reaktionszeit (Minuten)", "number", 15, 1, 1440),
+            ("sla_log_channel_id", "Bewertungsprotokollkanal", "channel", ""),
+        ],
+    },
+    {
+        "id": "knowledge_base_search",
+        "title": "63. Hilfe-Texte",
+        "category": "SUPPORT",
+        "description": "Vorgefertigte Antwortbausteine und Hilfeseiten für das Supportteam.",
+        "icon": "book",
+        "fields": [
+            ("kb_enabled", "Hilfe-Texte aktiv", "toggle", 1),
+            ("kb_channel_id", "Wissensdatenbankkanal", "channel", ""),
+            ("kb_prefix", "Baustein-Kürzel", "text", "/hilfe"),
+        ],
+    },
+    {
+        "id": "escalation_router",
+        "title": "64. Eskalation",
+        "category": "SUPPORT",
+        "description": "Leitet Fälle bei Fristablauf automatisch an die Leitung oder Zuständige weiter.",
+        "icon": "target",
+        "fields": [
+            ("escalation_enabled", "Eskalation aktiv", "toggle", 1),
+            ("escalation_role_id", "Eskalationszielrolle", "role", ""),
+            ("escalation_hours", "Eskalation nach (Stunden)", "number", 8, 1, 240),
+        ],
+    },
 
-    # --- SERVER & TOOLS (6) ---
+    # --- SERVER TOOLS (16) ---
     {
         "id": "role_names",
-        "title": "37. Rollennamen-Präfix",
+        "title": "65. Rollen-Präfix",
         "category": "SERVER",
-        "description": "Einheitliches Präfix für benutzerdefinierte Rollennamen festlegen.",
+        "description": "Einheitlicher Rollenvorsatz, Bot-Status und angepasste Darstellung.",
         "icon": "edit",
         "fields": [
-            ("role_name_enabled", "Rollennamen-Modul aktiv", "toggle", 1),
-            ("role_prefix", "Rollennamen-Präfix", "text", "「✦」"),
+            ("role_name_enabled", "Rollen-Präfix aktiv", "toggle", 1),
+            ("role_prefix", "Rollennamen-Vorsatz", "text", "「⚡」"),
         ],
     },
     {
         "id": "custom_commands",
-        "title": "38. Custom Commands",
+        "title": "66. Custom Commands",
         "category": "SERVER",
-        "description": "Eigene Slash- oder Prefix-Befehle mit individuellen Texten anlegen.",
+        "description": "Eigene Befehle, Bedingungen und automatisierte Abläufe anlegen.",
         "icon": "code",
         "fields": [
             ("custom_cmds_enabled", "Custom Commands aktiv", "toggle", 1),
-            ("custom_cmds_prefix", "Befehls-Präfix", "text", "!"),
+            ("custom_cmds_prefix", "Befehlsvorsatz", "text", "!"),
+            ("custom_cmds_sample", "Beispielbefehl & Antwort", "text", "!info -> NXRS All-in-One-Bot · Alles unter Kontrolle"),
             ("custom_cmds_json", "Befehle (JSON)", "textarea", "[]"),
         ],
     },
     {
         "id": "sticky_messages",
-        "title": "39. Sticky Messages",
+        "title": "67. Sticky-Nachrichten",
         "category": "SERVER",
-        "description": "Hält eine wichtige Info-Nachricht immer ganz unten im Kanal fixiert.",
+        "description": "Hält wichtige Hinweise stets am unteren Ende des Kanals sichtbar.",
         "icon": "pin",
         "fields": [
-            ("sticky_enabled", "Sticky Messages aktiv", "toggle", 0),
-            ("sticky_channel_id", "Sticky-Kanal", "channel", ""),
-            ("sticky_message", "Fixierte Nachricht", "textarea", "Bitte beachtet die Kanalregeln!"),
+            ("sticky_enabled", "Sticky-Nachrichten aktiv", "toggle", 0),
+            ("sticky_channel_id", "Fixierungskanal", "channel", ""),
+            ("sticky_message", "Fixierte Nachricht", "textarea", "⚡ Bitte beachte das Regelwerk und nutze für Hilfe den Kanal #tickets."),
         ],
     },
     {
         "id": "backup",
-        "title": "40. Server-Backup",
+        "title": "68. Backups",
         "category": "SERVER",
-        "description": "Speichert Rollen, Channels und Server-Einstellungen (1 Free / 10 Premium).",
+        "description": "Sichert Rollen, Kanäle und Servereinstellungen (1 Free / 10 NXRS PRO).",
         "icon": "refresh",
-        "fields": [],
+        "fields": [
+            ("backup_auto_channel_id", "Sicherungsprotokollkanal", "channel", ""),
+        ],
     },
     {
         "id": "welcome_dm",
-        "title": "41. Willkommens-DM",
+        "title": "69. Willkommens-DM",
         "category": "SERVER",
-        "description": "Sendet neuen Mitgliedern eine private Direktnachricht beim Beitritt.",
+        "description": "Sendet neuen Mitgliedern beim Beitritt eine private Startnachricht.",
         "icon": "chat",
         "fields": [
             ("welcome_dm_enabled", "Willkommens-DM aktiv", "toggle", 0),
-            ("welcome_dm_text", "DM-Nachricht", "textarea", "Willkommen auf {server}, {user}! Viel Spaß bei uns."),
+            ("welcome_dm_text", "Direktnachricht", "textarea", "Hallo {user}, willkommen auf {server}! Schalte dich im Kanal #verifizierung frei."),
         ],
     },
     {
         "id": "webhook_manager",
-        "title": "42. Webhook-Manager",
+        "title": "70. Webhooks",
         "category": "SERVER",
-        "description": "Eigene Webhook-Namen und Avatare für System-Postings konfigurieren.",
+        "description": "Eigene Webhooks, Sendeprofile und Partner-Einträge verwalten.",
         "icon": "code",
         "fields": [
-            ("webhook_enabled", "Custom Webhooks aktiv", "toggle", 0),
-            ("webhook_channel_id", "Standard Webhook-Kanal", "channel", ""),
-            ("webhook_display_name", "Webhook-Anzeigename", "text", "Solis System"),
+            ("webhook_enabled", "Webhooks aktiv", "toggle", 0),
+            ("webhook_channel_id", "Standard-Webhook-Kanal", "channel", ""),
+            ("webhook_display_name", "Webhook-Anzeigename", "text", "NXRS Webhook"),
+        ],
+    },
+    {
+        "id": "reminders_afk",
+        "title": "71. AFK & Timer",
+        "category": "SERVER",
+        "description": "Persönliche Zeit-Erinnerungen sowie automatischer Abwesenheitsstatus mit Grund.",
+        "icon": "timer",
+        "fields": [
+            ("reminders_enabled", "AFK & Timer aktiv", "toggle", 1),
+            ("reminders_log_channel_id", "Abwesenheitshinweiskanal", "channel", ""),
+            ("reminders_max_days", "Max. Erinnerungszeitraum (Tage)", "number", 30, 1, 365),
+        ],
+    },
+    {
+        "id": "auto_threads",
+        "title": "72. Auto-Threads",
+        "category": "SERVER",
+        "description": "Öffnet automatisch Diskussions-Threads für neue Beiträge in bestimmten Kanälen.",
+        "icon": "chat",
+        "fields": [
+            ("auto_threads_enabled", "Auto-Threads aktiv", "toggle", 1),
+            ("auto_threads_channel_id", "Thread-Kanal", "channel", ""),
+            ("auto_threads_archive_min", "Automatische Archivierung nach (Minuten)", "number", 1440, 60, 10080),
+        ],
+    },
+    {
+        "id": "betterstatus_rpc",
+        "title": "73. Bot-Status",
+        "category": "SERVER",
+        "description": "Wechselnde Statusmeldungen, Aktivitätsanzeige und Live-Zähler.",
+        "icon": "star",
+        "fields": [
+            ("betterstatus_enabled", "Bot-Status aktiv", "toggle", 1),
+            ("betterstatus_text", "Statusmeldung", "text", "96 Module · NXRS All-in-One"),
+            ("betterstatus_interval_sec", "Wechselintervall (Sek.)", "number", 30, 5, 3600),
+        ],
+    },
+    {
+        "id": "role_backup_sync",
+        "title": "74. Rollen-Backup",
+        "category": "SERVER",
+        "description": "Sichert Rollenreihenfolgen und Berechtigungen und erkennt Änderungen.",
+        "icon": "refresh",
+        "fields": [
+            ("role_backup_enabled", "Rollen-Backup aktiv", "toggle", 1),
+            ("role_backup_log_channel_id", "Rollensicherungsprotokollkanal", "channel", ""),
+            ("role_backup_auto_snap", "Tägliche Sicherung erstellen", "toggle", 1),
+        ],
+    },
+    {
+        "id": "channel_templates",
+        "title": "75. Kanal-Vorlagen",
+        "category": "SERVER",
+        "description": "Erstellt vordefinierte Kanalstrukturen für Veranstaltungen oder Projekte.",
+        "icon": "hashtag",
+        "fields": [
+            ("channel_templates_enabled", "Kanal-Vorlagen aktiv", "toggle", 1),
+            ("channel_templates_log_id", "Zielprotokollkanal", "channel", ""),
+            ("channel_templates_prefix", "Vorlagenvorsatz", "text", "nxrs-"),
+        ],
+    },
+    {
+        "id": "command_permissions",
+        "title": "76. Befehlsrechte",
+        "category": "SERVER",
+        "description": "Schaltet Befehle gezielt für Kanäle, Kategorien oder Rollen frei oder sperrt sie.",
+        "icon": "lock",
+        "fields": [
+            ("cmd_perms_enabled", "Befehlsrechte aktiv", "toggle", 1),
+            ("cmd_perms_mod_role_id", "Moderationsbefehle-Rolle", "role", ""),
+            ("cmd_perms_block_spam", "Spielbefehle in News blockieren", "toggle", 1),
+        ],
+    },
+    {
+        "id": "mass_action_tools",
+        "title": "77. Massen-Aktionen",
+        "category": "SERVER",
+        "description": "Löscht Nachrichten gesammelt, vergibt Rollen gebündelt und räumt Threads auf.",
+        "icon": "warning",
+        "fields": [
+            ("mass_action_enabled", "Massen-Aktionen aktiv", "toggle", 1),
+            ("mass_action_log_channel_id", "Massenaktionen-Protokollkanal", "channel", ""),
+            ("mass_action_max_purge", "Max. Nachrichten pro Bereinigung", "number", 100, 1, 1000),
+        ],
+    },
+    {
+        "id": "partner_directory",
+        "title": "78. Partner",
+        "category": "SERVER",
+        "description": "Pflegt Partner-Server, Zuständigkeiten und Partnervorstellungen.",
+        "icon": "handshake",
+        "fields": [
+            ("partner_dir_enabled", "Partner aktiv", "toggle", 1),
+            ("partner_dir_channel_id", "Partnerkanal", "channel", ""),
+            ("partner_dir_role_id", "Partnerverwaltung-Rolle", "role", ""),
+        ],
+    },
+    {
+        "id": "embed_templates_lib",
+        "title": "79. Embed-Vorlagen",
+        "category": "SERVER",
+        "description": "Wiederverwendbare Vorlagen für Ankündigungen, Regeln, Status und Veranstaltungen.",
+        "icon": "palette",
+        "fields": [
+            ("embed_tpl_enabled", "Embed-Vorlagen aktiv", "toggle", 1),
+            ("embed_tpl_channel_id", "Standard-Ausgabekanal", "channel", ""),
+            ("embed_tpl_default_color", "Standard-Randfarbe", "text", "#a1a1aa"),
+        ],
+    },
+    {
+        "id": "audit_export_center",
+        "title": "80. Audit-Logs",
+        "category": "SERVER",
+        "description": "Durchsuchbare Systemprotokolle, Filter nach Modulen und Ereignisverlauf.",
+        "icon": "book",
+        "fields": [
+            ("audit_export_enabled", "Audit-Logs aktiv", "toggle", 1),
+            ("audit_export_channel_id", "Protokollkanal", "channel", ""),
+            ("audit_export_keep_days", "Aufbewahrungsdauer (Tage)", "number", 90, 1, 3650),
         ],
     },
 
-    # --- TEAM-DASHBOARD (10) ---
+    # --- TEAM-DASHBOARD (16 MODULE: 81–96) ---
     {
         "id": "team_list",
-        "title": "43. Teamliste (bis 50 Rollen)",
+        "title": "81. Teamliste",
         "category": "TEAM_DASHBOARD",
-        "description": "Bis zu 50 Team-Rollen eintragen, Titel wählen und optional nur höchste Rolle anzeigen.",
+        "description": "Bis zu 50 Teamrollen eintragen, Titel wählen und optional nur die höchste Rolle anzeigen.",
         "icon": "user",
         "fields": [
-            ("team_list_title", "Titel der Teamliste", "text", "🛡️ Unser Server-Team"),
-            ("team_list_channel_id", "Ziel-Channel", "channel", ""),
-            ("team_list_highest_only", "Nur höchste Team-Rolle anzeigen", "toggle", 1),
-            ("team_roles", "Team-Rollen IDs / Namen (JSON, max. 50)", "textarea", "[]"),
+            ("team_list_title", "Titel der Teamliste", "text", "🛡️ NXRS Server- & Administrationsteam"),
+            ("team_list_channel_id", "Zielkanal", "channel", ""),
+            ("team_list_highest_only", "Nur höchste Teamrolle anzeigen", "toggle", 1),
+            ("team_roles", "Teamrollen (durch Komma getrennt / JSON, bis zu 50)", "textarea", "Projektleitung, Serverleitung, Head-Admin, Admin, Senior-Mod, Moderator, Supporter, Builder, Developer"),
         ],
     },
     {
         "id": "team_activity",
-        "title": "44. Aktivitätscheck",
+        "title": "82. Aktivitätscheck",
         "category": "TEAM_DASHBOARD",
         "description": "Team-Aktivitätscheck mit Zielanzahl an Bestätigungen und Frist starten.",
         "icon": "target",
         "fields": [
-            ("activity_channel_id", "Aktivitätscheck-Channel", "channel", ""),
-            ("activity_target_count", "Ziel (Anzahl Bestätigungen)", "number", 10, 1, 100),
-            ("activity_deadline", "Läuft bis (Datum / Uhrzeit)", "text", ""),
+            ("activity_channel_id", "Aktivitätscheck-Kanal", "channel", ""),
+            ("activity_target_count", "Ziel (Anzahl Bestätigungen)", "number", 18, 1, 100),
+            ("activity_deadline", "Läuft bis (Datum / Uhrzeit)", "text", "29.11.2026 · 20:00 Uhr"),
         ],
     },
     {
         "id": "team_feedback",
-        "title": "45. Team-Feedback",
+        "title": "83. Team-Feedback",
         "category": "TEAM_DASHBOARD",
-        "description": "Feedback-Panel für Sterne-Bewertungen und Begründungen zu Teammitgliedern.",
+        "description": "Rückmeldungsbereich für Sternebewertungen und Begründungen zu Teammitgliedern.",
         "icon": "star",
         "fields": [
-            ("feedback_channel_id", "Feedback-Panel Channel", "channel", ""),
+            ("feedback_channel_id", "Rückmeldungskanal", "channel", ""),
+            ("feedback_anon_allowed", "Anonyme Einsendungen erlauben", "toggle", 0),
         ],
     },
     {
         "id": "team_updates",
-        "title": "46. Team-Updates",
+        "title": "84. Team-Updates",
         "category": "TEAM_DASHBOARD",
-        "description": "Beförderungen, Degradierungen und interne Team-Updates veröffentlichen.",
+        "description": "Beförderungen, Rückstufungen und interne Team-Neuigkeiten veröffentlichen.",
         "icon": "handshake",
         "fields": [
-            ("team_updates_channel_id", "Team-Updates Ziel-Channel", "channel", ""),
+            ("team_updates_channel_id", "Zielkanal für Team-Neuigkeiten", "channel", ""),
             ("team_updates_json", "Verlauf (JSON)", "textarea", "[]"),
         ],
     },
     {
         "id": "team_applications",
-        "title": "47. Team-Bewerbungen",
+        "title": "85. Bewerbungen",
         "category": "TEAM_DASHBOARD",
-        "description": "Bewerbungsphasen steuern, Fragen definieren und Bewerbungen prüfen.",
+        "description": "Bewerbungsphasen, Fragen und Testabläufe für Bewerber steuern.",
         "icon": "palette",
         "fields": [
             ("applications_enabled", "Bewerbungsphase geöffnet", "toggle", 1),
-            ("applications_channel_id", "Bewerbungs-Log Channel", "channel", ""),
-            ("applications_review_role_id", "Prüfer-Rolle (Teamleitung)", "role", ""),
-            ("applications_questions", "Bewerbungsfragen", "textarea", "1. Wie alt bist du?\n2. Warum möchtest du ins Team?\n3. Welche Erfahrungen bringst du mit?"),
+            ("applications_channel_id", "Bewerbungsprotokollkanal", "channel", ""),
+            ("applications_review_role_id", "Prüferrolle (Teamleitung)", "role", ""),
+            ("applications_questions", "Bewerbungsfragen", "textarea", "1. Wie alt bist du und wie viel Zeit hast du täglich?\n2. Warum möchtest du Teil des NXRS-Teams werden?\n3. Wie gehst du in hektischen Support-Situationen vor?"),
         ],
     },
     {
         "id": "team_absences",
-        "title": "48. Abwesenheiten",
+        "title": "86. Abwesenheiten",
         "category": "TEAM_DASHBOARD",
         "description": "Urlaub, Prüfungsphasen oder Abmeldungen von Teammitgliedern verwalten.",
         "icon": "timer",
         "fields": [
-            ("absences_channel_id", "Abwesenheits-Log Channel", "channel", ""),
+            ("absences_channel_id", "Abwesenheitsprotokollkanal", "channel", ""),
             ("absences_json", "Aktive Abwesenheiten (JSON)", "textarea", "[]"),
         ],
     },
     {
         "id": "team_warns",
-        "title": "49. Team-Verwarnungen",
+        "title": "87. Team-Warns",
         "category": "TEAM_DASHBOARD",
-        "description": "Interne Team-Verwarnungen und Strikes dokumentieren.",
+        "description": "Interne Team-Verwarnungen und Hinweise dokumentieren.",
         "icon": "warning",
         "fields": [
-            ("team_warns_channel_id", "Team-Verwarnungen Log Channel", "channel", ""),
+            ("team_warns_channel_id", "Protokollkanal für Team-Verwarnungen", "channel", ""),
             ("team_warns_json", "Einträge (JSON)", "textarea", "[]"),
         ],
     },
     {
         "id": "team_complaints",
-        "title": "50. Beschwerdebox",
+        "title": "88. Beschwerden",
         "category": "TEAM_DASHBOARD",
-        "description": "Vertrauliche Beschwerden gegen Teammitglieder direkt an die Teamleitung.",
+        "description": "Vertrauliche Beschwerden direkt an die Teamleitung übermitteln.",
         "icon": "lock",
         "fields": [
-            ("complaints_enabled", "Beschwerdebox aktiv", "toggle", 1),
-            ("complaints_channel_id", "Teamleitung-Log Channel", "channel", ""),
-            ("complaints_lead_role_id", "Teamleitung-Rolle", "role", ""),
+            ("complaints_enabled", "Beschwerden aktiv", "toggle", 1),
+            ("complaints_channel_id", "Leitungskanal", "channel", ""),
+            ("complaints_lead_role_id", "Teamleitungsrolle", "role", ""),
         ],
     },
     {
         "id": "team_shifts",
-        "title": "51. Schichtplan & Dienstzeit",
+        "title": "89. Schichtplan",
         "category": "TEAM_DASHBOARD",
-        "description": "Ein- und Ausstempeln im Support sowie wöchentliche Dienstzeit-Auswertung.",
+        "description": "Ein- und Ausstempeln im Dienst sowie Dienstzeitauswertung.",
         "icon": "timer",
         "fields": [
-            ("shifts_enabled", "Schichtsystem aktiv", "toggle", 0),
-            ("shifts_log_channel_id", "Dienstzeit-Log Channel", "channel", ""),
-            ("shifts_onduty_role_id", "Im-Dienst Rolle", "role", ""),
+            ("shifts_enabled", "Schichtplan aktiv", "toggle", 0),
+            ("shifts_log_channel_id", "Dienstzeitprotokollkanal", "channel", ""),
+            ("shifts_onduty_role_id", "Im-Dienst-Rolle", "role", ""),
         ],
     },
     {
         "id": "team_todos",
-        "title": "52. Team-Aufgaben (To-Dos)",
+        "title": "90. To-Dos",
         "category": "TEAM_DASHBOARD",
-        "description": "Aufgabenpakete für Moderatoren, Developer und Builder zuweisen.",
+        "description": "Aufgaben und Projekte für Moderatoren, Entwickler und Erbauer zuweisen.",
         "icon": "check",
         "fields": [
-            ("todos_channel_id", "Aufgaben-Board Channel", "channel", ""),
+            ("todos_channel_id", "Aufgabenkanal", "channel", ""),
             ("todos_json", "Offene Aufgaben (JSON)", "textarea", "[]"),
+        ],
+    },
+    {
+        "id": "team_calendar",
+        "title": "91. Team-Kalender",
+        "category": "TEAM_DASHBOARD",
+        "description": "Teambesprechungen, Schulungen und Fraktionstreffen planen.",
+        "icon": "timer",
+        "fields": [
+            ("team_calendar_enabled", "Team-Kalender aktiv", "toggle", 1),
+            ("team_calendar_channel_id", "Team-Kalenderkanal", "channel", ""),
+            ("team_calendar_next_slot", "Nächste Teambesprechung", "text", "Sonntag · 19:00 Uhr · Besprechung 1"),
+        ],
+    },
+    {
+        "id": "team_permissions",
+        "title": "92. Team-Rechte",
+        "category": "TEAM_DASHBOARD",
+        "description": "Legt fest, welche Teamrollen Zugriff auf einzelne Module im NXRS-Dashboard erhalten.",
+        "icon": "shield",
+        "fields": [
+            ("team_perms_enabled", "Team-Rechte aktiv", "toggle", 1),
+            ("team_perms_mod_role_id", "Moderation & Tickets Zugriff", "role", ""),
+            ("team_perms_lead_role_id", "Vollzugriff Team & Fraktionen", "role", ""),
+        ],
+    },
+    {
+        "id": "team_onboarding_steps",
+        "title": "93. Einarbeitung",
+        "category": "TEAM_DASHBOARD",
+        "description": "Checkliste und Einarbeitungsschritte für neue Teammitglieder.",
+        "icon": "check",
+        "fields": [
+            ("team_onboarding_enabled", "Einarbeitung aktiv", "toggle", 1),
+            ("team_onboarding_channel_id", "Einarbeitungskanal", "channel", ""),
+            ("team_onboarding_mentor_role_id", "Betreuerrolle", "role", ""),
+        ],
+    },
+    {
+        "id": "team_quotas_stats",
+        "title": "94. Team-Ziele",
+        "category": "TEAM_DASHBOARD",
+        "description": "Wochenziele für bearbeitete Tickets, Moderationen und Dienststunden auswerten.",
+        "icon": "trophy",
+        "fields": [
+            ("team_quotas_enabled", "Team-Ziele aktiv", "toggle", 1),
+            ("team_quotas_channel_id", "Auswertungskanal", "channel", ""),
+            ("team_quotas_weekly_tickets", "Wochenziel Tickets pro Teammitglied", "number", 25, 1, 2000),
+        ],
+    },
+    {
+        "id": "team_promotions_log",
+        "title": "95. Rang-Chronik",
+        "category": "TEAM_DASHBOARD",
+        "description": "Chronik aller Rangaufstiege, Testphasen und Teamauszeichnungen.",
+        "icon": "star",
+        "fields": [
+            ("team_promotions_enabled", "Rang-Chronik aktiv", "toggle", 1),
+            ("team_promotions_channel_id", "Rangchronik-Kanal", "channel", ""),
+            ("team_promotions_show_reason", "Begründung im Embed anzeigen", "toggle", 1),
+        ],
+    },
+    {
+        "id": "team_handover_notes",
+        "title": "96. Übergabe",
+        "category": "TEAM_DASHBOARD",
+        "description": "Übergabenotizen zwischen Schichten und offene Punkte für die Leitung.",
+        "icon": "book",
+        "fields": [
+            ("team_handover_enabled", "Übergabe aktiv", "toggle", 1),
+            ("team_handover_channel_id", "Übergabekanal", "channel", ""),
+            ("team_handover_pin_latest", "Aktuelle Übergabe hervorheben", "toggle", 1),
         ],
     },
 ]
@@ -917,7 +1460,7 @@ def fetch_guild_roles(guild_id):
         if r.get("managed"):
             continue
         color_int = int(r.get("color") or 0)
-        color_hex = f"#{color_int:06x}" if color_int > 0 else "#8b5cf6"
+        color_hex = f"#{color_int:06x}" if color_int > 0 else "#a1a1aa"
         roles.append({
             "id": str(r["id"]),
             "name": r.get("name", "Rolle"),
@@ -997,9 +1540,9 @@ def build_icon_png(icon_name):
         from PIL import Image, ImageDraw
     except ImportError:
         return None
-    img = Image.new("RGBA", (64, 64), (16, 12, 26, 255))
+    img = Image.new("RGBA", (64, 64), (16, 16, 20, 255))
     draw = ImageDraw.Draw(img)
-    draw.rounded_rectangle([4, 4, 60, 60], radius=16, fill=(29, 20, 48, 255), outline=(139, 92, 246, 255), width=2)
+    draw.rounded_rectangle([4, 4, 60, 60], radius=16, fill=(32, 32, 38, 255), outline=(161, 161, 170, 255), width=2)
     draw.ellipse([20, 20, 44, 44], outline=(255, 255, 255, 255), width=4)
     buf = io.BytesIO()
     img.save(buf, format="PNG")
@@ -1030,7 +1573,7 @@ def serve_root_media(asset_name):
 
 @app.errorhandler(Exception)
 def handle_exception(e):
-    return f"<pre style='background:#0b0912;color:#c4b5fd;padding:20px;font-family:monospace'>{traceback.format_exc()}</pre>", 500
+    return f"<pre style='background:#09090b;color:#e4e4e7;padding:20px;font-family:monospace'>{traceback.format_exc()}</pre>", 500
 
 
 @app.route("/")
@@ -1052,7 +1595,7 @@ def index():
 
 @app.route("/health")
 def health_check():
-    return jsonify({"ok": True, "modules": len(FIELD_GROUPS), "theme": "dark-purple"})
+    return jsonify({"ok": True, "modules": len(FIELD_GROUPS), "theme": "nxrs-graphite"})
 
 
 @app.route("/api/auth-status")
@@ -1189,7 +1732,7 @@ def create_birthday_role(guild_id):
     res, err = discord_bot_request(
         "POST",
         f"/guilds/{guild_id}/roles",
-        {"name": role_name, "color": 0x7C3AED, "hoist": True, "mentionable": True},
+        {"name": role_name, "color": 0xA1A1AA, "hoist": True, "mentionable": True},
     )
     if err:
         return no_cache_json({"error": f"Konnte Geburtstagsrolle nicht erstellen: {err}"}, 502)
@@ -1206,7 +1749,7 @@ def guild_backups(guild_id):
         with get_db_connection() as conn:
             existing = conn.execute("SELECT COUNT(*) AS cnt FROM server_backups WHERE guild_id=?", (guild_id,)).fetchone()["cnt"]
             if existing >= max_backups:
-                msg = f"Limit erreicht: Im {'Premium' if max_backups == 10 else 'Free'}-Plan sind maximal {max_backups} Backup(s) möglich."
+                msg = f"Limit erreicht: Im {'NXRS PRO' if max_backups == 10 else 'Free'}-Plan sind maximal {max_backups} Backup(s) möglich."
                 return no_cache_json({"error": msg}, 400)
 
         payload = request.get_json(silent=True) or {}
@@ -1485,11 +2028,11 @@ def send_guild_embed(guild_id):
     desc = replace_discord_vars(str(payload.get("description") or ""), guild_name, username, member_count).strip()
     footer = replace_discord_vars(str(payload.get("footer") or ""), guild_name, username, member_count).strip()
     image = str(payload.get("image") or "").strip()
-    color_hex = str(payload.get("color") or "#7c3aed").lstrip("#")
+    color_hex = str(payload.get("color") or "#a1a1aa").lstrip("#")
     try:
         color_int = int(color_hex[:6], 16)
     except ValueError:
-        color_int = 0x7C3AED
+        color_int = 0xA1A1AA
 
     base_url = request.url_root.rstrip("/")
     icon_url = f"{base_url}/api/embed-icon/{icon_key}.png" if base_url.startswith("https://") else ""
@@ -1504,7 +2047,7 @@ def send_guild_embed(guild_id):
         if effective_title:
             embed_obj["title"] = effective_title[:256]
         if icon_url:
-            embed_obj["author"] = {"name": "Solis", "icon_url": icon_url}
+            embed_obj["author"] = {"name": "NXRS", "icon_url": icon_url}
         if desc:
             embed_obj["description"] = desc[:4000]
         if footer:
@@ -1525,26 +2068,27 @@ def send_guild_embed(guild_id):
 
     return jsonify({"ok": True, "message_id": (res or {}).get("id")})
 
+
 DASHBOARD_HTML = """<!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0814"><title>Solis | 52-Module All-in-One Dashboard</title>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09090b"><title>NXRS | 96-Module All-in-One Dashboard</title>
 <style>
 :root{
   color-scheme:dark;
-  --bg:#0b0814;
-  --sidebar:rgba(19,13,34,.93);
-  --panel:rgba(28,19,48,.88);
-  --input:rgba(15,10,27,.95);
-  --line:rgba(139,92,246,.20);
-  --line-strong:rgba(167,139,250,.42);
-  --text:#f5f3ff;
-  --muted:#a79ec4;
-  --accent:#7c3aed;
-  --accent2:#5b21b6;
-  --accent-bright:#a78bfa;
-  --accent-soft:rgba(124,58,237,.20);
-  --green:#10b981;
-  --yellow:#facc15;
-  --red:#f43f5e;
+  --bg:#09090b;
+  --sidebar:rgba(18,18,21,.95);
+  --panel:rgba(28,28,32,.90);
+  --input:rgba(14,14,17,.96);
+  --line:rgba(255,255,255,.15);
+  --line-strong:rgba(255,255,255,.34);
+  --text:#ffffff;
+  --muted:#d4d4d8;
+  --accent:#52525b;
+  --accent2:#27272a;
+  --accent-bright:#ffffff;
+  --accent-soft:rgba(255,255,255,.12);
+  --green:#ffffff;
+  --yellow:#e4e4e7;
+  --red:#f4f4f5;
   --radius:16px;
 }
 *{box-sizing:border-box}
@@ -1556,95 +2100,89 @@ a{color:inherit;text-decoration:none}
 .space-bg{
   position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
   background:
-    radial-gradient(circle at 78% 14%,rgba(124,58,237,.22),transparent 44%),
-    radial-gradient(circle at 16% 80%,rgba(91,33,182,.18),transparent 50%),
-    linear-gradient(180deg,#130c24 0%,#080510 100%);
+    radial-gradient(circle at 78% 14%,rgba(161,161,170,.14),transparent 44%),
+    radial-gradient(circle at 16% 80%,rgba(82,82,91,.16),transparent 50%),
+    linear-gradient(135deg,#27272a 0%,#18181b 45%,#09090b 100%);
 }
 .space-vignette{
   position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:linear-gradient(180deg,rgba(11,8,20,.35) 0%,rgba(8,5,16,.84) 100%);
+  background:linear-gradient(180deg,rgba(9,9,11,.25) 0%,rgba(9,9,11,.82) 100%);
 }
 
-.layout{position:relative;z-index:1;display:grid;grid-template-columns:286px minmax(0,1fr);min-height:100vh}
+.layout{position:relative;z-index:1;display:grid;grid-template-columns:288px minmax(0,1fr);min-height:100vh}
 
 .role-svg-badge{
   width:28px;height:28px;border-radius:8px;
   display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
-  background:linear-gradient(145deg,#2a1d47 0%,#140e24 100%);
-  border:1px solid rgba(167,139,250,.22);
-  color:var(--tile-color,#c4b5fd);
+  background:linear-gradient(145deg,#3f3f46 0%,#18181b 100%);
+  border:1px solid rgba(255,255,255,.22);
+  color:#ffffff;
   box-shadow:0 4px 10px rgba(0,0,0,.55),inset 0 1px 1px rgba(255,255,255,.15);
   transition:.15s;
 }
 .role-svg-badge svg{
   width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;
-  filter:drop-shadow(0 0 5px color-mix(in srgb, var(--tile-color,#a78bfa) 55%, transparent));
 }
 .role-svg-badge.lg{width:38px;height:38px;border-radius:10px}
 .role-svg-badge.lg svg{width:20px;height:20px}
 .nav-btn:hover .role-svg-badge,.nav-btn.active .role-svg-badge{
-  border-color:color-mix(in srgb, var(--tile-color,#c4b5fd) 68%, #ffffff);
+  border-color:rgba(255,255,255,.65);
   transform:scale(1.04);
 }
 
-.tile-green{--tile-color:#4ade80;border-color:rgba(74,222,128,.35)}
-.tile-red{--tile-color:#f87171;border-color:rgba(248,113,113,.35)}
-.tile-blue{--tile-color:#818cf8;border-color:rgba(129,140,248,.35)}
-.tile-purple{--tile-color:#c084fc;border-color:rgba(192,132,252,.42)}
-.tile-gold{--tile-color:#c4b5fd;border-color:rgba(196,181,253,.42)}
-.tile-cyan{--tile-color:#a78bfa;border-color:rgba(167,139,250,.38)}
-.tile-pink{--tile-color:#e879f9;border-color:rgba(232,121,249,.38)}
-.tile-orange{--tile-color:#f472b6;border-color:rgba(244,114,182,.38)}
+.tile-green,.tile-red,.tile-blue,.tile-purple,.tile-gold,.tile-cyan,.tile-pink,.tile-orange{
+  --tile-color:#ffffff;border-color:rgba(255,255,255,.25)
+}
 
 .sidebar{
   position:sticky;top:0;height:100vh;padding:18px 14px;
   border-right:1px solid var(--line);
   background:var(--sidebar);
-  backdrop-filter:blur(20px) saturate(145%);
+  backdrop-filter:blur(20px) saturate(135%);
   display:flex;flex-direction:column;overflow-y:auto
 }
 .sidebar::-webkit-scrollbar{width:5px}
-.sidebar::-webkit-scrollbar-thumb{background:rgba(139,92,246,.32);border-radius:10px}
+.sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28);border-radius:10px}
 .brand{display:flex;align-items:center;gap:12px;padding:6px 10px 14px;font-size:20px;font-weight:850;letter-spacing:-.4px}
-.brand-mark{position:relative;width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,#7c3aed,#4c1d95);color:#fff;font-weight:900;box-shadow:0 6px 20px rgba(124,58,237,.38);overflow:hidden}
+.brand-mark{position:relative;width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,#52525b,#18181b);color:#fff;font-weight:900;border:1px solid rgba(255,255,255,.25);box-shadow:0 6px 20px rgba(0,0,0,.45);overflow:hidden}
 .brand-mark img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.plan-chip{margin-left:auto;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.5px;border:1px solid var(--line-strong);background:rgba(124,58,237,.12);color:var(--muted)}
-.plan-chip.premium{background:rgba(124,58,237,.30);color:#ede9fe;border-color:rgba(167,139,250,.6)}
+.plan-chip{margin-left:auto;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.5px;border:1px solid var(--line-strong);background:rgba(255,255,255,.08);color:#ffffff}
+.plan-chip.premium{background:rgba(255,255,255,.20);color:#ffffff;border-color:rgba(255,255,255,.6)}
 
-.mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 4px 12px;border:1px solid var(--line);border-radius:11px;background:rgba(12,8,22,.92)}
+.mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 4px 12px;border:1px solid var(--line);border-radius:11px;background:rgba(9,9,11,.92)}
 .mode-switch-btn{padding:7px 8px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:11.5px;font-weight:750;cursor:pointer;transition:.14s}
-.mode-switch-btn.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:850;box-shadow:0 4px 12px rgba(124,58,237,.36)}
+.mode-switch-btn.active{background:linear-gradient(135deg,#52525b,#27272a);color:#fff;font-weight:850;border:1px solid rgba(255,255,255,.25)}
 
 .server-control{position:relative;margin:0 4px 12px}
-.server-toggle{width:100%;display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:rgba(124,58,237,.06);color:var(--text);cursor:pointer;text-align:left;transition:.15s}
-.server-toggle:hover{background:rgba(124,58,237,.14);border-color:var(--line-strong)}
-.server-symbol{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:var(--accent-soft);color:var(--accent-bright);font-weight:800;font-size:12px;overflow:hidden}
+.server-toggle{width:100%;display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.05);color:var(--text);cursor:pointer;text-align:left;transition:.15s}
+.server-toggle:hover{background:rgba(255,255,255,.12);border-color:var(--line-strong)}
+.server-symbol{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:var(--accent-soft);color:#ffffff;font-weight:800;font-size:12px;overflow:hidden}
 .server-symbol img{width:100%;height:100%;object-fit:cover}
 .server-meta{min-width:0;flex:1}
 .server-meta small{display:block;color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.6px}
 .server-meta strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;margin-top:1px}
 .chevron{color:var(--muted);transition:transform .15s}
 .server-control.open .chevron{transform:rotate(180deg)}
-.server-menu{position:absolute;z-index:20;top:calc(100% + 6px);left:0;right:0;max-height:280px;overflow:auto;padding:5px;border:1px solid var(--line-strong);border-radius:12px;background:rgba(19,13,34,.98);backdrop-filter:blur(18px);box-shadow:0 18px 38px rgba(0,0,0,.75)}
+.server-menu{position:absolute;z-index:20;top:calc(100% + 6px);left:0;right:0;max-height:280px;overflow:auto;padding:5px;border:1px solid var(--line-strong);border-radius:12px;background:rgba(24,24,27,.98);backdrop-filter:blur(18px);box-shadow:0 18px 38px rgba(0,0,0,.75)}
 .server-option{width:100%;display:flex;align-items:center;gap:9px;padding:8px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left;cursor:pointer;font-size:12px}
 .server-option:hover{background:var(--accent-soft)}
 .server-option img,.server-option .guild-fallback{width:26px;height:26px;border-radius:50%;object-fit:cover}
 
 .sidebar-search{margin:0 4px 10px}
-.sidebar-search input{width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(15,10,27,.85);color:var(--text);font-size:12px;outline:none}
-.sidebar-search input:focus{border-color:var(--accent-bright)}
+.sidebar-search input{width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(14,14,17,.9);color:var(--text);font-size:12px;outline:none}
+.sidebar-search input:focus{border-color:#ffffff}
 
-.nav-section-title{margin:13px 10px 5px;color:#a79ec4;text-transform:uppercase;letter-spacing:1.1px;font-size:10px;font-weight:800}
+.nav-section-title{margin:13px 10px 5px;color:#d4d4d8;text-transform:uppercase;letter-spacing:1.1px;font-size:10px;font-weight:800}
 .nav{display:grid;gap:3px}
-.nav-btn{width:100%;display:flex;align-items:center;gap:10px;padding:7px 10px;border:0;border-radius:10px;background:transparent;color:#ddd6fe;cursor:pointer;text-align:left;font-size:12px;font-weight:600;transition:.14s}
-.nav-btn:hover{background:rgba(124,58,237,.16);color:#fff}
-.nav-btn.active{background:linear-gradient(90deg,rgba(124,58,237,.30),rgba(91,33,182,.10));color:#fff;box-shadow:inset 2px 0 0 var(--accent-bright)}
-.nav-badge{margin-left:auto;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);flex-shrink:0}
+.nav-btn{width:100%;display:flex;align-items:center;gap:10px;padding:7px 10px;border:0;border-radius:10px;background:transparent;color:#ffffff;cursor:pointer;text-align:left;font-size:12px;font-weight:600;transition:.14s}
+.nav-btn:hover{background:rgba(255,255,255,.10);color:#fff}
+.nav-btn.active{background:linear-gradient(90deg,rgba(82,82,91,.55),rgba(39,39,42,.20));color:#fff;box-shadow:inset 2px 0 0 #ffffff}
+.nav-badge{margin-left:auto;width:7px;height:7px;border-radius:50%;background:#ffffff;box-shadow:0 0 8px #ffffff;flex-shrink:0}
 
 .sidebar-spacer{flex:1;min-height:16px}
 .sidebar-footer{border-top:1px solid var(--line);padding-top:12px;margin-top:8px;display:grid;gap:6px}
 .profile{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:10px}
-.profile-avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#7c3aed,#4c1d95);color:#fff;font-weight:850;font-size:13px}
+.profile-avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#52525b,#27272a);border:1px solid rgba(255,255,255,.25);color:#fff;font-weight:850;font-size:13px}
 .profile-info{min-width:0;flex:1}
 .profile-name{font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .profile-sub{font-size:10px;color:var(--muted)}
@@ -1652,81 +2190,77 @@ a{color:inherit;text-decoration:none}
 .main{min-width:0;padding:0 34px 48px}
 .topbar{height:66px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:14px}
 .breadcrumb{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
-.breadcrumb strong{color:#f5f3ff;font-weight:600}
+.breadcrumb strong{color:#ffffff;font-weight:600}
 .top-right{display:flex;align-items:center;gap:10px}
 .prem-btn{
   display:inline-flex;align-items:center;gap:6px;padding:6px 12px;
-  border:1px solid rgba(167,139,250,.48);border-radius:999px;
-  background:rgba(124,58,237,.22);color:#ede9fe;font-size:11.5px;font-weight:750;cursor:pointer
+  border:1px solid rgba(255,255,255,.32);border-radius:999px;
+  background:rgba(255,255,255,.10);color:#ffffff;font-size:11.5px;font-weight:750;cursor:pointer
 }
-.prem-btn:hover{background:rgba(124,58,237,.36)}
+.prem-btn:hover{background:rgba(255,255,255,.20)}
 .live{
   display:flex;align-items:center;gap:8px;padding:6px 12px;
   border:1px solid var(--line);border-radius:999px;
-  background:rgba(28,19,48,.85);
-  color:#ede9fe;font-size:11px
+  background:rgba(24,24,27,.90);
+  color:#ffffff;font-size:11px
 }
-.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#ffffff;box-shadow:0 0 10px #ffffff}
 
 .content{max-width:1180px;margin:0 auto}
 
 .hero-banner{
   position:relative;margin:22px 0 18px;padding:24px 26px;
   border-radius:18px;border:1px solid var(--line-strong);
-  background:
-    radial-gradient(circle at 80% 25%,rgba(124,58,237,.26),transparent 46%),
-    linear-gradient(135deg,rgba(36,24,62,.95) 0%,rgba(16,11,30,.97) 100%);
+  background:linear-gradient(135deg,rgba(39,39,42,.95) 0%,rgba(24,24,27,.96) 55%,rgba(9,9,11,.98) 100%);
   box-shadow:0 16px 40px rgba(0,0,0,.55);
   display:flex;align-items:flex-start;justify-content:space-between;gap:18px;overflow:hidden;
 }
-.hero-title-wrap{border-left:3px solid var(--accent-bright);padding-left:16px}
+.hero-title-wrap{border-left:3px solid #ffffff;padding-left:16px}
 .hero-title{margin:0;font-size:28px;font-weight:850;letter-spacing:-.6px;color:#fff}
 .hero-sub{margin:5px 0 0;color:var(--muted);font-size:13.5px}
 .hero-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;z-index:1}
 .server-pill-badge{
   display:inline-flex;align-items:center;gap:8px;padding:7px 14px;
-  border-radius:999px;border:1px solid rgba(16,185,129,.35);
-  background:rgba(16,185,129,.12);color:#a7f3d0;font-size:12px;font-weight:700;
+  border-radius:999px;border:1px solid rgba(255,255,255,.28);
+  background:rgba(255,255,255,.10);color:#ffffff;font-size:12px;font-weight:700;
 }
-.server-pill-badge .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+.server-pill-badge .dot{width:8px;height:8px;border-radius:50%;background:#ffffff;box-shadow:0 0 8px #ffffff}
 .hero-icon-btn{
   width:34px;height:34px;border-radius:9px;border:1px solid var(--line);
-  background:rgba(124,58,237,.12);color:var(--accent-bright);
+  background:rgba(255,255,255,.08);color:#ffffff;
   display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:.15s;
 }
-.hero-icon-btn:hover{border-color:var(--line-strong);background:rgba(124,58,237,.24)}
+.hero-icon-btn:hover{border-color:var(--line-strong);background:rgba(255,255,255,.18)}
 .hero-icon-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
 
 .kpi-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
 .stat-box{
   padding:16px 18px;border-radius:16px;
   border:1px solid var(--line);
-  background:linear-gradient(155deg,rgba(31,21,54,.90),rgba(15,10,27,.90));
-  box-shadow:0 12px 28px rgba(0,0,0,.46),inset 0 1px 0 rgba(167,139,250,.12);
+  background:linear-gradient(155deg,rgba(39,39,42,.92),rgba(17,17,20,.94));
+  box-shadow:0 12px 28px rgba(0,0,0,.46),inset 0 1px 0 rgba(255,255,255,.10);
 }
 .stat-box.accent-card{
-  border-color:rgba(167,139,250,.52);
-  background:linear-gradient(155deg,rgba(56,31,105,.94),rgba(18,12,33,.92));
+  border-color:rgba(255,255,255,.38);
+  background:linear-gradient(155deg,rgba(82,82,91,.92),rgba(17,17,20,.95));
 }
 .stat-top{display:flex;align-items:center;gap:14px}
 .stat-icon{
   width:42px;height:42px;border-radius:12px;
   display:grid;place-items:center;flex-shrink:0;
-  background:linear-gradient(145deg,#2a1d47 0%,#140e24 100%);
-  border:1px solid rgba(167,139,250,.22);color:var(--accent-bright);
+  background:linear-gradient(145deg,#3f3f46 0%,#18181b 100%);
+  border:1px solid rgba(255,255,255,.22);color:#ffffff;
 }
 .stat-icon svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2}
 .stat-num{font-size:24px;font-weight:850;line-height:1.1;letter-spacing:-.5px;color:#fff}
 .stat-sub-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px}
 .stat-label{font-size:12.5px;color:var(--muted);font-weight:500}
-.pct-up{font-size:11.5px;font-weight:750;color:var(--green)}
-.pct-down{font-size:11.5px;font-weight:750;color:var(--red)}
-.pct-neutral{font-size:11.5px;font-weight:700;color:var(--muted)}
+.pct-up,.pct-down,.pct-neutral{font-size:11.5px;font-weight:750;color:#ffffff}
 
 .panel{
   padding:20px 22px;border:1px solid var(--line);border-radius:var(--radius);
-  background:linear-gradient(155deg,rgba(31,21,54,.88),rgba(15,10,27,.86));
-  box-shadow:0 14px 36px rgba(0,0,0,.46),inset 0 1px 0 rgba(167,139,250,.10);
+  background:linear-gradient(145deg,rgba(39,39,42,.90),rgba(24,24,27,.92) 55%,rgba(9,9,11,.96));
+  box-shadow:0 14px 36px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08);
   margin-bottom:18px;
 }
 .panel-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px;flex-wrap:wrap}
@@ -1738,159 +2272,158 @@ a{color:inherit;text-decoration:none}
 .quick-btn{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
   padding:14px 8px;border-radius:12px;border:1px solid var(--line);
-  background:rgba(15,10,27,.86);color:#ede9fe;cursor:pointer;font-size:12px;font-weight:650;transition:.14s;
+  background:rgba(17,17,20,.90);color:#ffffff;cursor:pointer;font-size:12px;font-weight:650;transition:.14s;
 }
-.quick-btn:hover{border-color:var(--line-strong);background:rgba(124,58,237,.18);transform:translateY(-2px)}
+.quick-btn:hover{border-color:var(--line-strong);background:rgba(255,255,255,.10);transform:translateY(-2px)}
 
-.progress-track{height:8px;border-radius:999px;background:rgba(167,139,250,.14);overflow:hidden;margin:14px 0 18px}
-.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent-bright));border-radius:999px;transition:width .35s ease}
+.progress-track{height:8px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden;margin:14px 0 18px}
+.progress-fill{height:100%;background:linear-gradient(90deg,#71717a,#ffffff);border-radius:999px;transition:width .35s ease}
 
 .cat-status-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .cat-pill{
   padding:11px 14px;border:1px solid var(--line);border-radius:11px;
-  background:rgba(15,10,27,.86);
+  background:rgba(17,17,20,.90);
   display:flex;align-items:center;justify-content:space-between;font-size:12px
 }
-.cat-pill strong{color:var(--accent-bright);font-weight:750}
+.cat-pill strong{color:#ffffff;font-weight:750}
 
 .status-pills{display:flex;flex-wrap:wrap;gap:9px}
 .pill-tag{
   display:inline-flex;align-items:center;gap:7px;padding:7px 12px;
   border:1px solid var(--line);border-radius:999px;
-  background:rgba(15,10,27,.86);
-  font-size:11px;font-weight:700;letter-spacing:.4px;color:#ddd6fe
+  background:rgba(17,17,20,.90);
+  font-size:11px;font-weight:700;letter-spacing:.4px;color:#ffffff
 }
-.pill-dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
-.pill-dot.warn{background:var(--yellow)}
-.pill-dot.bad{background:var(--red)}
+.pill-dot{width:7px;height:7px;border-radius:50%;background:#ffffff}
+.pill-dot.warn,.pill-dot.bad{background:#d4d4d8}
 
 .guild-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
 .guild-card{
   position:relative;min-height:185px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;
   border:1px solid var(--line);border-radius:15px;
-  background:linear-gradient(155deg,rgba(31,21,54,.90),rgba(15,10,27,.86));
+  background:linear-gradient(155deg,rgba(63,63,70,.72),rgba(17,17,20,.94));
   cursor:pointer;transition:.16s
 }
-.guild-card:hover{transform:translateY(-3px);border-color:var(--line-strong);background:linear-gradient(155deg,rgba(45,28,78,.95),rgba(19,13,34,.92))}
+.guild-card:hover{transform:translateY(-3px);border-color:var(--line-strong);background:linear-gradient(155deg,rgba(82,82,91,.85),rgba(24,24,27,.95))}
 .guild-card img,.guild-avatar{width:64px;height:64px;border-radius:50%;object-fit:cover}
-.guild-avatar{display:grid;place-items:center;background:#241740;border:1px solid rgba(167,139,250,.32);color:var(--accent-bright);font-size:20px;font-weight:800}
-.guild-name{max-width:100%;padding:7px 14px;border-radius:9px;background:rgba(124,58,237,.16);color:#f5f3ff;text-align:center;overflow-wrap:anywhere;font-weight:650;font-size:13px}
-.guild-status{position:absolute;top:12px;right:12px;padding:4px 8px;border-radius:999px;background:rgba(16,185,129,.16);color:#6ee7b7;font-size:10px;font-weight:700}
-.guild-placeholder{min-height:180px;display:grid;place-items:center;border:1px dashed rgba(167,139,250,.32);border-radius:15px;color:var(--muted);font-size:13px}
+.guild-avatar{display:grid;place-items:center;background:#27272a;border:1px solid rgba(255,255,255,.28);color:#ffffff;font-size:20px;font-weight:800}
+.guild-name{max-width:100%;padding:7px 14px;border-radius:9px;background:rgba(255,255,255,.12);color:#ffffff;text-align:center;overflow-wrap:anywhere;font-weight:650;font-size:13px}
+.guild-status{position:absolute;top:12px;right:12px;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.16);color:#ffffff;font-size:10px;font-weight:700}
+.guild-placeholder{min-height:180px;display:grid;place-items:center;border:1px dashed rgba(255,255,255,.28);border-radius:15px;color:var(--muted);font-size:13px}
 
-.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 16px;border:1px solid transparent;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:12.5px;font-weight:850;cursor:pointer;transition:.15s;box-shadow:0 4px 14px rgba(124,58,237,.28)}
-.button:hover{filter:brightness(1.10);transform:translateY(-1px)}
+.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 16px;border:1px solid rgba(255,255,255,.25);border-radius:10px;background:linear-gradient(135deg,#52525b,#27272a);color:#fff;font-size:12.5px;font-weight:850;cursor:pointer;transition:.15s;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.button:hover{filter:brightness(1.12);transform:translateY(-1px)}
 .button:disabled{opacity:.55;cursor:not-allowed;transform:none}
-.button.secondary{border-color:var(--line);background:rgba(124,58,237,.12);color:#ede9fe;font-weight:700;box-shadow:none}
-.button.danger{border-color:rgba(244,63,94,.35);background:rgba(244,63,94,.14);color:#fda4af;box-shadow:none}
-.button.send-btn{border-color:rgba(16,185,129,.4);background:linear-gradient(135deg,#059669,#047857);color:#fff}
+.button.secondary{border-color:var(--line);background:rgba(255,255,255,.08);color:#ffffff;font-weight:700;box-shadow:none}
+.button.danger{border-color:rgba(255,255,255,.25);background:rgba(24,24,27,.95);color:#ffffff;box-shadow:none}
+.button.send-btn{border-color:rgba(255,255,255,.32);background:linear-gradient(135deg,#3f3f46,#18181b);color:#fff}
 .button.sm{min-height:30px;padding:0 11px;font-size:11.5px}
 
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
 .field.full{grid-column:1/-1}
-.field label{display:block;margin:0 0 7px;color:#ddd6fe;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.field label{display:block;margin:0 0 7px;color:#ffffff;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
 .field input,.field select,.field textarea{
   width:100%;min-height:44px;border:1px solid var(--line);border-radius:11px;
-  background:var(--input);color:#f5f3ff;padding:10px 13px;outline:none;font-size:13px;transition:.15s
+  background:var(--input);color:#ffffff;padding:10px 13px;outline:none;font-size:13px;transition:.15s
 }
 .field textarea{min-height:82px;resize:vertical}
-.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent-bright);box-shadow:0 0 0 3px rgba(124,58,237,.24)}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#ffffff;box-shadow:0 0 0 3px rgba(255,255,255,.12)}
 
 .sub-helper-box{
   margin-bottom:18px;padding:16px;border:1px solid var(--line-strong);border-radius:13px;
-  background:rgba(15,10,27,.90);
+  background:rgba(17,17,20,.92);
 }
-.sub-helper-title{font-size:13px;font-weight:800;color:#ede9fe;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sub-helper-title{font-size:13px;font-weight:800;color:#ffffff;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.ph-chip{padding:4px 9px;border:1px solid var(--line-strong);border-radius:6px;background:rgba(124,58,237,.22);color:#ede9fe;font-size:11px;font-family:monospace;cursor:pointer}
-.ph-chip:hover{background:var(--accent);color:#fff}
-.item-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:rgba(124,58,237,.05);margin-top:8px;font-size:12.5px}
-.backup-ch-pill{display:inline-block;margin:2px 4px 2px 0;padding:2px 7px;border-radius:6px;background:rgba(124,58,237,.16);border:1px solid rgba(167,139,250,.25);font-size:11px;color:#ede9fe}
+.ph-chip{padding:4px 9px;border:1px solid var(--line-strong);border-radius:6px;background:rgba(255,255,255,.12);color:#ffffff;font-size:11px;font-family:monospace;cursor:pointer}
+.ph-chip:hover{background:#52525b;color:#fff}
+.item-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.04);margin-top:8px;font-size:12.5px}
+.backup-ch-pill{display:inline-block;margin:2px 4px 2px 0;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);font-size:11px;color:#ffffff}
 
 .ch-picker,.role-picker{position:relative}
 .ch-trigger,.role-trigger{
   width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 13px;
   border:1px solid var(--line);border-radius:11px;
-  background:linear-gradient(180deg,rgba(35,23,62,.92),rgba(15,10,27,.90));
-  color:#f5f3ff;cursor:pointer;text-align:left;transition:.15s
+  background:linear-gradient(180deg,rgba(39,39,42,.92),rgba(17,17,20,.94));
+  color:#ffffff;cursor:pointer;text-align:left;transition:.15s
 }
 .ch-trigger:hover,.role-trigger:hover{border-color:var(--line-strong)}
-.ch-trigger.open,.role-trigger.open{border-color:var(--accent-bright);box-shadow:0 0 0 3px rgba(124,58,237,.24)}
+.ch-trigger.open,.role-trigger.open{border-color:#ffffff;box-shadow:0 0 0 3px rgba(255,255,255,.14)}
 .ch-trigger-left,.role-trigger-left{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
-.ch-hash{width:24px;height:24px;border-radius:7px;background:rgba(124,58,237,.25);color:var(--accent-bright);display:grid;place-items:center;font-weight:800;font-size:13px;flex-shrink:0}
-.role-dot{width:12px;height:12px;border-radius:50%;background:var(--accent-bright);flex-shrink:0}
+.ch-hash{width:24px;height:24px;border-radius:7px;background:rgba(255,255,255,.14);color:#ffffff;display:grid;place-items:center;font-weight:800;font-size:13px;flex-shrink:0}
+.role-dot{width:12px;height:12px;border-radius:50%;background:#ffffff;flex-shrink:0}
 .ch-trigger.empty .ch-hash,.role-trigger.empty .role-dot{background:rgba(255,255,255,.12);color:var(--muted)}
 .ch-name,.role-name{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ch-trigger.empty .ch-name,.role-trigger.empty .role-name{color:var(--muted);font-weight:500}
-.ch-cat-badge{padding:2px 7px;border-radius:6px;background:rgba(167,139,250,.12);color:var(--muted);font-size:10px;font-weight:600;white-space:nowrap}
+.ch-cat-badge{padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.12);color:var(--muted);font-size:10px;font-weight:600;white-space:nowrap}
 .ch-arrow,.role-arrow{color:var(--muted);font-size:12px;transition:transform .15s}
 .ch-trigger.open .ch-arrow,.role-trigger.open .role-arrow{transform:rotate(180deg)}
 
-.ch-dropdown,.role-dropdown{position:absolute;z-index:35;top:calc(100% + 6px);left:0;right:0;border:1px solid var(--line-strong);border-radius:13px;background:rgba(19,13,34,.98);backdrop-filter:blur(20px);box-shadow:0 20px 45px rgba(0,0,0,.80);overflow:hidden}
-.ch-search-box,.role-search-box{padding:9px;border-bottom:1px solid var(--line);background:rgba(12,8,22,.94)}
-.ch-search-box input,.role-search-box input{width:100%;min-height:34px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(9,6,17,.96);color:var(--text);font-size:12px}
+.ch-dropdown,.role-dropdown{position:absolute;z-index:35;top:calc(100% + 6px);left:0;right:0;border:1px solid var(--line-strong);border-radius:13px;background:rgba(24,24,27,.98);backdrop-filter:blur(20px);box-shadow:0 20px 45px rgba(0,0,0,.80);overflow:hidden}
+.ch-search-box,.role-search-box{padding:9px;border-bottom:1px solid var(--line);background:rgba(9,9,11,.94)}
+.ch-search-box input,.role-search-box input{width:100%;min-height:34px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(9,9,11,.96);color:var(--text);font-size:12px}
 .ch-list,.role-list{max-height:230px;overflow-y:auto;padding:6px}
-.ch-group-label{padding:7px 9px 4px;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#a79ec4}
-.ch-option,.role-option{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#ede9fe;cursor:pointer;text-align:left;font-size:12.5px}
-.ch-option:hover,.role-option:hover{background:rgba(124,58,237,.22);color:#fff}
-.ch-option.selected,.role-option.selected{background:rgba(124,58,237,.32);color:#fff;font-weight:700}
+.ch-group-label{padding:7px 9px 4px;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#d4d4d8}
+.ch-option,.role-option{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#ffffff;cursor:pointer;text-align:left;font-size:12.5px}
+.ch-option:hover,.role-option:hover{background:rgba(255,255,255,.14);color:#fff}
+.ch-option.selected,.role-option.selected{background:rgba(255,255,255,.22);color:#fff;font-weight:700}
 .ch-option-left,.role-option-left{display:flex;align-items:center;gap:8px;min-width:0}
 .ch-option-hash{color:var(--muted);font-weight:800}
-.ch-check{color:var(--green);font-weight:800;font-size:12px}
-.ch-clear{color:var(--red)}
+.ch-check{color:#ffffff;font-weight:800;font-size:12px}
+.ch-clear{color:var(--muted)}
 
 .embed-builder-wrap{margin-top:24px;padding-top:22px;border-top:1px solid var(--line)}
 .embed-builder-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
 .embed-builder-title{display:flex;align-items:center;gap:9px;font-size:14.5px;font-weight:800;flex-wrap:wrap}
-.embed-badge{padding:3px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent-bright);font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase}
+.embed-badge{padding:3px 8px;border-radius:6px;background:var(--accent-soft);color:#ffffff;font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase}
 .embed-actions-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .embed-toggle-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);cursor:pointer}
-.embed-toggle-row input{accent-color:var(--accent);width:16px;height:16px;cursor:pointer}
+.embed-toggle-row input{accent-color:#ffffff;width:16px;height:16px;cursor:pointer}
 
 .embed-grid{display:grid;grid-template-columns:1.05fr 0.95fr;gap:18px;align-items:start}
-.embed-form-card{padding:16px;border:1px solid var(--line);border-radius:13px;background:rgba(15,10,27,.86);display:grid;gap:12px}
+.embed-form-card{padding:16px;border:1px solid var(--line);border-radius:13px;background:rgba(17,17,20,.90);display:grid;gap:12px}
 .embed-row-2{display:grid;grid-template-columns:1fr 110px;gap:10px}
-.embed-field label{display:block;margin-bottom:5px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#ddd6fe}
-.embed-field input[type="text"],.embed-field textarea{width:100%;min-height:38px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(11,7,20,.92);color:#f5f3ff;font-size:12.5px;outline:none}
+.embed-field label{display:block;margin-bottom:5px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#ffffff}
+.embed-field input[type="text"],.embed-field textarea{width:100%;min-height:38px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(9,9,11,.94);color:#ffffff;font-size:12.5px;outline:none}
 .embed-field textarea{min-height:74px;resize:vertical}
-.color-input-wrap{display:flex;align-items:center;gap:6px;height:38px;padding:4px 8px;border:1px solid var(--line);border-radius:9px;background:rgba(11,7,20,.92)}
+.color-input-wrap{display:flex;align-items:center;gap:6px;height:38px;padding:4px 8px;border:1px solid var(--line);border-radius:9px;background:rgba(9,9,11,.94)}
 .color-input-wrap input[type="color"]{width:26px;height:26px;border:0;background:transparent;padding:0;cursor:pointer}
 .color-input-wrap span{font-size:11px;color:var(--muted);font-family:monospace}
 .var-chips{display:flex;flex-wrap:wrap;gap:6px}
-.var-chip{padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:rgba(124,58,237,.10);color:#ddd6fe;font-size:11px;cursor:pointer}
+.var-chip{padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.08);color:#ffffff;font-size:11px;cursor:pointer}
 .var-chip:hover{border-color:var(--line-strong);color:#fff}
 
-.dc-preview-box{border:1px solid rgba(139,92,246,.25);border-radius:13px;background:rgba(24,17,42,.96);padding:16px;font-family:"gg sans","Noto Sans","Helvetica Neue",Helvetica,Arial,sans-serif;color:#dbdee1}
-.dc-preview-label{font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#a79ec4;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.dc-preview-box{border:1px solid rgba(255,255,255,.20);border-radius:13px;background:rgba(17,17,20,.96);padding:16px;font-family:"gg sans","Noto Sans","Helvetica Neue",Helvetica,Arial,sans-serif;color:#ffffff}
+.dc-preview-label{font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#d4d4d8;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
 .dc-msg{display:flex;gap:14px;align-items:flex-start}
-.dc-avatar{position:relative;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#4c1d95);display:grid;place-items:center;color:#fff;font-weight:900;font-size:16px;flex-shrink:0;overflow:hidden}
+.dc-avatar{position:relative;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#52525b,#27272a);border:1px solid rgba(255,255,255,.25);display:grid;place-items:center;color:#fff;font-weight:900;font-size:16px;flex-shrink:0;overflow:hidden}
 .dc-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .dc-body{min-width:0;flex:1}
 .dc-header{display:flex;align-items:center;gap:6px;margin-bottom:4px}
-.dc-bot-name{font-weight:600;font-size:15px;color:#f2f3f5}
-.dc-bot-tag{background:#6d28d9;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;line-height:1.3}
-.dc-time{font-size:11.5px;color:#a79ec4}
-.dc-content{font-size:14px;line-height:1.38;color:#dbdee1;white-space:pre-wrap;word-break:break-word;margin-bottom:6px}
-.dc-mention{background:rgba(124,58,237,.32);color:#ede9fe;padding:0 3px;border-radius:3px;font-weight:500}
-.dc-embed{display:flex;max-width:460px;background:#140e24;border-radius:12px;border:1px solid rgba(139,92,246,.35);padding:14px 16px;gap:12px}
+.dc-bot-name{font-weight:600;font-size:15px;color:#ffffff}
+.dc-bot-tag{background:#3f3f46;color:#fff;border:1px solid rgba(255,255,255,.25);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;line-height:1.3}
+.dc-time{font-size:11.5px;color:#d4d4d8}
+.dc-content{font-size:14px;line-height:1.38;color:#ffffff;white-space:pre-wrap;word-break:break-word;margin-bottom:6px}
+.dc-mention{background:rgba(255,255,255,.18);color:#ffffff;padding:0 3px;border-radius:3px;font-weight:500}
+.dc-embed{display:flex;max-width:460px;background:#18181b;border-radius:12px;border:1px solid rgba(255,255,255,.25);padding:14px 16px;gap:12px}
 .dc-embed-inner{min-width:0;flex:1}
 .dc-embed-author{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:700;color:#ffffff;margin-bottom:8px}
-.dc-embed-author-icon{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;background:linear-gradient(145deg,#2a1d47,#140e24);border:1px solid rgba(167,139,250,.28);color:var(--accent-bright)}
+.dc-embed-author-icon{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;background:linear-gradient(145deg,#3f3f46,#18181b);border:1px solid rgba(255,255,255,.25);color:#ffffff}
 .dc-embed-author-icon svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.2}
-.dc-embed-title{font-size:14.5px;font-weight:700;color:#f2f3f5;margin-bottom:6px;word-break:break-word}
-.dc-embed-desc{font-size:13.5px;line-height:1.42;color:#dbdee1;white-space:pre-wrap;word-break:break-word}
+.dc-embed-title{font-size:14.5px;font-weight:700;color:#ffffff;margin-bottom:6px;word-break:break-word}
+.dc-embed-desc{font-size:13.5px;line-height:1.42;color:#ffffff;white-space:pre-wrap;word-break:break-word}
 .dc-embed-image{margin-top:12px;max-width:100%;max-height:180px;border-radius:8px;object-fit:cover;display:block}
-.dc-embed-footer{margin-top:10px;font-size:11.5px;color:#a79ec4}
+.dc-embed-footer{margin-top:10px;font-size:11.5px;color:#d4d4d8}
 
 .save-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
 #save-message,#guild-message{min-height:16px;color:var(--muted);font-size:12px}
 
-.modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(7,4,15,.88);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px}
-.modal-box{max-width:500px;width:100%;padding:24px;border-radius:18px;border:1px solid var(--line-strong);background:linear-gradient(160deg,#241740,#0f0a1b);box-shadow:0 24px 60px rgba(0,0,0,.82)}
+.modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(9,9,11,.88);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal-box{max-width:500px;width:100%;padding:24px;border-radius:18px;border:1px solid var(--line-strong);background:linear-gradient(160deg,#27272a,#09090b);box-shadow:0 24px 60px rgba(0,0,0,.82)}
 .modal-box h3{margin:0 0 10px;font-size:19px}
-.legal-scroll{max-height:145px;overflow-y:auto;padding:12px;border-radius:10px;border:1px solid var(--line);background:rgba(10,7,18,.88);font-size:12px;color:var(--muted);line-height:1.5;margin:12px 0}
+.legal-scroll{max-height:145px;overflow-y:auto;padding:12px;border-radius:10px;border:1px solid var(--line);background:rgba(9,9,11,.90);font-size:12px;color:var(--muted);line-height:1.5;margin:12px 0}
 
-.toast{position:fixed;right:22px;bottom:22px;max-width:min(360px,calc(100vw - 32px));padding:12px 16px;border:1px solid var(--line-strong);border-radius:12px;background:rgba(28,19,48,.98);backdrop-filter:blur(16px);color:#f5f3ff;font-size:12px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.65);opacity:0;transform:translateY(8px);transition:.2s;z-index:80}
+.toast{position:fixed;right:22px;bottom:22px;max-width:min(360px,calc(100vw - 32px));padding:12px 16px;border:1px solid var(--line-strong);border-radius:12px;background:rgba(24,24,27,.98);backdrop-filter:blur(16px);color:#ffffff;font-size:12px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.65);opacity:0;transform:translateY(8px);transition:.2s;z-index:80}
 .toast.show{opacity:1;transform:translateY(0)}
 
 @media(max-width:1120px){.kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.embed-grid{grid-template-columns:1fr}.cat-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1902,15 +2435,15 @@ a{color:inherit;text-decoration:none}
 
 <div class="modal-backdrop" id="agb-modal" hidden>
   <div class="modal-box">
-    <h3>Willkommen bei Solis — AGB &amp; Datenschutz</h3>
-    <p style="margin:0;color:var(--muted);font-size:13px">Bitte bestätige vor der Nutzung des Solis Dashboards unsere Nutzungsbedingungen und Datenschutzrichtlinien.</p>
+    <h3>Willkommen bei NXRS — AGB &amp; Datenschutz</h3>
+    <p style="margin:0;color:var(--muted);font-size:13px">Bitte bestätige vor der Nutzung des NXRS Dashboards unsere Nutzungsbedingungen und Datenschutzrichtlinien.</p>
     <div class="legal-scroll">
-      <strong>1. Geltungsbereich:</strong> Solis bietet 52 Verwaltungs-, Sicherheits-, Community-, Ticket-, Team- und Backup-Module für Discord-Server.<br><br>
+      <strong>1. Geltungsbereich:</strong> NXRS bietet 96 Verwaltungs-, Sicherheits-, Community-, Musik-, Ticket-, Team- und Backup-Module für Discord-Server.<br><br>
       <strong>2. Datenschutz (DSGVO):</strong> Gespeichert werden ausschließlich für den Bot-Betrieb erforderliche Server-, Kanal-, Rollen- und Nutzer-IDs.<br><br>
       <strong>3. Backups &amp; Fair-Use:</strong> Server-Backups dürfen ausschließlich zur Wiederherstellung eigener Discord-Server verwendet werden.
     </div>
     <label style="display:flex;align-items:center;gap:9px;font-size:12.5px;margin-bottom:16px;cursor:pointer">
-      <input type="checkbox" id="agb-accept-check" style="width:16px;height:16px;accent-color:var(--accent)">
+      <input type="checkbox" id="agb-accept-check" style="width:16px;height:16px;accent-color:#ffffff">
       <span>Ich habe die AGB &amp; Datenschutzerklärung gelesen und akzeptiere sie.</span>
     </label>
     <button type="button" class="button" style="width:100%" id="agb-confirm-btn">Akzeptieren &amp; Dashboard öffnen</button>
@@ -1920,21 +2453,21 @@ a{color:inherit;text-decoration:none}
 <div class="modal-backdrop" id="premium-modal" hidden>
   <div class="modal-box">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <h3>Solis Premium Verwaltung</h3>
+      <h3>NXRS PRO Verwaltung</h3>
       <button type="button" class="button secondary sm" id="close-premium-btn">✕</button>
     </div>
     <p style="margin:0 0 12px;color:var(--muted);font-size:12.5px">
-      Mit <strong>Solis Premium</strong> erhältst du bis zu <strong>10 Server-Backups</strong> (statt 1), unbegrenzte Reaction Roles und erweiterte Auto-Nachrichten.
+      Mit <strong>NXRS PRO</strong> erhältst du bis zu <strong>10 Server-Backups</strong> (statt 1), erweiterte Automatisierungen und Prioritäts-Support.
     </p>
     <div class="field" style="margin-bottom:12px">
-      <label>Premium-Key einlösen</label>
+      <label>NXRS-PRO-Key einlösen</label>
       <div style="display:flex;gap:8px">
-        <input type="text" id="premium-key-input" placeholder="SOLIS-XXXX-XXXX-2026">
+        <input type="text" id="premium-key-input" placeholder="NXRS-XXXX-XXXX-2026">
         <button type="button" class="button" id="redeem-premium-btn">Einlösen</button>
       </div>
     </div>
     <div class="item-row">
-      <span>Premium-Status direkt für diesen Server umschalten</span>
+      <span>NXRS-PRO-Status direkt für diesen Server umschalten</span>
       <button type="button" class="button secondary sm" id="toggle-premium-direct-btn">Umschalten</button>
     </div>
   </div>
@@ -1943,14 +2476,14 @@ a{color:inherit;text-decoration:none}
 <div class="layout">
   <aside class="sidebar">
     <a class="brand" href="{{ url_for('index') }}">
-      <span class="brand-mark"><span>S</span><img src="/media/logo.jpg" alt="Solis" onerror="this.remove()"></span>
-      <span>Solis</span>
+      <span class="brand-mark"><span>N</span><img src="/media/logo.jpg" alt="NXRS" onerror="this.remove()"></span>
+      <span>NXRS</span>
       <span class="plan-chip" id="sidebar-plan-chip">FREE</span>
     </a>
 
     <div class="mode-switch" id="dashboard-mode-switch" hidden>
-      <button type="button" class="mode-switch-btn active" data-dash-mode="server">Server (42)</button>
-      <button type="button" class="mode-switch-btn" data-dash-mode="team">Team (10)</button>
+      <button type="button" class="mode-switch-btn active" data-dash-mode="server">Server (80)</button>
+      <button type="button" class="mode-switch-btn" data-dash-mode="team">Team (16)</button>
     </div>
 
     <div class="server-control" id="server-control">
@@ -1963,7 +2496,7 @@ a{color:inherit;text-decoration:none}
     </div>
 
     <div class="sidebar-search" id="sidebar-search-wrap" hidden>
-      <input type="search" id="module-search" placeholder="Alle 52 Module durchsuchen…">
+      <input type="search" id="module-search" placeholder="Alle 96 Module durchsuchen…">
     </div>
 
     <div id="global-nav-section">
@@ -1989,10 +2522,10 @@ a{color:inherit;text-decoration:none}
       <button class="nav-btn" id="sidebar-back-servers" type="button" hidden><span class="role-svg-badge tile-blue" data-role-icon="arrow_left"></span><span>Zurück zu den Servern</span></button>
       {% if logged_in %}<a class="nav-btn" href="{{ url_for('logout') }}"><span class="role-svg-badge tile-red" data-role-icon="cross"></span><span>Abmelden</span></a>{% endif %}
       <div class="profile">
-        <div class="profile-avatar">{% if logged_in %}{{ username[:1]|upper }}{% else %}S{% endif %}</div>
+        <div class="profile-avatar">{% if logged_in %}{{ username[:1]|upper }}{% else %}N{% endif %}</div>
         <div class="profile-info">
           <div class="profile-name">{% if logged_in %}{{ username }}{% else %}<a href="{{ url_for('login') }}">Mit Discord anmelden</a>{% endif %}</div>
-          <div class="profile-sub">52 Module · Control Center</div>
+          <div class="profile-sub">96 Module · Control Center</div>
         </div>
       </div>
     </div>
@@ -2002,7 +2535,7 @@ a{color:inherit;text-decoration:none}
     <header class="topbar">
       <div class="breadcrumb">Workspace <span>/</span> <strong id="breadcrumb-title">Serverauswahl</strong></div>
       <div class="top-right">
-        <button type="button" class="prem-btn" id="open-premium-btn">✦ Premium</button>
+        <button type="button" class="prem-btn" id="open-premium-btn">✦ NXRS PRO</button>
         <div class="live"><span class="live-dot"></span><span id="top-status">Live · 5s aktiv</span></div>
       </div>
     </header>
@@ -2010,8 +2543,8 @@ a{color:inherit;text-decoration:none}
     <div class="content">
       <div class="hero-banner">
         <div class="hero-title-wrap">
-          <h1 class="hero-title" id="hero-title">Willkommen bei Solis!</h1>
-          <p class="hero-sub" id="hero-sub">Dein All-in-One Discord Bot &amp; Dashboard mit 52 Modulen</p>
+          <h1 class="hero-title" id="hero-title">Willkommen bei NXRS!</h1>
+          <p class="hero-sub" id="hero-sub">Dein All-in-One Discord Bot &amp; Dashboard mit 96 Modulen</p>
         </div>
         <div class="hero-right">
           <span class="server-pill-badge"><span class="dot"></span><span id="hero-connection-label">Server verbunden</span></span>
@@ -2108,7 +2641,7 @@ a{color:inherit;text-decoration:none}
             </button>
             <button class="quick-btn" type="button" data-quick="backup">
               <span class="role-svg-badge tile-cyan" data-role-icon="refresh"></span>
-              <span>Server-Backup</span>
+              <span>Backups</span>
             </button>
           </div>
         </div>
@@ -2116,7 +2649,7 @@ a{color:inherit;text-decoration:none}
         <div class="panel">
           <div class="panel-head">
             <div>
-              <h2 class="panel-title">Modul-Fortschritt nach Kategorie (52 Module)</h2>
+              <h2 class="panel-title">Modul-Fortschritt nach Kategorie (96 Module)</h2>
               <p class="panel-desc" id="module-status-summary">0 von {{ field_groups|length }} Modulen aktiv eingerichtet</p>
             </div>
             <button class="button secondary" type="button" id="overview-manage-btn">Module öffnen</button>
@@ -2208,7 +2741,7 @@ a{color:inherit;text-decoration:none}
             {% if group['id'] == 'backup' %}
             <div class="sub-helper-box">
               <div class="sub-helper-title">
-                <span>Server-Backups (Rollen, Channels &amp; Server-Einstellungen)</span>
+                <span>Backups (Rollen, Channels &amp; Server-Einstellungen)</span>
                 <span class="embed-badge" id="backup-limit-badge">1 / 1 Free</span>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
@@ -2222,12 +2755,12 @@ a{color:inherit;text-decoration:none}
             {% if group['id'] == 'team_updates' %}
             <div class="sub-helper-box">
               <div class="sub-helper-title">
-                <span>Team-Update veröffentlichen (Beförderung / Degradierung / Team-Info)</span>
+                <span>Team-Update veröffentlichen (Beförderung / Rückstufung / Team-Info)</span>
               </div>
               <div style="display:grid;grid-template-columns:160px 1fr;gap:8px;margin-bottom:8px">
                 <select id="tu-type" style="min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--input);color:var(--text);padding:0 10px">
                   <option value="Beförderung">Beförderung</option>
-                  <option value="Degradierung">Degradierung</option>
+                  <option value="Rückstufung">Rückstufung</option>
                   <option value="Neuzugang">Neuzugang</option>
                   <option value="Team-Info">Team-Info</option>
                 </select>
@@ -2367,8 +2900,8 @@ a{color:inherit;text-decoration:none}
                     <div class="embed-field">
                       <label>Akzentfarbe</label>
                       <div class="color-input-wrap">
-                        <input type="color" class="eb-color" value="#7c3aed">
-                        <span class="eb-color-hex">#7C3AED</span>
+                        <input type="color" class="eb-color" value="#a1a1aa">
+                        <span class="eb-color-hex">#A1A1AA</span>
                       </div>
                     </div>
                   </div>
@@ -2396,10 +2929,10 @@ a{color:inherit;text-decoration:none}
                     <span class="dc-preview-channel">#vorschau</span>
                   </div>
                   <div class="dc-msg">
-                    <div class="dc-avatar"><span>S</span><img src="/media/logo.jpg" alt="Solis" onerror="this.remove()"></div>
+                    <div class="dc-avatar"><span>N</span><img src="/media/logo.jpg" alt="NXRS" onerror="this.remove()"></div>
                     <div class="dc-body">
                       <div class="dc-header">
-                        <span class="dc-bot-name">Solis</span>
+                        <span class="dc-bot-name">NXRS</span>
                         <span class="dc-bot-tag">APP</span>
                         <span class="dc-time">Heute</span>
                       </div>
@@ -2543,7 +3076,7 @@ async function api(url,options={}){
   return d;
 }
 
-if(localStorage.getItem('solis_agb_accepted')!=='true'){
+if(localStorage.getItem('nxrs_agb_accepted')!=='true'){
   document.getElementById('agb-modal').hidden=false;
 }
 document.getElementById('agb-confirm-btn').addEventListener('click',()=>{
@@ -2551,7 +3084,7 @@ document.getElementById('agb-confirm-btn').addEventListener('click',()=>{
     toast('Bitte akzeptiere zuerst die AGB & Datenschutzrichtlinien.');
     return;
   }
-  localStorage.setItem('solis_agb_accepted','true');
+  localStorage.setItem('nxrs_agb_accepted','true');
   document.getElementById('agb-modal').hidden=true;
   toast('AGB & Datenschutz akzeptiert.');
 });
@@ -2562,7 +3095,7 @@ document.getElementById('sidebar-agb-btn').addEventListener('click',()=>{
 function updatePremiumBadge(){
   const chip=document.getElementById('sidebar-plan-chip');
   const isPrem=Number(currentSettings.is_premium||0)===1;
-  chip.textContent=isPrem?'PREMIUM':'FREE';
+  chip.textContent=isPrem?'NXRS PRO':'FREE';
   chip.classList.toggle('premium',isPrem);
 }
 document.getElementById('open-premium-btn').addEventListener('click',()=>{
@@ -2575,15 +3108,15 @@ document.getElementById('close-premium-btn').addEventListener('click',()=>{
 });
 document.getElementById('redeem-premium-btn').addEventListener('click',async()=>{
   const key=document.getElementById('premium-key-input').value.trim();
-  if(key.length<6){toast('Bitte gültigen Premium-Key eingeben.');return}
+  if(key.length<6){toast('Bitte gültigen NXRS-PRO-Key eingeben.');return}
   currentSettings.is_premium=1;
   currentSettings.premium_key=key;
-  await persistCurrentSettings('Premium-Key aktiviert!');
+  await persistCurrentSettings('NXRS-PRO-Key aktiviert!');
   document.getElementById('premium-modal').hidden=true;
 });
 document.getElementById('toggle-premium-direct-btn').addEventListener('click',async()=>{
   currentSettings.is_premium=Number(currentSettings.is_premium||0)===1?0:1;
-  await persistCurrentSettings(currentSettings.is_premium?'Solis Premium aktiviert!':'Auf Free-Plan gewechselt.');
+  await persistCurrentSettings(currentSettings.is_premium?'NXRS PRO aktiviert!':'Auf Free-Plan gewechselt.');
 });
 
 document.querySelectorAll('.mode-switch-btn').forEach(btn=>{
@@ -2678,10 +3211,10 @@ async function loadServerBackups(){
     const data=await api(`/api/guilds/${encodeURIComponent(selectedGuild.id)}/backups`);
     const items=data.backups||[];
     const maxB=data.max_backups||1;
-    badgeEl.textContent=`${items.length} / ${maxB} ${maxB===10?'Premium':'Free'}`;
+    badgeEl.textContent=`${items.length} / ${maxB} ${maxB===10?'NXRS PRO':'Free'}`;
     listEl.replaceChildren();
     if(!items.length){
-      listEl.innerHTML='<p style="margin:8px 0 0;font-size:12px;color:var(--muted)">Noch kein Server-Backup gespeichert.</p>';
+      listEl.innerHTML='<p style="margin:8px 0 0;font-size:12px;color:var(--muted)">Noch kein Backup gespeichert.</p>';
       return;
     }
     for(const b of items){
@@ -2697,7 +3230,7 @@ async function loadServerBackups(){
       row.innerHTML=`
         <div style="flex:1;min-width:0">
           <strong>${b.name}</strong> <span style="color:var(--muted);font-size:11px">(${dt})</span><br>
-          <span style="color:var(--accent-bright);font-size:11.5px">${b.summary}</span>
+          <span style="color:#ffffff;font-size:11.5px">${b.summary}</span>
           <div style="margin-top:6px;max-height:96px;overflow-y:auto">${chPreview}</div>
         </div>
         <div style="display:flex;gap:6px;flex-shrink:0">
@@ -2729,7 +3262,7 @@ const createBkpBtn=document.getElementById('create-backup-btn');
 if(createBkpBtn){
   createBkpBtn.addEventListener('click',async()=>{
     if(!selectedGuild)return;
-    const name=document.getElementById('new-backup-name').value.trim()||'Server-Backup';
+    const name=document.getElementById('new-backup-name').value.trim()||'NXRS Backup';
     createBkpBtn.disabled=true;
     try{
       await api(`/api/guilds/${encodeURIComponent(selectedGuild.id)}/backups`,{
@@ -2737,7 +3270,7 @@ if(createBkpBtn){
       });
       document.getElementById('new-backup-name').value='';
       await Promise.all([loadServerBackups(),refreshChannelsAndRoles(selectedGuild.id,true)]);
-      toast('Server-Backup & Kanäle erfolgreich synchronisiert!');
+      toast('Backup & Kanäle erfolgreich synchronisiert!');
     }catch(e){
       toast(e.message);
     }finally{
@@ -2997,11 +3530,11 @@ function setRolePickerValue(picker,roleId){
   if(found){
     trigger.classList.remove('empty');
     nameEl.textContent=found.name;
-    dotEl.style.background=found.color||'#8b5cf6';
+    dotEl.style.background=found.color||'#a1a1aa';
   }else if(roleId){
     trigger.classList.remove('empty');
     nameEl.textContent=`Rolle (${roleId})`;
-    dotEl.style.background='#8b5cf6';
+    dotEl.style.background='#a1a1aa';
   }else{
     trigger.classList.add('empty');
     nameEl.textContent='Rolle auswählen…';
@@ -3110,7 +3643,7 @@ function syncEmbedPreview(wrap){
   const enabled=wrap.querySelector('.eb-enabled').checked;
   const content=wrap.querySelector('.eb-content').value;
   const title=wrap.querySelector('.eb-title').value;
-  const color=wrap.querySelector('.eb-color').value||'#7c3aed';
+  const color=wrap.querySelector('.eb-color').value||'#a1a1aa';
   const desc=wrap.querySelector('.eb-desc').value;
   const footer=wrap.querySelector('.eb-footer').value;
   const image=wrap.querySelector('.eb-image').value.trim();
@@ -3220,7 +3753,7 @@ function applyModuleEmbeds(raw){
     wrap.querySelector('.eb-enabled').checked=d.enabled!==undefined?Boolean(Number(d.enabled)):true;
     wrap.querySelector('.eb-content').value=d.content||'';
     wrap.querySelector('.eb-title').value=d.title||'';
-    wrap.querySelector('.eb-color').value=d.color||'#7c3aed';
+    wrap.querySelector('.eb-color').value=d.color||'#a1a1aa';
     wrap.querySelector('.eb-desc').value=d.description||'';
     wrap.querySelector('.eb-footer').value=d.footer||'';
     wrap.querySelector('.eb-image').value=d.image||'';
@@ -3244,15 +3777,15 @@ function renderSidebarModules(filterText=''){
   container.replaceChildren();
   const q=filterText.trim().toLowerCase();
   const allowedCategories=q
-    ? ['START','SICHERHEIT','COMMUNITY','SOCIAL','SUPPORT','SERVER','TEAM_DASHBOARD']
-    : (dashboardMode==='team' ? ['TEAM_DASHBOARD'] : ['START','SICHERHEIT','COMMUNITY','SOCIAL','SUPPORT','SERVER']);
+    ? ['START','SICHERHEIT','COMMUNITY','MUSIK_VOICE','SOCIAL','SUPPORT','SERVER','TEAM_DASHBOARD']
+    : (dashboardMode==='team' ? ['TEAM_DASHBOARD'] : ['START','SICHERHEIT','COMMUNITY','MUSIK_VOICE','SOCIAL','SUPPORT','SERVER']);
 
   for(const cat of allowedCategories){
     const groups=FIELD_GROUPS.filter(g=>(g.category||'MODULE')===cat && (!q || g.title.toLowerCase().includes(q) || g.description.toLowerCase().includes(q)));
     if(!groups.length)continue;
     const title=document.createElement('div');
     title.className='nav-section-title';
-    title.textContent=cat==='TEAM_DASHBOARD'?'TEAM-DASHBOARD (10)':`${cat} (${groups.length})`;
+    title.textContent=cat==='TEAM_DASHBOARD'?'TEAM-DASHBOARD (16)':`${cat} (${groups.length})`;
     container.append(title);
 
     const nav=document.createElement('nav');
@@ -3328,11 +3861,11 @@ function switchSubView(view,moduleId=null){
   renderSidebarModules(document.getElementById('module-search').value);
 
   if(view==='servers'){
-    document.getElementById('hero-title').textContent='Willkommen bei Solis!';
+    document.getElementById('hero-title').textContent='Willkommen bei NXRS!';
     document.getElementById('hero-sub').textContent=`Dein All-in-One Discord Bot & Dashboard mit ${FIELD_GROUPS.length} Modulen · ${guilds.length} Server verfügbar`;
     document.getElementById('breadcrumb-title').textContent='Serverauswahl';
   } else if(view==='overview' && selectedGuild){
-    document.getElementById('hero-title').textContent='Willkommen bei Solis!';
+    document.getElementById('hero-title').textContent='Willkommen bei NXRS!';
     document.getElementById('hero-sub').textContent=`${selectedGuild.name} · Alle ${FIELD_GROUPS.length} Module & Team-Workspace`;
     document.getElementById('breadcrumb-title').textContent='Übersicht';
   } else if(view==='setup' && selectedGuild){
@@ -3426,8 +3959,8 @@ function updateLiveStatusLabel(state='live'){
   const el=document.getElementById('top-status');
   const dot=document.querySelector('.live-dot');
   if(!el)return;
-  if(state==='syncing'){el.textContent='Live · synchronisiert…';if(dot)dot.style.background='var(--accent-bright)';return}
-  if(dot)dot.style.background='var(--green)';
+  if(state==='syncing'){el.textContent='Live · synchronisiert…';if(dot)dot.style.background='#ffffff';return}
+  if(dot)dot.style.background='#ffffff';
   if(!lastSyncTime){el.textContent='Live · 5s aktiv';return}
   const secAgo=Math.max(0,Math.floor((Date.now()-lastSyncTime)/1000));
   el.textContent=secAgo<=1?'Live · 5s (aktuell)':`Live · 5s (vor ${secAgo}s)`;
