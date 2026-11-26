@@ -17,6 +17,7 @@ load_dotenv()
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ALLOWED_ROOT_IMAGES = {
     "logo.jpg": "IMG_8680.jpeg",
+    "bot-avatar.jpg": "grafik.jpg",
 }
 
 DATABASE_PATH = os.getenv("DATABASE_PATH", "nxrs.db")
@@ -1348,17 +1349,17 @@ def save_user_guilds(discord_id, guilds):
 
 def load_user_guilds(discord_id):
     if not discord_id:
-        return DEMO_GUILDS
+        return []
     with get_db_connection() as conn:
         row = conn.execute("SELECT guilds_json FROM user_guilds WHERE discord_id=?", (str(discord_id),)).fetchone()
         if row:
             try:
                 parsed = json.loads(row["guilds_json"])
-                if isinstance(parsed, list) and parsed:
+                if isinstance(parsed, list):
                     return parsed
             except (TypeError, ValueError):
                 pass
-    return DEMO_GUILDS
+    return []
 
 
 def sync_guild_meta_in_user_guilds(discord_id, guild_id, guild_info):
@@ -1383,15 +1384,30 @@ def sync_guild_meta_in_user_guilds(discord_id, guild_id, guild_info):
         save_user_guilds(discord_id, guilds)
 
 
+DISCORD_ADMIN_PERMISSION = 0x8
+
+
+def has_admin_permission(guild):
+    if not isinstance(guild, dict):
+        return False
+    if guild.get("owner") is True:
+        return True
+    try:
+        perms = int(str(guild.get("permissions", "0")))
+    except (TypeError, ValueError):
+        return False
+    return bool(perms & DISCORD_ADMIN_PERMISSION)
+
+
 def manageable_guild(guild_id):
     if not guild_id.isdecimal():
         abort(400, "Ungültige Server-ID.")
-    if not session.get("discord_id") and guild_id == DEMO_GUILDS[0]["id"]:
-        return
+    if not session.get("discord_id"):
+        abort(401, "Bitte melde dich zuerst mit Discord an.")
     for guild in load_user_guilds(session.get("discord_id")):
-        if guild.get("id") == guild_id and int(guild.get("permissions", "0")) & (0x8 | 0x20):
+        if str(guild.get("id")) == guild_id and has_admin_permission(guild):
             return
-    abort(403, "Du brauchst Administrator- oder Server verwalten-Berechtigung.")
+    abort(403, "Du brauchst Administrator-Berechtigung auf diesem Server, um das Dashboard zu nutzen.")
 
 
 def get_bot_token():
@@ -1666,6 +1682,7 @@ def callback():
             "name": g.get("name", "Unbenannter Server"),
             "icon": g.get("icon"),
             "permissions": str(g.get("permissions", "0")),
+            "owner": bool(g.get("owner")),
         }
         for g in guild_response.json()
     ]
@@ -1682,7 +1699,7 @@ def logout():
 @app.route("/api/guilds")
 def list_guilds():
     raw_guilds = load_user_guilds(session.get("discord_id"))
-    guilds = [g for g in raw_guilds if int(g.get("permissions", "0")) & (0x8 | 0x20)]
+    guilds = [g for g in raw_guilds if has_admin_permission(g)]
     ids = [g["id"] for g in guilds]
     configured = set()
     if ids:
@@ -2689,7 +2706,7 @@ a{color:inherit;text-decoration:none}
           <div class="panel-head">
             <div>
               <h2 class="panel-title">System- &amp; Verbindungsstatus</h2>
-              <p class="panel-desc">Überprüfe OAuth-Anmeldung, Sitzung und Bot-Berechtigungen.</p>
+              <p class="panel-desc">Überprüfe OAuth-Anmeldung, Sitzung und Administrator-Zugriff auf den Server.</p>
             </div>
             <button class="button secondary" type="button" id="setup-sync-now-btn">Jetzt synchronisieren</button>
           </div>
@@ -2954,7 +2971,7 @@ a{color:inherit;text-decoration:none}
                     <span class="dc-preview-channel">#vorschau</span>
                   </div>
                   <div class="dc-msg">
-                    <div class="dc-avatar"><span>N</span><img src="/media/logo.jpg" alt="NXRS" onerror="this.remove()"></div>
+                    <div class="dc-avatar"><span>N</span><img src="/media/bot-avatar.jpg" alt="NXRS Bot" onerror="this.remove()"></div>
                     <div class="dc-body">
                       <div class="dc-header">
                         <span class="dc-bot-name">NXRS</span>
@@ -3977,7 +3994,7 @@ function renderGuildChoices(){
 
   if(!guilds.length){
     const empty=document.createElement('div');empty.className='guild-placeholder';
-    empty.textContent='Keine Server mit den erforderlichen Berechtigungen gefunden.';
+    empty.textContent='Keine Server mit Administrator-Berechtigung gefunden.';
     grid.append(empty);return;
   }
   for(const g of guilds){
@@ -4024,7 +4041,7 @@ async function loadGuilds(){
     guilds=data.guilds||[];
     renderGuildChoices();
     if(activeSubView==='servers')document.getElementById('hero-sub').textContent=`Dein All-in-One Discord Bot & Dashboard mit ${FIELD_GROUPS.length} Modulen · ${guilds.length} Server verfügbar`;
-    document.getElementById('guild-message').textContent=guilds.length?'Klicke auf einen Server, um das Dashboard zu öffnen.':'Keine Server gefunden.';
+    document.getElementById('guild-message').textContent=guilds.length?'Klicke auf einen Server, um das Dashboard zu öffnen.':'Bitte melde dich zuerst mit Discord an, um deine Server zu sehen.';
   }catch(e){
     document.getElementById('guild-message').textContent='Server konnten nicht geladen werden: '+e.message;
   }
