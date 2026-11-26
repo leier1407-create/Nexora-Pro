@@ -1965,6 +1965,7 @@ def record_member_event(guild_id):
             (guild_id, event_type, int(time.time())),
         )
         conn.commit()
+    publish_realtime_event(guild_id, "member_event", {"event_type": event_type})
     return no_cache_json({"ok": True})
 
 
@@ -2043,6 +2044,7 @@ def guild_guild_settings(guild_id):
                 (guild_id, json.dumps(config, ensure_ascii=False)),
             )
             conn.commit()
+        publish_realtime_event(guild_id, "settings_updated", {"keys": list(config.keys())})
 
     return no_cache_json({"settings": get_config(guild_id)})
 
@@ -2109,6 +2111,105 @@ def send_guild_embed(guild_id):
         return jsonify({"error": f"Konnte Embed nicht senden: {err}"}), 502
 
     return jsonify({"ok": True, "message_id": (res or {}).get("id")})
+
+
+# ==============================================================================
+# ECHTZEIT-SYNC (SSE STREAM, INTERNAL PUSH & LIVE CONFIG)
+# ==============================================================================
+import queue as _queue
+import threading as _threading
+
+_SSE_LOCK = _threading.Lock()
+_SSE_SUBSCRIBERS = {}
+
+
+def publish_realtime_event(guild_id: str, event_type: str, data: dict):
+    gid = str(guild_id)
+    evt = {
+        "type": event_type,
+        "guild_id": gid,
+        "ts": int(time.time()),
+        "data": data if isinstance(data, dict) else {},
+    }
+    with _SSE_LOCK:
+        for key in (gid, "*"):
+            for q in list(_SSE_SUBSCRIBERS.get(key, set())):
+                try:
+                    q.put_nowait(evt)
+                except _queue.Full:
+                    pass
+
+
+@app.route("/api/internal/event", methods=["POST"])
+def api_internal_event():
+    auth_header = request.headers.get("Authorization", "")
+    bot_token = get_bot_token()
+    if bot_token and auth_header != f"Bot {bot_token}":
+        abort(401, "Nicht autorisiert.")
+    payload = request.get_json(silent=True) or {}
+    guild_id = str(payload.get("guild_id") or "").strip()
+    event_type = str(payload.get("event_type") or "sync").strip()
+    data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+    if not guild_id or not guild_id.isdecimal():
+        abort(400, "Ungültige Server-ID.")
+    if event_type == "member_event":
+        mtype = str(data.get("event_type") or "").strip().lower()
+        if mtype in ("join", "leave"):
+            with get_db_connection() as conn:
+                conn.execute(
+                    "INSERT INTO member_events(guild_id, event_type, created_at) VALUES(?, ?, ?)",
+                    (guild_id, mtype, int(time.time())),
+                )
+                conn.commit()
+    publish_realtime_event(guild_id, event_type, data)
+    return no_cache_json({"ok": True, "guild_id": guild_id, "event_type": event_type})
+
+
+@app.route("/api/guilds/<guild_id>/live-config", methods=["GET"])
+def api_live_config(guild_id):
+    auth_header = request.headers.get("Authorization", "")
+    bot_token = get_bot_token()
+    is_bot_auth = bool(bot_token and auth_header == f"Bot {bot_token}")
+    if not is_bot_auth:
+        manageable_guild(guild_id)
+    return no_cache_json({"guild_id": guild_id, "settings": get_config(guild_id)})
+
+
+@app.route("/api/stream/<guild_id>")
+def api_stream(guild_id):
+    if not guild_id.isdecimal():
+        abort(400, "Ungültige Server-ID.")
+    q = _queue.Queue(maxsize=128)
+    with _SSE_LOCK:
+        _SSE_SUBSCRIBERS.setdefault(guild_id, set()).add(q)
+
+    def event_stream():
+        try:
+            init_payload = json.dumps({"type": "connected", "guild_id": guild_id, "ts": int(time.time())})
+            yield f"data: {init_payload}\n\n"
+            while True:
+                try:
+                    item = q.get(timeout=15)
+                    yield f"data: {json.dumps(item, ensure_ascii=False)}\n\n"
+                except _queue.Empty:
+                    yield ": keepalive\n\n"
+        finally:
+            with _SSE_LOCK:
+                subs = _SSE_SUBSCRIBERS.get(guild_id)
+                if subs:
+                    subs.discard(q)
+                    if not subs:
+                        _SSE_SUBSCRIBERS.pop(guild_id, None)
+
+    return Response(
+        event_stream(),
+        mimetype="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache, no-transform",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 DASHBOARD_HTML = """<!doctype html>
@@ -3971,6 +4072,7 @@ function chooseGuild(g){
   switchSubView('overview');
   loadSettings(g.id);
   loadOverview(g.id);
+  connectRealtimeStream(g.id);
 }
 
 function showServers(){
@@ -4200,12 +4302,32 @@ document.getElementById('guild-settings').addEventListener('submit',async e=>{
   }
 });
 
+let _nxrsEventSource=null;
+function connectRealtimeStream(guildId){
+  if(_nxrsEventSource){try{_nxrsEventSource.close()}catch{} _nxrsEventSource=null}
+  if(!guildId||typeof EventSource==='undefined')return;
+  try{
+    const es=new EventSource(`/api/stream/${encodeURIComponent(guildId)}`);
+    _nxrsEventSource=es;
+    es.onmessage=ev=>{
+      try{
+        const msg=JSON.parse(ev.data||'{}');
+        if(msg.type==='settings_updated'&&!isUserTyping()){
+          loadSettings(guildId);
+        }else if(msg.type==='member_event'||msg.type==='sync'){
+          loadOverview(guildId,true);
+          refreshChannelsAndRoles(guildId,true);
+        }
+      }catch{}
+    };
+    es.onerror=()=>{
+      document.getElementById('top-status').textContent='Live · 5s aktiv';
+    };
+  }catch{}
+}
 loadAuth();
 loadGuilds();
-const params=new URLSearchParams(location.search);
-if(params.get('login_error'))toast('Discord-Anmeldung fehlgeschlagen. OAuth-Einstellungen prüfen.');
-if(params.get('login_success')){toast('Erfolgreich angemeldet.');history.replaceState({},'',location.pathname)}
-</script></body></html>"""
+</script></body></html>
 
 if __name__ == "__main__":
     from waitress import serve
