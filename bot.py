@@ -1,15 +1,19 @@
+"""Nexora Discord bot runtime.
+
+Implemented modules are intentionally limited to the features wired in this file;
+unused dashboard fields are configuration placeholders, not active security controls.
+"""
 import asyncio
 import json
 import logging
 import os
 import re
 from collections import defaultdict, deque
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from threading import Thread
 
 import aiosqlite
 import discord
-import requests
 from discord import app_commands
 from discord.ext import commands, tasks
 from discord.ui import Button, View
@@ -19,13 +23,11 @@ from waitress import serve
 from dashboard import app as dashboard_app
 
 load_dotenv()
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 log = logging.getLogger("nexora")
-
 TOKEN = os.getenv("DISCORD_TOKEN")
 DATABASE_PATH = os.getenv("DATABASE_PATH", "nxrs.db")
 FALLBACK_MOD_LOG_CHANNEL_ID = int(os.getenv("MOD_LOG_CHANNEL_ID", "0") or 0)
-
 if not TOKEN:
     raise RuntimeError("DISCORD_TOKEN fehlt.")
 
@@ -34,85 +36,92 @@ intents.members = True
 intents.message_content = True
 intents.voice_states = True
 intents.reactions = True
+bot = commands.Bot(command_prefix="!", intents=intents, help_command=None)
 
-bot = commands.Bot(command_prefix="!", intents=intents)
-bot.default_help_command = None
-
-LINK_PATTERN = re.compile(r"(?:https?://|discord\.gg/|discord\.com/invite|www\.)\S+", re.I)
-COUNTING_STATE = defaultdict(lambda: {"expected": 1, "last_user": None})
-recent_bans = set()
-voice_members = set()
+LINK_RE = re.compile(r"(?:https?://|www\.|discord\.gg/|discord\.com/invite/)\S+", re.I)
+message_times = defaultdict(deque)
+join_times = defaultdict(deque)
+last_xp_at = {}
+counting_locks = defaultdict(asyncio.Lock)
 
 DEFAULTS = {
-    "mod_log_channel_id": "", "welcome_channel_id": "", "leave_channel_id": "",
-    "welcome_message": "Willkommen {user} auf {server}!", "leave_message": "{user} hat den Server verlassen.",
-    "links_enabled": 0, "links_realtime_ban": 0,
-    "spam_enabled": 0, "spam_limit": 5, "spam_window_seconds": 8, "spam_realtime_ban": 0,
-    "raid_enabled": 0, "raid_join_count": 8, "raid_window_seconds": 30, "raid_realtime_ban": 0,
-    "honeypot_channel_id": "", "honeypot_realtime_ban": 0,
-    "autorole_id": "", "autorole_enabled": 1,
-    "captcha_enabled": 0, "captcha_channel_id": "", "verification_role_id": "",
-    "reaction_roles": "[]", "reaction_roles_enabled": 0,
-    "afk_channel_id": "",
-    "voice_xp_enabled": 0, "voice_xp_per_minute": 1, "voice_role_id": "",
-    "level_enabled": 0, "text_xp_per_msg": 18, "level_up_channel_id": "", "xp_cap_per_hour": 500,
-    "suggestions_enabled": 0, "suggestions_channel_id": "", "suggestions_auto_thread": 1,
-    "starboard_enabled": 0, "starboard_channel_id": "", "starboard_min_stars": 5,
+    "mod_log_channel_id": "", "welcome_enabled": 1, "welcome_channel_id": "",
+    "welcome_message": "Willkommen {user} auf {server}!", "leave_enabled": 1,
+    "leave_channel_id": "", "leave_message": "{user} hat {server} verlassen.",
+    "autorole_enabled": 1, "autorole_id": "", "autorole_bot_id": "",
+    "links_enabled": 0, "links_realtime_ban": 0, "badwords_enabled": 0,
+    "badwords_list": "", "spam_enabled": 0, "spam_limit": 5,
+    "spam_window_seconds": 8, "spam_realtime_ban": 0,
+    "raid_enabled": 0, "raid_join_count": 8, "raid_window_seconds": 30,
+    "raid_realtime_ban": 0, "min_account_days": 0,
+    "honeypot_enabled": 0, "honeypot_channel_id": "", "honeypot_realtime_ban": 0,
+    "antinuke_enabled": 0, "antinuke_max_actions": 3,
+    "antinuke_quarantine_role_id": "", "antinuke_log_channel_id": "",
+    "verification_role_id": "", "captcha_enabled": 0,
+    "reaction_roles_enabled": 0, "reaction_roles": "[]",
+    "voice_xp_enabled": 0, "voice_xp_per_minute": 1,
+    "level_enabled": 0, "text_xp_per_msg": 18, "xp_cap_per_hour": 500,
+    "level_up_channel_id": "", "level_excluded_channel_id": "",
+    "suggestions_enabled": 0, "suggestions_channel_id": "",
+    "suggestions_auto_thread": 1, "starboard_enabled": 0,
+    "starboard_channel_id": "", "starboard_min_stars": 5,
     "counting_enabled": 0, "counting_channel_id": "", "counting_reset_on_error": 0,
-    "birthday_enabled": 0, "birthday_channel_id": "", "birthday_role_id": "",
-    "games_enabled": 0, "games_channel_id": "",
-    "giveaway_enabled": 0, "giveaway_channel_id": "",
-    "tickets_enabled": 0, "ticket_channel_id": "", "ticket_category_id": "",
-    "ticket_support_role_id": "", "ticket_claim_admin_only": 1,
-    "team_roles": "", "team_role_changes_enabled": 0,
-    "badwords_enabled": 0, "badwords_list": "",
+    "ticket_category_id": "", "ticket_support_role_id": "",
+    "tickets_enabled": 0, "team_roles": "", "slowmode_enabled": 0,
+    "slowmode_channel_id": "", "slowmode_max_sec": 15,
+    "audit_logs_enabled": 0, "audit_msg_channel_id": "",
+    "audit_voice_channel_id": "", "webhook_guard_enabled": 0,
+    "webhook_sec_channel_id": "", "webhook_block_unauth": 0,
 }
 
-messages = defaultdict(lambda: deque(maxlen=100))
-joins = defaultdict(lambda: deque(maxlen=200))
 
-
-def as_bool(value):
+def truthy(value):
     if isinstance(value, bool):
         return value
     if isinstance(value, (int, float)):
-        return int(value) != 0
+        return value != 0
     return str(value).strip().lower() in {"1", "true", "yes", "on", "ja"}
+
+
+def safe_int(value, default=0, minimum=None, maximum=None):
+    try:
+        value = int(value)
+    except (TypeError, ValueError):
+        return default
+    if minimum is not None:
+        value = max(minimum, value)
+    if maximum is not None:
+        value = min(maximum, value)
+    return value
 
 
 async def initialize_database():
     async with aiosqlite.connect(DATABASE_PATH) as db:
+        await db.execute("""CREATE TABLE IF NOT EXISTS guild_config (
+            guild_id TEXT PRIMARY KEY, config_json TEXT NOT NULL DEFAULT '{}')""")
         await db.execute("""CREATE TABLE IF NOT EXISTS warnings (
             id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id INTEGER NOT NULL,
             user_id INTEGER NOT NULL, moderator_id INTEGER NOT NULL,
             reason TEXT NOT NULL, created_at TEXT NOT NULL)""")
-        await db.execute("""CREATE TABLE IF NOT EXISTS guild_config (
-            guild_id TEXT PRIMARY KEY, config_json TEXT NOT NULL DEFAULT '{}')""")
-        await db.execute("""CREATE TABLE IF NOT EXISTS guild_settings (
-            guild_id TEXT PRIMARY KEY, mod_log_channel_id TEXT NOT NULL DEFAULT '',
-            welcome_channel_id TEXT NOT NULL DEFAULT '', leave_channel_id TEXT NOT NULL DEFAULT '',
-            welcome_message TEXT NOT NULL DEFAULT 'Willkommen {user} auf {server}!',
-            leave_message TEXT NOT NULL DEFAULT '{user} hat den Server verlassen.',
-            links_enabled INTEGER NOT NULL DEFAULT 0, spam_enabled INTEGER NOT NOT NULL DEFAULT 0,
-            spam_limit INTEGER NOT NULL DEFAULT 5, spam_window_seconds INTEGER NOT NULL DEFAULT 8)""")
         await db.execute("""CREATE TABLE IF NOT EXISTS voice_xp (
-            guild_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
-            xp INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(guild_id, user_id))""")
+            guild_id INTEGER NOT NULL, user_id INTEGER NOT NULL, xp INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY(guild_id,user_id))""")
         await db.execute("""CREATE TABLE IF NOT EXISTS text_xp (
-            guild_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
-            xp INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(guild_id, user_id))""")
-        await db.execute("""CREATE TABLE IF NOT EXISTS member_events (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL,
-            event_type TEXT NOT NULL, created_at INTEGER NOT NULL)""")
-        await db.execute("CREATE INDEX IF NOT EXISTS idx_member_events ON member_events(guild_id, event_type, created_at)")
+            guild_id INTEGER NOT NULL, user_id INTEGER NOT NULL, xp INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY(guild_id,user_id))""")
         await db.execute("""CREATE TABLE IF NOT EXISTS counting (
             guild_id INTEGER PRIMARY KEY, number INTEGER NOT NULL DEFAULT 0,
             last_user INTEGER NOT NULL DEFAULT 0)""")
+        await db.execute("""CREATE TABLE IF NOT EXISTS member_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL,
+            event_type TEXT NOT NULL CHECK(event_type IN ('join','leave')),
+            created_at INTEGER NOT NULL)""")
+        await db.execute("CREATE INDEX IF NOT EXISTS idx_member_events_guild_time ON member_events(guild_id,event_type,created_at)")
         await db.commit()
 
 
 async def get_settings(guild_id):
-    result = DEFAULTS.copy()
+    config = DEFAULTS.copy()
     async with aiosqlite.connect(DATABASE_PATH) as db:
         cur = await db.execute("SELECT config_json FROM guild_config WHERE guild_id=?", (str(guild_id),))
         row = await cur.fetchone()
@@ -120,156 +129,189 @@ async def get_settings(guild_id):
         try:
             saved = json.loads(row[0])
             if isinstance(saved, dict):
-                result.update(saved)
-        except (TypeError, json.JSONDecodeError):
-            log.exception("Ungültige Guild-Konfiguration: %s", guild_id)
-    return result
+                config.update(saved)
+        except (ValueError, TypeError):
+            log.exception("Invalid settings for guild %s", guild_id)
+    return config
 
 
 async def update_settings(guild_id, updates):
-    current = await get_settings(guild_id)
-    current.update(updates)
+    config = await get_settings(guild_id)
+    config.update(updates)
     async with aiosqlite.connect(DATABASE_PATH) as db:
-        await db.execute("""INSERT INTO guild_config(guild_id, config_json)
-            VALUES(?, ?) ON CONFLICT(guild_id) DO UPDATE SET config_json=excluded.config_json""",
-            (str(guild_id), json.dumps(current, ensure_ascii=False)))
+        await db.execute("""INSERT INTO guild_config(guild_id,config_json) VALUES(?,?)
+            ON CONFLICT(guild_id) DO UPDATE SET config_json=excluded.config_json""",
+            (str(guild_id), json.dumps(config, ensure_ascii=False)))
         await db.commit()
-    return current
+    return config
 
 
-async def log_event(guild, title, description, color=discord.Color.orange()):
+async def send_log(guild, title, description, *, security=False, color=None):
     if guild is None:
         return
     settings = await get_settings(guild.id)
-    try:
-        channel_id = int(settings.get("mod_log_channel_id") or FALLBACK_MOD_LOG_CHANNEL_ID)
-    except (TypeError, ValueError):
+    raw_id = settings.get("antinuke_log_channel_id") if security else ""
+    raw_id = raw_id or settings.get("mod_log_channel_id") or FALLBACK_MOD_LOG_CHANNEL_ID
+    channel = guild.get_channel(safe_int(raw_id))
+    if not isinstance(channel, (discord.TextChannel, discord.Thread)):
         return
-    channel = guild.get_channel(channel_id) if channel_id else None
-    if isinstance(channel, discord.TextChannel):
-        try:
-            await channel.send(embed=discord.Embed(
-                title=title, description=description[:4000], color=color,
-                timestamp=discord.utils.utcnow()))
-        except discord.HTTPException:
-            log.exception("Moderationslog konnte nicht gesendet werden")
+    try:
+        embed = discord.Embed(title=title, description=str(description)[:4000],
+                              color=color or (discord.Color.red() if security else discord.Color.orange()),
+                              timestamp=discord.utils.utcnow())
+        await channel.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+    except discord.HTTPException:
+        log.exception("Could not send moderation log")
 
 
 def format_template(template, member):
-    return str(template).replace("{user}", str(member)).replace("{server}", member.guild.name).replace("{memberCount}", str(member.guild.member_count or 0))[:1900]
+    return (str(template).replace("{user}", member.mention)
+            .replace("{server}", member.guild.name)
+            .replace("{memberCount}", str(member.guild.member_count or 0))[:1900])
 
 
-def is_protected(member, guild, settings):
-    if member.bot or member.id == guild.owner_id:
+def protected_member(member, settings):
+    if member.bot or member.id == member.guild.owner_id:
         return True
     if bot.user and member.id == bot.user.id:
         return True
     perms = member.guild_permissions
-    if perms.administrator or perms.ban_members or perms.kick_members or perms.manage_messages:
+    if perms.administrator or perms.ban_members or perms.kick_members or perms.manage_guild:
         return True
-    team_ids = {int(x.strip()) for x in str(settings.get("team_roles", "")).split(",") if x.strip().isdigit()}
-    return any(role.id in team_ids for role in member.roles)
+    ids = {int(x.strip()) for x in str(settings.get("team_roles", "")).split(",") if x.strip().isdigit()}
+    return any(role.id in ids for role in member.roles)
 
 
-def can_ban(guild, member, settings):
-    if is_protected(member, guild, settings):
-        return False
+def bot_can_moderate(guild, member, permission):
     me = guild.me
-    return bool(me and me.guild_permissions.ban_members and me.top_role > member.top_role)
+    return bool(me and getattr(me.guild_permissions, permission, False) and me.top_role > member.top_role)
 
 
-async def realtime_ban(member, reason, source=None, delete_seconds=3600):
+async def enforce_ban(member, reason, message=None, delete_seconds=3600):
     settings = await get_settings(member.guild.id)
-    if not can_ban(member.guild, member, settings):
+    if protected_member(member, settings) or not bot_can_moderate(member.guild, member, "ban_members"):
         return False
-    key = (member.guild.id, member.id)
-    if key in recent_bans:
-        return False
-    recent_bans.add(key)
     try:
-        if source:
+        if message:
             try:
-                await source.delete()
+                await message.delete()
             except discord.HTTPException:
                 pass
         try:
-            await member.send(f"Du wurdest von **{member.guild.name}** gebannt.\nGrund: {reason}")
-        except discord.Forbidden:
+            await member.send(f"Du wurdest auf **{member.guild.name}** gebannt. Grund: {reason}")
+        except discord.HTTPException:
             pass
-        await member.ban(reason=f"[Nexora Auto-Mod] {reason}"[:512], delete_message_seconds=delete_seconds)
-        await log_event(member.guild, "Echtzeit-Ban", f"Mitglied: {member.mention} (`{member.id}`)\nGrund: {reason}", discord.Color.red())
+        await member.ban(reason=f"Nexora AutoMod: {reason}"[:512], delete_message_seconds=delete_seconds)
+        await send_log(member.guild, "Automatischer Ban", f"Mitglied: {member} (`{member.id}`)\nGrund: {reason}", security=True)
         return True
-    except (discord.Forbidden, discord.HTTPException):
-        log.exception("Echtzeit-Ban fehlgeschlagen")
+    except discord.HTTPException:
+        log.exception("Auto-ban failed for %s", member.id)
         return False
-    finally:
-        bot.loop.call_later(5, recent_bans.discard, key)
 
 
-async def dashboard_member_event(guild_id, event_type):
-    port = int(os.getenv("SERVER_PORT", os.getenv("PORT", "5000")))
+async def handle_violation(message, settings, reason, may_ban=False):
+    member = message.author
+    if may_ban and await enforce_ban(member, reason, message):
+        return
     try:
-        await asyncio.to_thread(requests.post, f"http://127.0.0.1:{port}/api/guilds/{guild_id}/member-event",
-                                 headers={"Authorization": f"Bot {TOKEN}"}, json={"event_type": event_type}, timeout=3)
-    except requests.RequestException:
+        await message.delete()
+    except discord.HTTPException:
         pass
+    await send_log(message.guild, "AutoMod: Nachricht entfernt",
+                   f"{member.mention} in {message.channel.mention}\nGrund: {reason}", security=True)
 
 
-async def valid_target(interaction, member):
-    guild = interaction.guild
-    moderator = interaction.user
-    if guild is None or not isinstance(moderator, discord.Member):
-        return "Nur auf einem Server verfügbar."
-    if member.id in (moderator.id, guild.owner_id) or (bot.user and member.id == bot.user.id):
-        return "Dieses Mitglied kann nicht als Ziel verwendet werden."
-    if moderator.id != guild.owner_id and member.top_role >= moderator.top_role:
-        return "Deine höchste Rolle muss über der Zielrolle liegen."
-    if guild.me is None or member.top_role >= guild.me.top_role:
-        return "Die Bot-Rolle muss über der Zielrolle liegen."
+async def record_member_event(guild_id, event_type):
+    async with aiosqlite.connect(DATABASE_PATH) as db:
+        await db.execute("INSERT INTO member_events(guild_id,event_type,created_at) VALUES(?,?,strftime('%s','now'))",
+                         (str(guild_id), event_type))
+        await db.commit()
+
+
+async def recent_audit_actor(guild, action):
+    """Return the matching recent audit actor; requires View Audit Log permission."""
+    try:
+        await asyncio.sleep(1.2)  # Discord writes audit entries asynchronously.
+        async for entry in guild.audit_logs(limit=6, action=action):
+            if (discord.utils.utcnow() - entry.created_at).total_seconds() <= 12:
+                return entry.user
+    except (discord.Forbidden, discord.HTTPException):
+        log.warning("Cannot inspect audit log for guild %s", guild.id)
     return None
 
 
-async def moderate(interaction, member, permission, action, reason):
-    if not getattr(interaction.user.guild_permissions, permission, False):
-        return await interaction.response.send_message("Dir fehlt die nötige Berechtigung.", ephemeral=True)
-    problem = await valid_target(interaction, member)
-    if problem:
-        return await interaction.response.send_message(problem, ephemeral=True)
+async def handle_destructive_action(guild, action, subject):
+    settings = await get_settings(guild.id)
+    if not truthy(settings.get("antinuke_enabled")):
+        return
+    actor = await recent_audit_actor(guild, action)
+    if actor is None or actor.bot or actor.id == guild.owner_id:
+        return
+    window = join_times[(guild.id, f"audit:{actor.id}")]
+    now = discord.utils.utcnow().timestamp()
+    while window and now - window[0] > 60:
+        window.popleft()
+    window.append(now)
+    limit = safe_int(settings.get("antinuke_max_actions"), 3, 1, 20)
+    await send_log(guild, "Anti-Nuke: destruktive Aktion",
+                   f"Akteur: {actor} (`{actor.id}`)\nAktion: {action.name}\nObjekt: {subject}\nAktionen in 60s: {len(window)}/{limit}",
+                   security=True)
+    if len(window) < limit:
+        return
+    member = guild.get_member(actor.id)
+    if member is None:
+        try:
+            member = await guild.fetch_member(actor.id)
+        except discord.HTTPException:
+            return
+    if protected_member(member, settings):
+        return
+    quarantine_id = safe_int(settings.get("antinuke_quarantine_role_id"))
+    quarantine = guild.get_role(quarantine_id) if quarantine_id else None
     try:
-        await action()
-        await interaction.response.send_message(f"Aktion ausgeführt: {reason}", ephemeral=True)
-        await log_event(interaction.guild, "Moderation", f"Mitglied: {member.mention}\nModerator: {interaction.user.mention}\nGrund: {reason}")
-    except (discord.Forbidden, discord.HTTPException):
-        log.exception("Moderationsaktion fehlgeschlagen")
-        if not interaction.response.is_done():
-            await interaction.response.send_message("Aktion fehlgeschlagen. Prüfe Rollen und Berechtigungen.", ephemeral=True)
+        if quarantine and guild.me and guild.me.top_role > quarantine:
+            await member.add_roles(quarantine, reason="Nexora Anti-Nuke action threshold")
+            result = f"Quarantäne-Rolle {quarantine.name} vergeben."
+        elif bot_can_moderate(guild, member, "moderate_members"):
+            await member.timeout(timedelta(minutes=10), reason="Nexora Anti-Nuke action threshold")
+            result = "10-Minuten-Timeout erteilt."
+        else:
+            result = "Konnte Akteur nicht einschränken: Bot-Rolle/Berechtigungen prüfen."
+    except discord.HTTPException:
+        result = "Einschränkung fehlgeschlagen: Bot-Rolle/Berechtigungen prüfen."
+    window.clear()
+    await send_log(guild, "Anti-Nuke: Schutzmaßnahme", f"Akteur: {actor}\n{result}", security=True)
 
 
-class VerificationView(View):
+class VerifyView(View):
     def __init__(self, role_id):
         super().__init__(timeout=None)
         self.role_id = role_id
 
-    @discord.ui.button(label="Server freischalten", style=discord.ButtonStyle.success, custom_id="nexora_verify")
+    @discord.ui.button(label="Verifizieren", style=discord.ButtonStyle.success, custom_id="nexora:verify")
     async def verify(self, interaction: discord.Interaction, button: Button):
-        role = interaction.guild.get_role(self.role_id) if interaction.guild else None
-        if role is None:
-            return await interaction.response.send_message("Die Verifizierungsrolle ist nicht mehr gültig.", ephemeral=True)
+        settings = await get_settings(interaction.guild_id)
+        role_id = safe_int(settings.get("verification_role_id"))
+        role = interaction.guild.get_role(role_id) if interaction.guild and role_id else None
+        if not role:
+            return await interaction.response.send_message("Die Verifizierungsrolle ist nicht konfiguriert.", ephemeral=True)
         try:
-            await interaction.user.add_roles(role, reason="Nexora Verification")
-            await interaction.response.send_message("Du wurdest erfolgreich verifiziert.", ephemeral=True)
+            await interaction.user.add_roles(role, reason="Nexora verification")
+            await interaction.response.send_message("Du bist verifiziert.", ephemeral=True)
         except discord.HTTPException:
-            await interaction.response.send_message("Die Rolle konnte nicht vergeben werden.", ephemeral=True)
+            await interaction.response.send_message("Rolle konnte nicht vergeben werden. Bot-Rolle prüfen.", ephemeral=True)
 
 
 class TicketView(View):
     def __init__(self):
         super().__init__(timeout=None)
 
-    @discord.ui.button(label="Ticket erstellen", style=discord.ButtonStyle.primary, custom_id="nexora_ticket")
+    @discord.ui.button(label="Ticket erstellen", style=discord.ButtonStyle.primary, custom_id="nexora:ticket")
     async def create_ticket(self, interaction: discord.Interaction, button: Button):
+        if not interaction.guild:
+            return await interaction.response.send_message("Nur auf einem Server verfügbar.", ephemeral=True)
         settings = await get_settings(interaction.guild.id)
-        category = interaction.guild.get_channel(int(settings["ticket_category_id"] or 0)) if settings.get("ticket_category_id") else None
+        category = interaction.guild.get_channel(safe_int(settings.get("ticket_category_id")))
         if not isinstance(category, discord.CategoryChannel):
             category = None
         existing = discord.utils.get(interaction.guild.text_channels, topic=f"nexora-ticket:{interaction.user.id}")
@@ -278,18 +320,18 @@ class TicketView(View):
         overwrites = {
             interaction.guild.default_role: discord.PermissionOverwrite(view_channel=False),
             interaction.user: discord.PermissionOverwrite(view_channel=True, send_messages=True, read_message_history=True),
-            interaction.guild.me: discord.PermissionOverwrite(view_channel=True, manage_channels=True, send_messages=True),
         }
-        if settings.get("ticket_support_role_id"):
-            role = interaction.guild.get_role(int(settings["ticket_support_role_id"]))
-            if role:
-                overwrites[role] = discord.PermissionOverwrite(view_channel=True, send_messages=True, read_message_history=True)
+        if interaction.guild.me:
+            overwrites[interaction.guild.me] = discord.PermissionOverwrite(view_channel=True, manage_channels=True, send_messages=True)
+        role = interaction.guild.get_role(safe_int(settings.get("ticket_support_role_id")))
+        if role:
+            overwrites[role] = discord.PermissionOverwrite(view_channel=True, send_messages=True, read_message_history=True)
         try:
             channel = await interaction.guild.create_text_channel(
                 f"ticket-{interaction.user.name}"[:100], category=category,
                 topic=f"nexora-ticket:{interaction.user.id}", overwrites=overwrites)
             await interaction.response.send_message(f"Ticket erstellt: {channel.mention}", ephemeral=True)
-            await channel.send(f"Hallo {interaction.user.mention}, beschreibe hier dein Anliegen. Ein Teammitglied wird sich melden.")
+            await channel.send(f"Hallo {interaction.user.mention}, beschreibe bitte dein Anliegen.")
         except discord.HTTPException:
             await interaction.response.send_message("Ticket konnte nicht erstellt werden.", ephemeral=True)
 
@@ -298,380 +340,427 @@ class TicketView(View):
 async def setup_hook():
     await initialize_database()
     bot.add_view(TicketView())
-    bot.add_view(VerificationView(0))
-    log.info("%d Slash-Befehle synchronisiert", len(await bot.tree.sync()))
-    if not voice_xp_loop.is_running():
-        voice_xp_loop.start()
+    bot.add_view(VerifyView(0))
+    await bot.tree.sync()
+    voice_xp_loop.start()
+    log.info("Nexora ready: slash commands synced")
 
 
 @bot.event
 async def on_ready():
-    log.info("Angemeldet als %s", bot.user)
+    log.info("Angemeldet als %s (%s)", bot.user, bot.user.id if bot.user else "?")
 
 
 @bot.event
 async def on_member_join(member):
     settings = await get_settings(member.guild.id)
-    await dashboard_member_event(member.guild.id, "join")
+    await record_member_event(member.guild.id, "join")
+    days = safe_int(settings.get("min_account_days"), 0, 0, 365)
+    age_days = (discord.utils.utcnow() - member.created_at).days
+    if days and age_days < days:
+        await send_log(member.guild, "Junges Konto beigetreten",
+                       f"{member.mention} (`{member.id}`), Kontoalter {age_days} Tage (Minimum {days}).", security=True)
+        qrole = member.guild.get_role(safe_int(settings.get("antinuke_quarantine_role_id")))
+        if qrole and member.guild.me and member.guild.me.top_role > qrole:
+            try:
+                await member.add_roles(qrole, reason="Account younger than configured minimum")
+            except discord.HTTPException:
+                pass
 
-    if as_bool(settings.get("autorole_enabled", 1)):
-        role_id = str(settings.get("autorole_id", ""))
-        if role_id.isdecimal():
-            role = member.guild.get_role(int(role_id))
-            if role:
-                try:
-                    await member.add_roles(role, reason="Nexora Auto-Rolle")
-                except discord.HTTPException:
-                    log.exception("Autorolle fehlgeschlagen")
+    role_key = "autorole_bot_id" if member.bot else "autorole_id"
+    if truthy(settings.get("autorole_enabled")):
+        role = member.guild.get_role(safe_int(settings.get(role_key)))
+        if role:
+            try:
+                await member.add_roles(role, reason="Nexora auto role")
+            except discord.HTTPException:
+                log.exception("Autorole failed")
+    channel = member.guild.get_channel(safe_int(settings.get("welcome_channel_id")))
+    if truthy(settings.get("welcome_enabled")) and isinstance(channel, discord.TextChannel):
+        await channel.send(format_template(settings.get("welcome_message", DEFAULTS["welcome_message"]), member),
+                           allowed_mentions=discord.AllowedMentions.none())
+    await send_log(member.guild, "Mitglied beigetreten", f"{member} (`{member.id}`)")
 
-    channel = member.guild.get_channel(int(settings.get("welcome_channel_id") or 0))
-    if isinstance(channel, discord.TextChannel):
-        await channel.send(format_template(settings["welcome_message"], member), allowed_mentions=discord.AllowedMentions.none())
-
-    await log_event(member.guild, "Mitglied beigetreten", f"{member.mention} (`{member.id}`) ist beigetreten.")
-
-    if as_bool(settings.get("raid_enabled", 0)):
-        q = joins[member.guild.id]
+    if truthy(settings.get("raid_enabled")):
+        q = join_times[member.guild.id]
         now = discord.utils.utcnow().timestamp()
-        window = max(5, int(settings.get("raid_window_seconds", 30) or 30))
-        limit = max(2, int(settings.get("raid_join_count", 8) or 8))
-        while q and now - q[0] > window:
+        seconds = safe_int(settings.get("raid_window_seconds"), 30, 5, 300)
+        while q and now - q[0] > seconds:
             q.popleft()
         q.append(now)
-        if len(q) >= limit:
-            await log_event(member.guild, "Raidverdacht", f"{len(q)} Beitritte innerhalb {window}s.", discord.Color.red())
-            if as_bool(settings.get("raid_realtime_ban", 0)):
-                await realtime_ban(member, f"Raid-Schutz ({len(q)} Beitritte in {window}s)", delete_seconds=0)
+        threshold = safe_int(settings.get("raid_join_count"), 8, 2, 50)
+        if len(q) >= threshold:
+            await send_log(member.guild, "Raidverdacht", f"{len(q)} Beitritte innerhalb von {seconds} Sekunden.", security=True)
+            if truthy(settings.get("raid_realtime_ban")):
+                await enforce_ban(member, "Raid-Schutz", delete_seconds=0)
 
 
 @bot.event
 async def on_member_remove(member):
-    await dashboard_member_event(member.guild.id, "leave")
+    await record_member_event(member.guild.id, "leave")
     settings = await get_settings(member.guild.id)
-    channel = member.guild.get_channel(int(settings.get("leave_channel_id") or 0))
-    if isinstance(channel, discord.TextChannel):
-        await channel.send(format_template(settings["leave_message"], member), allowed_mentions=discord.AllowedMentions.none())
-    await log_event(member.guild, "Mitglied verlassen", f"{member} (`{member.id}`) hat den Server verlassen.")
+    channel = member.guild.get_channel(safe_int(settings.get("leave_channel_id")))
+    if truthy(settings.get("leave_enabled")) and isinstance(channel, discord.TextChannel):
+        await channel.send(format_template(settings.get("leave_message", DEFAULTS["leave_message"]), member),
+                           allowed_mentions=discord.AllowedMentions.none())
+    await send_log(member.guild, "Mitglied hat den Server verlassen", f"{member} (`{member.id}`)")
 
 
 @bot.event
-async def on_member_update(before, after):
-    if before.roles == after.roles:
+async def on_message(message):
+    if message.guild and not message.author.bot and isinstance(message.author, discord.Member):
+        settings = await get_settings(message.guild.id)
+        member = message.author
+        if not protected_member(member, settings):
+            channel_id = str(message.channel.id)
+            if (truthy(settings.get("honeypot_enabled")) and channel_id == str(settings.get("honeypot_channel_id", ""))):
+                if truthy(settings.get("honeypot_realtime_ban")):
+                    await enforce_ban(member, "Honeypot ausgelöst", message, 86400)
+                else:
+                    await handle_violation(message, settings, "Honeypot ausgelöst")
+            else:
+                reason = None
+                ban = False
+                content = message.content or ""
+                if truthy(settings.get("links_enabled")) and LINK_RE.search(content):
+                    reason, ban = "Link-/Einladungsfilter", truthy(settings.get("links_realtime_ban"))
+                blocked = [w.strip().lower() for w in str(settings.get("badwords_list", "")).split(",") if w.strip()]
+                if not reason and truthy(settings.get("badwords_enabled")) and any(w in content.lower() for w in blocked):
+                    reason = "Wortfilter"
+                if truthy(settings.get("spam_enabled")):
+                    key = (message.guild.id, member.id)
+                    q = message_times[key]
+                    now = discord.utils.utcnow().timestamp()
+                    window = safe_int(settings.get("spam_window_seconds"), 8, 1, 120)
+                    while q and now - q[0] > window:
+                        q.popleft()
+                    q.append(now)
+                    if len(q) >= safe_int(settings.get("spam_limit"), 5, 2, 25):
+                        q.clear()
+                        reason = reason or "Nachrichten-Spam"
+                        ban = ban or truthy(settings.get("spam_realtime_ban"))
+                if reason:
+                    await handle_violation(message, settings, reason, may_ban=ban)
+
+            # Dashboard-configured slowmode is applied only to the selected channel.
+            if truthy(settings.get("slowmode_enabled")) and str(message.channel.id) == str(settings.get("slowmode_channel_id", "")):
+                slow = safe_int(settings.get("slowmode_max_sec"), 15, 1, 21600)
+                if isinstance(message.channel, discord.TextChannel) and message.channel.slowmode_delay < slow:
+                    try:
+                        await message.channel.edit(slowmode_delay=slow, reason="Nexora Smart Slowmode")
+                    except discord.HTTPException:
+                        pass
+
+            if truthy(settings.get("suggestions_enabled")) and channel_id == str(settings.get("suggestions_channel_id", "")):
+                try:
+                    await message.add_reaction("👍")
+                    await message.add_reaction("👎")
+                    if truthy(settings.get("suggestions_auto_thread")):
+                        await message.create_thread(name=f"Vorschlag: {member.display_name}"[:100])
+                except discord.HTTPException:
+                    pass
+
+            if truthy(settings.get("counting_enabled")) and channel_id == str(settings.get("counting_channel_id", "")):
+                async with counting_locks[message.guild.id]:
+                    async with aiosqlite.connect(DATABASE_PATH) as db:
+                        cur = await db.execute("SELECT number,last_user FROM counting WHERE guild_id=?", (message.guild.id,))
+                        row = await cur.fetchone()
+                        current, last_user = row if row else (0, 0)
+                        try:
+                            submitted = int(content.strip())
+                        except ValueError:
+                            submitted = -1
+                        if submitted != current + 1 or last_user == member.id:
+                            if truthy(settings.get("counting_reset_on_error")):
+                                current, last_user = 0, 0
+                                await db.execute("INSERT INTO counting(guild_id,number,last_user) VALUES(?,?,?) ON CONFLICT(guild_id) DO UPDATE SET number=0,last_user=0", (message.guild.id, 0, 0))
+                            try:
+                                await message.delete()
+                            except discord.HTTPException:
+                                pass
+                        else:
+                            await db.execute("INSERT INTO counting(guild_id,number,last_user) VALUES(?,?,?) ON CONFLICT(guild_id) DO UPDATE SET number=excluded.number,last_user=excluded.last_user", (message.guild.id, submitted, member.id))
+                        await db.commit()
+
+            if truthy(settings.get("level_enabled")) and channel_id != str(settings.get("level_excluded_channel_id", "")):
+                key = (message.guild.id, member.id)
+                now = discord.utils.utcnow().timestamp()
+                if now - last_xp_at.get(key, 0) >= 60:
+                    last_xp_at[key] = now
+                    amount = safe_int(settings.get("text_xp_per_msg"), 18, 1, 250)
+                    async with aiosqlite.connect(DATABASE_PATH) as db:
+                        await db.execute("INSERT INTO text_xp(guild_id,user_id,xp) VALUES(?,?,?) ON CONFLICT(guild_id,user_id) DO UPDATE SET xp=xp+excluded.xp", (message.guild.id, member.id, amount))
+                        await db.commit()
+                        cur = await db.execute("SELECT xp FROM text_xp WHERE guild_id=? AND user_id=?", (message.guild.id, member.id))
+                        row = await cur.fetchone()
+                    xp = row[0] if row else 0
+                    old_level = int(((xp - amount) / 500) ** 0.5)
+                    level = int((xp / 500) ** 0.5)
+                    target = message.guild.get_channel(safe_int(settings.get("level_up_channel_id")))
+                    if level > old_level and isinstance(target, discord.TextChannel):
+                        await target.send(f"🎉 {member.mention} ist jetzt Level **{level}**!")
+    await bot.process_commands(message)
+
+
+@bot.event
+async def on_message_edit(before, after):
+    if before.guild and before.content != after.content and after.guild:
+        settings = await get_settings(after.guild.id)
+        if truthy(settings.get("audit_logs_enabled")):
+            target = after.guild.get_channel(safe_int(settings.get("audit_msg_channel_id")))
+            if isinstance(target, discord.TextChannel):
+                await target.send(embed=discord.Embed(title="Nachricht bearbeitet", description=f"{after.author.mention} in {after.channel.mention}\nVorher: {(before.content or '[leer]')[:900]}\nNachher: {(after.content or '[leer]')[:900]}"))
+
+
+@bot.event
+async def on_raw_message_delete(payload):
+    guild = bot.get_guild(payload.guild_id) if payload.guild_id else None
+    if not guild:
         return
-    settings = await get_settings(after.guild.id)
-    if as_bool(settings.get("team_role_changes_enabled", 0)):
-        added = [r.name for r in after.roles if r not in before.roles]
-        removed = [r.name for r in before.roles if r not in after.roles]
-        await log_event(after.guild, "Rollenänderung", f"{after.mention}\nHinzugefügt: {', '.join(added) or '—'}\nEntfernt: {', '.join(removed) or '—'}")
-
-
-async def evaluate_message(message):
-    if not message.guild or message.author.bot or not isinstance(message.author, discord.Member):
+    settings = await get_settings(guild.id)
+    if not truthy(settings.get("audit_logs_enabled")):
         return
-    settings = await get_settings(message.guild.id)
-    member = message.author
-    if is_protected(member, message.guild, settings):
+    channel = guild.get_channel(safe_int(settings.get("audit_msg_channel_id")))
+    cached = payload.cached_message
+    if isinstance(channel, discord.TextChannel):
+        desc = f"Kanal-ID: {payload.channel_id}\nNachricht-ID: {payload.message_id}"
+        if cached:
+            desc += f"\nAutor: {cached.author}\nInhalt: {(cached.content or '[leer]')[:900]}"
+        await channel.send(embed=discord.Embed(title="Nachricht gelöscht", description=desc))
+
+
+@bot.event
+async def on_raw_reaction_add(payload):
+    if not payload.guild_id or (bot.user and payload.user_id == bot.user.id):
         return
-
-    honeypot = str(settings.get("honeypot_channel_id", "")).strip()
-    if honeypot and str(message.channel.id) == honeypot:
-        if as_bool(settings.get("honeypot_realtime_ban", 0)):
-            await realtime_ban(member, "Honeypot-Kanal ausgelöst", message, 86400)
-        else:
-            await message.delete()
-            await log_event(message.guild, "Honeypot", f"Nachricht von {member.mention} wurde entfernt.")
+    guild = bot.get_guild(payload.guild_id)
+    if not guild:
         return
-
-    violation = None
-    ban = False
-    if as_bool(settings.get("links_enabled", 0)) and LINK_PATTERN.search(message.content or ""):
-        violation, ban = "Link-Filter", as_bool(settings.get("links_realtime_ban", 0))
-
-    badwords = str(settings.get("badwords_list", "")).lower()
-    if as_bool(settings.get("badwords_enabled", 0)) and badwords:
-        if any(word.strip() and word.strip() in message.content.lower() for word in badwords.split(",")):
-            violation = violation or "Verbotene Wörter"
-
-    if as_bool(settings.get("spam_enabled", 0)):
-        q = messages[(message.guild.id, member.id)]
-        now = discord.utils.utcnow().timestamp()
-        window = max(1, int(settings.get("spam_window_seconds", 8) or 8))
-        limit = max(2, int(settings.get("spam_limit", 5) or 5))
-        while q and now - q[0] > window:
-            q.popleft()
-        q.append(now)
-        if len(q) >= limit:
-            q.clear()
-            violation = violation or f"Spam-Filter ({limit} Nachrichten / {window}s)"
-            ban = ban or as_bool(settings.get("spam_realtime_ban", 0))
-
-    if violation:
-        if ban:
-            await realtime_ban(member, violation, message)
+    settings = await get_settings(guild.id)
+    if truthy(settings.get("reaction_roles_enabled")):
+        try:
+            mappings = json.loads(settings.get("reaction_roles", "[]"))
+        except (ValueError, TypeError):
+            mappings = []
+        for item in mappings if isinstance(mappings, list) else []:
+            if not isinstance(item, dict) or str(item.get("emoji")) != str(payload.emoji):
+                continue
+            role = guild.get_role(safe_int(item.get("role_id")))
+            member = guild.get_member(payload.user_id)
+            if role and member and not member.bot:
+                try:
+                    await member.add_roles(role, reason="Nexora reaction role")
+                except discord.HTTPException:
+                    log.exception("Reaction role add failed")
+            break
+    if truthy(settings.get("starboard_enabled")):
+        target = guild.get_channel(safe_int(settings.get("starboard_channel_id")))
+        source = guild.get_channel(payload.channel_id)
+        if not isinstance(target, discord.TextChannel) or not isinstance(source, discord.TextChannel) or target.id == source.id:
             return
         try:
-            await message.delete()
-            await log_event(message.guild, "Auto-Mod", f"{member.mention} in {message.channel.mention}: {violation}")
+            msg = await source.fetch_message(payload.message_id)
+            reaction = discord.utils.get(msg.reactions, emoji=payload.emoji)
+            if reaction and reaction.count >= safe_int(settings.get("starboard_min_stars"), 5, 1, 50):
+                embed = discord.Embed(description=msg.content[:4000] or "[Anhang/Embed]", color=discord.Color.gold())
+                embed.set_author(name=str(msg.author), icon_url=msg.author.display_avatar.url)
+                embed.add_field(name="Quelle", value=f"[Nachricht öffnen]({msg.jump_url})")
+                if msg.attachments:
+                    embed.set_image(url=msg.attachments[0].url)
+                await target.send(embed=embed)
         except discord.HTTPException:
             pass
 
 
 @bot.event
-async def on_message(message):
-    await evaluate_message(message)
-    if not message.guild or message.author.bot:
-        await bot.process_commands(message)
-        return
-
-    settings = await get_settings(message.guild.id)
-
-    if as_bool(settings.get("counting_enabled", 0)) and str(message.channel.id) == str(settings.get("counting_channel_id", "")):
-        state = COUNTING_STATE[message.guild.id]
-        try:
-            number = int(message.content.strip())
-        except ValueError:
-            if as_bool(settings.get("counting_reset_on_error", 0)):
-                state.update(expected=1, last_user=None)
-                await message.delete()
-            await bot.process_commands(message)
-            return
-        if number != state["expected"] or state["last_user"] == message.author.id:
-            if as_bool(settings.get("counting_reset_on_error", 0)):
-                state.update(expected=1, last_user=None)
-            await message.delete()
-        else:
-            state["expected"] = number + 1
-            state["last_user"] = message.author.id
-
-    if as_bool(settings.get("suggestions_enabled", 0)) and str(message.channel.id) == str(settings.get("suggestions_channel_id", "")):
-        await message.add_reaction("👍")
-        await message.add_reaction("👎")
-        if as_bool(settings.get("suggestions_auto_thread", 1)):
-            try:
-                await message.create_thread(name=f"Vorschlag von {message.author.display_name}"[:100], auto_archive_duration=1440)
-            except discord.HTTPException:
-                pass
-
-    if as_bool(settings.get("level_enabled", 0)):
-        if str(message.channel.id) != str(settings.get("level_excluded_channel_id", "")):
-            async with aiosqlite.connect(DATABASE_PATH) as db:
-                await db.execute("""INSERT INTO text_xp(guild_id,user_id,xp) VALUES(?,?,?)
-                    ON CONFLICT(guild_id,user_id) DO UPDATE SET xp=xp+excluded.xp""",
-                    (message.guild.id, message.author.id, int(settings.get("text_xp_per_msg", 18) or 18)))
-                await db.commit()
-                cur = await db.execute("SELECT xp FROM text_xp WHERE guild_id=? AND user_id=?", (message.guild.id, message.author.id))
-                row = await cur.fetchone()
-            xp = row[0] if row else 0
-            level = int((xp / 500) ** 0.5)
-            channel = message.guild.get_channel(int(settings.get("level_up_channel_id") or 0))
-            if level > 0 and xp in {level * level * 500}: 
-                if isinstance(channel, discord.TextChannel):
-                    await channel.send(f"🎉 {message.author.mention} ist jetzt Level **{level}**!")
-
-    await bot.process_commands(message)
-
-
-@bot.event
-async async def on_message_edit(before, after):
-    if before.content != after.content:
-        await evaluate_message(after)
-
-
-@bot.event
-async def on_raw_reaction_add(payload):
-    guild = bot.get_guild(payload.guild_id) if payload.guild_id else None
-    if not guild:
-        return
-    settings = await get_settings(guild.id)
-
-    if as_bool(settings.get("reaction_roles_enabled", 0)):
-        try:
-            mappings = json.loads(settings.get("reaction_roles", "[]"))
-        except (TypeError, json.JSONDecodeError):
-            mappings = []
-        emoji = str(payload.emoji)
-        for mapping in mappings if isinstance(mappings, list) else []:
-            if isinstance(mapping, dict) and str(mapping.get("emoji")) == emoji:
-                role = guild.get_role(int(mapping.get("role_id") or 0))
-                member = guild.get_member(payload.user_id)
-                if role and member:
-                    await member.add_roles(role, reason="Nexora Reaction Role")
-                break
-
-    if as_bool(settings.get("starboard_enabled", 0)):
-        channel = guild.get_channel(int(settings.get("starboard_channel_id") or 0))
-        if not isinstance(channel, discord.TextChannel):
-            return
-        source = guild.get_channel(payload.channel_id)
-        if not isinstance(source, discord.TextChannel):
-            return
-        try:
-            message = await source.fetch_message(payload.message_id)
-        except discord.HTTPException:
-            return
-        reaction = discord.utils.get(message.reactions, emoji=payload.emoji)
-        if reaction and reaction.count >= int(settings.get("starboard_min_stars", 5) or 5):
-            embed = discord.Embed(description=message.content[:4000], color=discord.Color.gold())
-            embed.set_author(name=str(message.author), icon_url=message.author.display_avatar.url)
-            embed.add_field(name="Quelle", value=f"[Nachricht öffnen]({message.jump_url})")
-            await channel.send(embed=embed)
-
-
-@bot.event
 async def on_raw_reaction_remove(payload):
-    guild = bot.get_guild(payload.guild_id) if payload.guild_id else None
+    if not payload.guild_id:
+        return
+    guild = bot.get_guild(payload.guild_id)
     if not guild:
         return
     settings = await get_settings(guild.id)
-    if not as_bool(settings.get("reaction_roles_enabled", 0)):
+    if not truthy(settings.get("reaction_roles_enabled")):
         return
     try:
         mappings = json.loads(settings.get("reaction_roles", "[]"))
-    except (TypeError, json.JSONDecodeError):
+    except (ValueError, TypeError):
         mappings = []
-    emoji = str(payload.emoji)
-    member = guild.get_member(payload.user_id)
-    for mapping in mappings if isinstance(mappings, list) else []:
-        if isinstance(mapping, dict) and str(mapping.get("emoji")) == emoji:
-            role = guild.get_role(int(mapping.get("role_id") or 0))
-            if role and member:
-                await member.remove_roles(role, reason="Nexora Reaction Role")
+    for item in mappings if isinstance(mappings, list) else []:
+        if isinstance(item, dict) and str(item.get("emoji")) == str(payload.emoji):
+            role = guild.get_role(safe_int(item.get("role_id")))
+            member = guild.get_member(payload.user_id)
+            if role and member and not member.bot:
+                try:
+                    await member.remove_roles(role, reason="Nexora reaction role removed")
+                except discord.HTTPException:
+                    log.exception("Reaction role remove failed")
             break
 
 
 @bot.event
 async def on_voice_state_update(member, before, after):
     settings = await get_settings(member.guild.id)
-    role_id = str(settings.get("voice_role_id", ""))
-    role = member.guild.get_role(int(role_id)) if role_id.isdecimal() else None
-    if role:
-        if after.channel and not before.channel:
-            await member.add_roles(role, reason="Nexora Voice-Rolle")
-        elif before.channel and not after.channel:
-            await member.remove_roles(role, reason="Nexora Voice-Rolle")
+    if truthy(settings.get("audit_logs_enabled")):
+        channel = member.guild.get_channel(safe_int(settings.get("audit_voice_channel_id")))
+        if isinstance(channel, discord.TextChannel) and before.channel != after.channel:
+            await channel.send(f"{member.mention}: {before.channel or '—'} → {after.channel or '—'}")
+
+
+@bot.event
+async def on_guild_channel_delete(channel):
+    await handle_destructive_action(channel.guild, discord.AuditLogAction.channel_delete, channel.name)
+
+
+@bot.event
+async def on_guild_role_delete(role):
+    await handle_destructive_action(role.guild, discord.AuditLogAction.role_delete, role.name)
+
+
+@bot.event
+async def on_webhooks_update(channel):
+    settings = await get_settings(channel.guild.id)
+    if not truthy(settings.get("webhook_guard_enabled")):
+        return
+    actor = await recent_audit_actor(channel.guild, discord.AuditLogAction.webhook_create)
+    log_channel = channel.guild.get_channel(safe_int(settings.get("webhook_sec_channel_id")))
+    if isinstance(log_channel, discord.TextChannel):
+        await log_channel.send(f"Webhook-Änderung in {channel.mention}; Akteur: {actor or 'unbekannt'}")
+    if actor and truthy(settings.get("webhook_block_unauth")) and actor.id != channel.guild.owner_id:
+        if isinstance(actor, discord.Member) and not protected_member(actor, settings):
+            if bot_can_moderate(channel.guild, actor, "moderate_members"):
+                try:
+                    await actor.timeout(timedelta(minutes=10), reason="Nexora webhook guard")
+                except discord.HTTPException:
+                    pass
 
 
 @tasks.loop(minutes=1)
 async def voice_xp_loop():
     for guild in bot.guilds:
         settings = await get_settings(guild.id)
-        if not as_bool(settings.get("voice_xp_enabled", 0)):
+        if not truthy(settings.get("voice_xp_enabled")):
             continue
-        amount = int(settings.get("voice_xp_per_minute", 1) or 1)
+        amount = safe_int(settings.get("voice_xp_per_minute"), 1, 1, 250)
         async with aiosqlite.connect(DATABASE_PATH) as db:
             for channel in guild.voice_channels:
                 for member in channel.members:
-                    if member.bot or member.voice.self_deaf or member.voice.deaf:
+                    if member.bot or not member.voice or member.voice.deaf or member.voice.self_deaf:
                         continue
-                    await db.execute("""INSERT INTO voice_xp(guild_id,user_id,xp) VALUES(?,?,?)
-                        ON CONFLICT(guild_id,user_id) DO UPDATE SET xp=xp+excluded.xp""",
-                        (guild.id, member.id, amount))
+                    await db.execute("INSERT INTO voice_xp(guild_id,user_id,xp) VALUES(?,?,?) ON CONFLICT(guild_id,user_id) DO UPDATE SET xp=xp+excluded.xp", (guild.id, member.id, amount))
             await db.commit()
 
 
+@voice_xp_loop.before_loop
+async def before_voice_xp():
+    await bot.wait_until_ready()
+
+
+async def ensure_target(interaction, member, permission):
+    if not isinstance(interaction.user, discord.Member) or not getattr(interaction.user.guild_permissions, permission, False):
+        await interaction.response.send_message("Dir fehlt die nötige Berechtigung.", ephemeral=True)
+        return False
+    if member.id in (interaction.user.id, interaction.guild.owner_id) or (bot.user and member.id == bot.user.id):
+        await interaction.response.send_message("Dieses Mitglied ist kein gültiges Ziel.", ephemeral=True)
+        return False
+    if interaction.user.id != interaction.guild.owner_id and member.top_role >= interaction.user.top_role:
+        await interaction.response.send_message("Deine Rolle muss über der Zielrolle liegen.", ephemeral=True)
+        return False
+    return True
+
+
 @bot.tree.command(name="timeout", description="Gibt einem Mitglied einen Timeout.")
-@app_commands.describe(mitglied="Mitglied", minuten="Minuten", grund="Grund")
 async def timeout_cmd(interaction: discord.Interaction, mitglied: discord.Member, minuten: app_commands.Range[int, 1, 40320], grund: str = "Kein Grund angegeben"):
-    await moderate(interaction, mitglied, "moderate_members", lambda: mitglied.timeout(timedelta(minutes=minuten), reason=grund), grund)
+    if not await ensure_target(interaction, mitglied, "moderate_members"):
+        return
+    if not bot_can_moderate(interaction.guild, mitglied, "moderate_members"):
+        return await interaction.response.send_message("Bot-Rolle/Berechtigung reicht nicht aus.", ephemeral=True)
+    try:
+        await mitglied.timeout(timedelta(minutes=minuten), reason=grund[:500])
+        await interaction.response.send_message(f"{mitglied.mention} erhielt einen Timeout.", ephemeral=True)
+        await send_log(interaction.guild, "Timeout", f"{mitglied.mention}\nModerator: {interaction.user.mention}\nGrund: {grund}")
+    except discord.HTTPException:
+        await interaction.response.send_message("Timeout fehlgeschlagen.", ephemeral=True)
 
 
 @bot.tree.command(name="kick", description="Wirft ein Mitglied vom Server.")
 async def kick_cmd(interaction: discord.Interaction, mitglied: discord.Member, grund: str = "Kein Grund angegeben"):
-    await moderate(interaction, mitglied, "kick_members", lambda: mitglied.kick(reason=grund), grund)
+    if not await ensure_target(interaction, mitglied, "kick_members"):
+        return
+    if not bot_can_moderate(interaction.guild, mitglied, "kick_members"):
+        return await interaction.response.send_message("Bot-Rolle/Berechtigung reicht nicht aus.", ephemeral=True)
+    try:
+        await mitglied.kick(reason=grund[:500])
+        await interaction.response.send_message(f"{mitglied} wurde entfernt.", ephemeral=True)
+        await send_log(interaction.guild, "Kick", f"{mitglied}\nModerator: {interaction.user.mention}\nGrund: {grund}")
+    except discord.HTTPException:
+        await interaction.response.send_message("Kick fehlgeschlagen.", ephemeral=True)
 
 
 @bot.tree.command(name="ban", description="Bannt ein Mitglied vom Server.")
 async def ban_cmd(interaction: discord.Interaction, mitglied: discord.Member, grund: str = "Kein Grund angegeben"):
-    await moderate(interaction, mitglied, "ban_members", lambda: mitglied.ban(reason=grund), grund)
+    if not await ensure_target(interaction, mitglied, "ban_members"):
+        return
+    if not bot_can_moderate(interaction.guild, mitglied, "ban_members"):
+        return await interaction.response.send_message("Bot-Rolle/Berechtigung reicht nicht aus.", ephemeral=True)
+    try:
+        await mitglied.ban(reason=grund[:500])
+        await interaction.response.send_message(f"{mitglied} wurde gebannt.", ephemeral=True)
+        await send_log(interaction.guild, "Ban", f"{mitglied}\nModerator: {interaction.user.mention}\nGrund: {grund}")
+    except discord.HTTPException:
+        await interaction.response.send_message("Ban fehlgeschlagen.", ephemeral=True)
 
 
 @bot.tree.command(name="warn", description="Vermerkt eine Verwarnung.")
 async def warn_cmd(interaction: discord.Interaction, mitglied: discord.Member, grund: str):
-    if not isinstance(interaction.user, discord.Member) or not interaction.user.guild_permissions.moderate_members:
-        return await interaction.response.send_message("Dir fehlt die nötige Berechtigung.", ephemeral=True)
-    problem = await valid_target(interaction, mitglied)
-    if problem:
-        return await interaction.response.send_message(problem, ephemeral=True)
+    if not await ensure_target(interaction, mitglied, "moderate_members"):
+        return
     async with aiosqlite.connect(DATABASE_PATH) as db:
-        cur = await db.execute("INSERT INTO warnings(guild_id,user_id,moderator_id,reason,created_at) VALUES(?,?,?,?,?)",
-                               (interaction.guild_id, mitglied.id, interaction.user.id, grund, discord.utils.utcnow().isoformat()))
+        cur = await db.execute("INSERT INTO warnings(guild_id,user_id,moderator_id,reason,created_at) VALUES(?,?,?,?,?)", (interaction.guild_id, mitglied.id, interaction.user.id, grund[:1000], discord.utils.utcnow().isoformat()))
         await db.commit()
-    await interaction.response.send_message(f"{mitglied.mention} wurde verwarnt (ID `{cur.lastrowid}`).")
-    await log_event(interaction.guild, "Verwarnung", f"Mitglied: {mitglied.mention}\nGrund: {grund}\nModerator: {interaction.user.mention}")
+    await interaction.response.send_message(f"Verwarnung #{cur.lastrowid} für {mitglied.mention} gespeichert.", ephemeral=True)
+    await send_log(interaction.guild, "Verwarnung", f"Mitglied: {mitglied.mention}\nModerator: {interaction.user.mention}\nGrund: {grund}")
 
 
-@bot.tree.command(name="warnungen", description="Zeigt Verwarnungen eines Mitglieds.")
+@bot.tree.command(name="warnungen", description="Zeigt die letzten Verwarnungen eines Mitglieds.")
 async def warnungen(interaction: discord.Interaction, mitglied: discord.Member):
+    if not interaction.user.guild_permissions.moderate_members:
+        return await interaction.response.send_message("Dir fehlt Mitglieder moderieren.", ephemeral=True)
     async with aiosqlite.connect(DATABASE_PATH) as db:
-        cur = await db.execute("SELECT id,moderator_id,reason,created_at FROM warnings WHERE guild_id=? AND user_id=? ORDER BY id DESC LIMIT 10",
-                               (interaction.guild_id, mitglied.id))
+        cur = await db.execute("SELECT id,moderator_id,reason,created_at FROM warnings WHERE guild_id=? AND user_id=? ORDER BY id DESC LIMIT 10", (interaction.guild_id, mitglied.id))
         rows = await cur.fetchall()
-    text = "\n".join(f"#{r[0]} — {r[2]} (Moderator <@{r[1]}>, {r[3][:10]})" for r in rows) or "Keine Verwarnungen gefunden."
+    text = "\n".join(f"#{r[0]} — {r[2]} (Moderator <@{r[1]}>, {r[3][:10]})" for r in rows) or "Keine Verwarnungen."
     await interaction.response.send_message(text[:1900], ephemeral=True)
 
 
-@bot.tree.command(name="warnung_loeschen", description="Löscht eine Verwarnung anhand der ID.")
-async def delete_warning(interaction: discord.Interaction, warnungs_id: int):
-    if not isinstance(interaction.user, discord.Member) or not interaction.user.guild_permissions.moderate_members:
-        return await interaction.response.send_message("Dir fehlt die nötige Berechtigung.", ephemeral=True)
-    async with aiosqlite.connect(DATABASE_PATH) as db:
-        cur = await db.execute("DELETE FROM warnings WHERE id=? AND guild_id=?", (warnungs_id, interaction.guild_id))
-        await db.commit()
-    await interaction.response.send_message("Verwarnung gelöscht." if cur.rowcount else "Verwarnungs-ID nicht gefunden.", ephemeral=True)
-
-
-@bot.tree.command(name="ticket", description="Erstellt ein öffentliches Ticket-Panel.")
+@bot.tree.command(name="ticket", description="Sendet ein Ticket-Panel.")
 async def ticket_panel(interaction: discord.Interaction):
-    if not interaction.user.guild_permissions.manage_guild:
-        return await interaction.response.send_message("Nur Administratoren können dieses Panel erstellen.", ephemeral=True)
-    settings = await get_settings(interaction.guild_id)
-    if settings.get("captcha_enabled"):
-        pass
-    await interaction.channel.send("**Support-Ticket**\nKlicke auf den Button, um einen privaten Support-Kanal zu öffnen.", view=TicketView())
-    await interaction.response.send_message("Ticket-Panel erstellt.", ephemeral=True)
+    if not interaction.guild or not interaction.user.guild_permissions.manage_guild:
+        return await interaction.response.send_message("Nur Server-Administratoren können ein Panel senden.", ephemeral=True)
+    await interaction.response.send_message("**Support-Ticket**\nKlicke zum Erstellen eines privaten Tickets.", view=TicketView())
 
 
-@bot.tree.command(name="verify", description="Erstellt ein Verifizierungs-Panel.")
+@bot.tree.command(name="verify", description="Sendet ein Verifizierungs-Panel.")
 async def verify_panel(interaction: discord.Interaction):
-    if not interaction.user.guild_permissions.manage_guild:
-        return await interaction.response.send_message("Nur Administratoren dürfen dieses Panel erstellen.", ephemeral=True)
+    if not interaction.guild or not interaction.user.guild_permissions.manage_guild:
+        return await interaction.response.send_message("Nur Server-Administratoren können ein Panel senden.", ephemeral=True)
     settings = await get_settings(interaction.guild_id)
-    role_id = int(settings.get("verification_role_id") or 0)
-    if not role_id:
-        return await interaction.response.send_message("Setze zuerst eine Verifizierungsrolle im Dashboard.", ephemeral=True)
-    await interaction.channel.send("**Server-Verifizierung**", view=VerificationView(role_id))
-    await interaction.response.send_message("Verifizierungs-Panel erstellt.", ephemeral=True)
+    if not safe_int(settings.get("verification_role_id")):
+        return await interaction.response.send_message("Zuerst im Dashboard eine Verifizierungsrolle setzen.", ephemeral=True)
+    await interaction.response.send_message("**Server-Verifizierung**", view=VerifyView(safe_int(settings.get("verification_role_id"))))
 
 
-@bot.tree.command(name="giveaway", description="Startet ein einfaches Giveaway.")
-@app_commands.describe(dauer_stunden="Dauer in Stunden", gewinn="Gewinn")
-async def giveaway(interaction: discord.Interaction, dauer_stunden: app_commands.Range[int, 1, 720], gewinn: str):
-    if not interaction.user.guild_permissions.manage_guild:
-        return await interaction.response.send_message("Nur Administratoren können Giveaways starten.", ephemeral=True)
-    ends = discord.utils.utcnow() + timedelta(hours=dauer_stunden)
-    embed = discord.Embed(title="🎉 Giveaway", description=f"Gewinn: **{gewinn}**\nReagiere mit 🎉, um teilzunehmen.", color=discord.Color.gold())
-    embed.set_footer(text=f"Endet {discord.utils.format_dt(ends, 'R')}")
-    await interaction.response.send_message(embed=embed)
-    message = await interaction.original_response()
-    await message.add_reaction("🎉")
-
-
-@bot.tree.command(name="echtzeit_ban_config", description="Konfiguriert Echtzeit-Bans.")
-@app_commands.default_permissions(administrator=True)
-async def realtime_ban_config(interaction: discord.Interaction, links: bool = None, spam: bool = None, honeypot: bool = None, raid: bool = None):
-    updates = {}
-    if links is not None:
-        updates["links_realtime_ban"] = int(links)
-    if spam is not None:
-        updates["spam_realtime_ban"] = int(spam)
-    if honeypot is not None:
-        updates["honeypot_realtime_ban"] = int(honeypot)
-    if raid is not None:
-        updates["raid_realtime_ban"] = int(raid)
-    settings = await update_settings(interaction.guild_id, updates) if updates else await get_settings(interaction.guild_id)
-    await interaction.response.send_message(
-        "Echtzeit-Bans: " + ", ".join(f"{name}={'Ja' if as_bool(settings[key]) else 'Nein'}" for name, key in [("Links", "links_realtime_ban"), ("Spam", "spam_realtime_ban"), ("Honeypot", "honeypot_realtime_ban"), ("Raid", "raid_realtime_ban")]),
-        ephemeral=True)
+@bot.tree.command(name="setup_status", description="Zeigt verfügbare und aktivierte Nexora-Sicherheitsregeln.")
+async def setup_status(interaction: discord.Interaction):
+    if not interaction.guild or not interaction.user.guild_permissions.manage_guild:
+        return await interaction.response.send_message("Nur Server-Administratoren.", ephemeral=True)
+    s = await get_settings(interaction.guild_id)
+    keys = [("Linkfilter", "links_enabled"), ("Spamfilter", "spam_enabled"), ("Raid-Schutz", "raid_enabled"),
+            ("Honeypot", "honeypot_enabled"), ("Anti-Nuke", "antinuke_enabled"), ("Audit-Logs", "audit_logs_enabled"),
+            ("Webhook-Schutz", "webhook_guard_enabled")]
+    lines = [f"{'✅' if truthy(s.get(key)) else '➖'} {name}" for name, key in keys]
+    lines.append("Hinweis: Discord Developer Portal Intents und Bot-Berechtigungen separat aktivieren.")
+    await interaction.response.send_message("\n".join(lines), ephemeral=True)
 
 
 def run_dashboard():
